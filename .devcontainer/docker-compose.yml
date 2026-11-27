@@ -17,8 +17,6 @@ services:
 
     volumes:
       - ..:/workspaces/drift:cached
-      # Persists opencode auth.json (API keys), opencode.db, logs across rebuilds.
-      - opencode-data:/home/vscode/.local/share/opencode
 
     # Overrides default command so things don't shut down after the process ends.
     command: sleep infinity

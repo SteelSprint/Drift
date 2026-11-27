@@ -2,6 +2,7 @@ version: "3.8"
 
 volumes:
   opencode-data:
+  pi-data:
 
 services:
   app:
@@ -17,6 +18,7 @@ services:
 
     volumes:
       - ..:/workspaces/drift:cached
+      - pi-data:/home/vscode/.pi
 
     # Overrides default command so things don't shut down after the process ends.
     command: sleep infinity

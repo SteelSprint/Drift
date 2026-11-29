@@ -52,8 +52,8 @@ func TestParseMarkdownFile_CollectsSpecsImportsRefs(t *testing.T) {
 // (and nothing else) leaves the citing hash unchanged, mirroring XML <ref>.
 // Catches a ref rename rippling through every citing spec.
 func TestCanonicalizeMDRefs_TargetRenameKeepsHash(t *testing.T) {
-	a, _ := canonicalizeMDRefs("See [the bite](./carbonation.drift.md#bite).", "/tmp")
-	b, _ := canonicalizeMDRefs("See [the bite](./carbonation.drift.md#sharp_bite).", "/tmp")
+	a, _, _ := canonicalizeMDRefs("See [the bite](./carbonation.drift.md#bite).", "/tmp", 1)
+	b, _, _ := canonicalizeMDRefs("See [the bite](./carbonation.drift.md#sharp_bite).", "/tmp", 1)
 	if a != b {
 		t.Fatalf("hash input changed on target rename:\n%q\n%q", a, b)
 	}
@@ -273,5 +273,56 @@ func TestParseMarkdownFile_EmptySection(t *testing.T) {
 	}
 	if len(mod.Specs) != 2 || mod.Specs[0].ID != "a" || mod.Specs[0].Content != "" {
 		t.Fatalf("specs = %+v, want empty spec a and spec b", mod.Specs)
+	}
+}
+
+// TestParseMarkdownFile_UnsupportedLinkSyntax_Errors pins the loud-failure
+// rule. A link form the small parser cannot read must fail the scan, because a
+// silent miss would drop a citation and still report clean.
+func TestParseMarkdownFile_UnsupportedLinkSyntax_Errors(t *testing.T) {
+	cases := map[string]string{
+		"reference link":  "See [b][r].\n",
+		"link definition": "[b]: ./x.drift.md#b\n",
+		"title":           "See [b](./x.drift.md#b \"title\").\n",
+		"space in path":   "See [b](./my spec.drift.md#b).\n",
+		"nested brackets": "See [a [b]](./x.drift.md#b).\n",
+	}
+	for name, body := range cases {
+		t.Run(name, func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), "m.drift.md")
+			if err := os.WriteFile(path, []byte("# m\n\n## a\n\n"+body), 0644); err != nil {
+				t.Fatal(err)
+			}
+			_, err := parseMarkdownFile(path)
+			if err == nil {
+				t.Fatal("expected an unsupported-link error")
+			}
+			want := "not supported"
+			if strings.Contains(err.Error(), "unsupported link syntax") {
+				want = "unsupported link syntax"
+			}
+			if !strings.Contains(err.Error(), want) {
+				t.Fatalf("error = %v, want a message containing %q", err, want)
+			}
+		})
+	}
+}
+
+// TestParseMarkdownFile_AngleDestination pins that a standard angle-bracket
+// destination is read, including one with spaces. Catches a valid link being
+// rejected or silently ignored.
+func TestParseMarkdownFile_AngleDestination(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "m.drift.md")
+	body := "# m\n\n## a\n\nSee [b](<./other drift.drift.md#b>).\n"
+	if err := os.WriteFile(path, []byte(body), 0644); err != nil {
+		t.Fatal(err)
+	}
+	mod, err := parseMarkdownFile(path)
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	refs := mod.Specs[0].Refs
+	if len(refs) != 1 || refs[0].ID != "b" || !strings.HasSuffix(refs[0].Path, "other drift.drift.md") {
+		t.Fatalf("refs = %+v, want one ref to the angle destination", refs)
 	}
 }

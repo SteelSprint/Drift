@@ -246,3 +246,15 @@ func TestFileScanner_MarkdownSymlinkLoop_Errors(t *testing.T) {
 		t.Fatal("expected an error for a symlink loop")
 	}
 }
+
+// TestFileScanner_MarkdownAbsoluteImport_Errors pins that an absolute import
+// path is rejected. Catches a path that silently resolves to the wrong file.
+func TestFileScanner_MarkdownAbsoluteImport_Errors(t *testing.T) {
+	dir := t.TempDir()
+	writeMD(t, dir, "main.drift.md", "# main\n\n## Imports\n\n- [M](/tmp/m.drift.md)\n")
+
+	_, err := NewFileScanner(dir).Scan()
+	if err == nil || !strings.Contains(err.Error(), "absolute import paths are not supported") {
+		t.Fatalf("error = %v, want absolute import error", err)
+	}
+}

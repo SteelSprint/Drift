@@ -21,12 +21,16 @@ var (
 	// heading anchors (GitHub lowercases and hyphenates) identical to the ID.
 	mdNameRe = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]*$`)
 
-	// mdLinkRe matches one inline Markdown link. Titles and nested brackets
-	// are not supported; see scanner.markdown_limits.
-	mdLinkRe = regexp.MustCompile(`\[([^\]]*)\]\(([^)\s]+)\)`)
+	// mdLinkRe matches one inline Markdown link: [label](target) or
+	// [label](<target with spaces>). Titles and nested brackets are not
+	// supported; see scanner.markdown_limits.
+	mdLinkRe = regexp.MustCompile(`\[([^\]]*)\]\((?:<([^>]*)>|([^)\s]+))\)`)
 
 	// mdInlineCodeRe matches a single-backtick inline code span.
 	mdInlineCodeRe = regexp.MustCompile("`[^`]*`")
+
+	// mdLinkDefRe matches a reference-style link definition.
+	mdLinkDefRe = regexp.MustCompile(`^\s{0,3}\[[^\]]+\]:\s+\S`)
 )
 
 // mdRef is one reference link in a spec section. Path is empty for a
@@ -149,16 +153,26 @@ func parseMarkdownFile(path string) (mdModule, error) {
 	mod := mdModule{Module: moduleName}
 	seen := make(map[string]bool)
 	for _, sec := range sections {
-		content := trimBlankLines(strings.Join(lines[sec.start:sec.end], "\n"))
+		rawContent := strings.Join(lines[sec.start:sec.end], "\n")
+		content := trimBlankLines(rawContent)
+		baseLine := sec.start + 1 + leadingBlankLines(rawContent)
 		if sec.name == "Imports" {
-			for _, link := range extractMDLinks(content) {
+			links, err := extractMDLinks(content, baseLine)
+			if err != nil {
+				return mdModule{}, fmt.Errorf("%s: %w", path, err)
+			}
+			for _, link := range links {
 				if strings.Contains(link.Target, "://") || strings.HasPrefix(link.Target, "#") {
 					continue
 				}
 				if !hasSpecExtension(link.Target) {
 					continue
 				}
-				mod.Imports = append(mod.Imports, filepath.Clean(filepath.Join(dir, stripFragment(link.Target))))
+				target := stripFragment(link.Target)
+				if filepath.IsAbs(target) {
+					return mdModule{}, fmt.Errorf("%s: absolute import paths are not supported: %q", path, link.Target)
+				}
+				mod.Imports = append(mod.Imports, filepath.Clean(filepath.Join(dir, target)))
 			}
 			continue
 		}
@@ -166,7 +180,10 @@ func parseMarkdownFile(path string) (mdModule, error) {
 			return mdModule{}, fmt.Errorf("%s: duplicate spec section %q", path, sec.name)
 		}
 		seen[sec.name] = true
-		canon, refs := canonicalizeMDRefs(content, dir)
+		canon, refs, err := canonicalizeMDRefs(content, dir, baseLine)
+		if err != nil {
+			return mdModule{}, fmt.Errorf("%s: %w", path, err)
+		}
 		mod.Specs = append(mod.Specs, mdSpec{ID: sec.name, Content: content, Canon: canon, Refs: refs})
 	}
 	return mod, nil
@@ -175,8 +192,11 @@ func parseMarkdownFile(path string) (mdModule, error) {
 // canonicalizeMDRefs returns the hash input and the refs. A ref link becomes
 // its label, the same rule the XML loader applies to <ref> elements, so a
 // target rename does not invalidate the citing spec's hash.
-func canonicalizeMDRefs(content, dir string) (string, []mdRef) {
-	links := extractMDLinks(content)
+func canonicalizeMDRefs(content, dir string, baseLine int) (string, []mdRef, error) {
+	links, err := extractMDLinks(content, baseLine)
+	if err != nil {
+		return "", nil, err
+	}
 	var refs []mdRef
 	var b strings.Builder
 	prev := 0
@@ -191,7 +211,7 @@ func canonicalizeMDRefs(content, dir string) (string, []mdRef) {
 		refs = append(refs, ref)
 	}
 	b.WriteString(content[prev:])
-	return strings.TrimSpace(b.String()), refs
+	return strings.TrimSpace(b.String()), refs, nil
 }
 
 // classifyMDRef reports whether a link target names a spec. Same-file targets
@@ -237,14 +257,16 @@ func hasSuffixFold(s, suffix string) bool {
 
 // extractMDLinks finds links outside fenced code blocks, inline code spans,
 // images, escaped brackets, and HTML comments. Documentation that shows link
-// syntax stays prose, not an edge.
-func extractMDLinks(content string) []mdLink {
+// syntax stays prose, not an edge. Link syntax the small parser cannot read
+// is an error, never silently prose.
+func extractMDLinks(content string, baseLine int) ([]mdLink, error) {
 	var links []mdLink
 	offset := 0
 	inFence := false
 	fence := ""
 	inComment := false
-	for _, raw := range strings.SplitAfter(content, "\n") {
+	for i, raw := range strings.SplitAfter(content, "\n") {
+		lineNo := baseLine + i
 		line := strings.TrimRight(raw, "\r\n")
 		if inFence {
 			if strings.HasPrefix(strings.TrimLeft(line, " \t"), fence) {
@@ -263,23 +285,58 @@ func extractMDLinks(content string) []mdLink {
 		commentAt, stillInComment := commentSpans(line, inComment)
 		inComment = stillInComment
 		codeSpans := mdInlineCodeRe.FindAllStringIndex(line, -1)
+		var consumed [][]int
 		for _, m := range mdLinkRe.FindAllStringSubmatchIndex(line, -1) {
 			if insideAnySpan(m[0], codeSpans) || insideAnySpan(m[0], commentAt) {
 				continue
 			}
+			consumed = append(consumed, []int{m[0], m[1]})
 			if m[0] > 0 && (line[m[0]-1] == '!' || escapedAt(line, m[0])) {
 				continue
+			}
+			var target string
+			if m[4] != -1 {
+				target = line[m[4]:m[5]]
+			} else {
+				target = line[m[6]:m[7]]
 			}
 			links = append(links, mdLink{
 				Start:  offset + m[0],
 				End:    offset + m[1],
 				Label:  line[m[2]:m[3]],
-				Target: line[m[4]:m[5]],
+				Target: target,
 			})
+		}
+		if err := checkUnsupportedLinks(line, lineNo, codeSpans, commentAt, consumed); err != nil {
+			return nil, err
 		}
 		offset += len(raw)
 	}
-	return links
+	return links, nil
+}
+
+// checkUnsupportedLinks rejects link syntax the small parser cannot read.
+// Silent data loss is worse than a rejected file: a missing edge makes drift
+// report clean while a citation is gone.
+func checkUnsupportedLinks(line string, lineNo int, codeSpans, commentSpans, consumed [][]int) error {
+	skip := func(pos int) bool {
+		return insideAnySpan(pos, codeSpans) || insideAnySpan(pos, commentSpans)
+	}
+	if m := mdLinkDefRe.FindStringIndex(line); m != nil && !skip(m[0]) {
+		return fmt.Errorf("line %d: reference-style link definitions are not supported; use an inline link like [label](path.drift.md#id)", lineNo)
+	}
+	for i := 0; i+1 < len(line); i++ {
+		if skip(i) {
+			continue
+		}
+		if line[i] == ']' && line[i+1] == '[' {
+			return fmt.Errorf("line %d: reference-style links are not supported; use an inline link like [label](path.drift.md#id)", lineNo)
+		}
+		if line[i] == ']' && line[i+1] == '(' && !insideAnySpan(i, consumed) {
+			return fmt.Errorf("line %d: unsupported link syntax; use [label](path.drift.md#id) with no title and no spaces in the path", lineNo)
+		}
+	}
+	return nil
 }
 
 // fenceMarker reports the opening fence marker when raw starts a fenced code
@@ -348,6 +405,19 @@ func insideAnySpan(pos int, spans [][]int) bool {
 		}
 	}
 	return false
+}
+
+// leadingBlankLines counts the blank lines removed by trimBlankLines, so a
+// parse error can name the file line instead of the section-relative line.
+func leadingBlankLines(s string) int {
+	n := 0
+	for _, line := range strings.Split(s, "\n") {
+		if strings.TrimSpace(line) != "" {
+			break
+		}
+		n++
+	}
+	return n
 }
 
 func trimBlankLines(s string) string {

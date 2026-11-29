@@ -22,7 +22,7 @@ See scanner.markdown_ref_link and scanner.spec_content_read.
 
 A level-two heading named "Imports" declares imports, not a spec. Each Markdown link in that section points to a spec file. A relative path resolves from the importing file.
 
-Both `*.drift.md` and `*.drift.xml` targets are accepted. One import graph can mix the two formats. Import cycles, duplicate module names, and missing import paths are errors.
+Both `*.drift.md` and `*.drift.xml` targets are accepted. One import graph can mix the two formats. Import cycles, duplicate module names, missing import paths, and absolute import paths are errors.
 
 The importer follows the same rules as [scanner.import_loader](./scanner.drift.xml#import_loader).
 
@@ -39,6 +39,8 @@ If both entry files exist in the scan root, the scanner returns an error that na
 A Markdown link is a spec reference when its target names a spec section. The forms are `#localid` for the same file, and `path.drift.md#localid` or `path.drift.xml#localid` for another file. The link label is the ref label.
 
 Ordinary links, images, escaped brackets, links inside fenced code blocks, links inside inline code spans, and links inside HTML comments are prose. They do not create edges.
+
+An angle-bracket destination is supported, including one with spaces. Any other link syntax the parser cannot read fails the scan with the line number. This covers reference-style links and definitions, link titles, nested brackets, and bare paths with spaces. A silent miss would drop a citation and still report clean, so the parser rejects it instead.
 
 The canonical text replaces each ref link with its label. Renaming a target therefore does not change the citing spec's hash. A ref to a file outside the import graph becomes an unqualified target and surfaces as a broken edge.
 

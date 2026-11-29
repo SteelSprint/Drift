@@ -46,7 +46,10 @@ func TestBeginBlocksOnHeldLock(t *testing.T) {
 
 	began := make(chan struct{})
 	go func() {
-		_, _ = fileio.BeginCreate(dir) // blocks
+		sess2, err := fileio.BeginCreate(dir) // blocks
+		if err == nil {
+			sess2.Close()
+		}
 		close(began)
 	}()
 
@@ -343,6 +346,9 @@ func TestCrossProcessMutualExclusion(t *testing.T) {
 // TestWriteRecreatesDriftDirIfMissing: Write MUST create .drift/ if it was
 // removed after Begin (defense-in-depth per write_atomicity R2).
 func TestWriteRecreatesDriftDirIfMissing(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Windows holds state.lock open; .drift/ cannot be removed while the session is live")
+	}
 	dir := t.TempDir()
 	sess, err := fileio.BeginCreate(dir)
 	if err != nil {

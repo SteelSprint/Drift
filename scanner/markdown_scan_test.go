@@ -251,7 +251,8 @@ func TestFileScanner_MarkdownSymlinkLoop_Errors(t *testing.T) {
 // path is rejected. Catches a path that silently resolves to the wrong file.
 func TestFileScanner_MarkdownAbsoluteImport_Errors(t *testing.T) {
 	dir := t.TempDir()
-	writeMD(t, dir, "main.drift.md", "# main\n\n## Imports\n\n- [M](/tmp/m.drift.md)\n")
+	abs := filepath.ToSlash(filepath.Join(t.TempDir(), "missing.drift.md"))
+	writeMD(t, dir, "main.drift.md", "# main\n\n## Imports\n\n- [M]("+abs+")\n")
 
 	_, err := NewFileScanner(dir).Scan()
 	if err == nil || !strings.Contains(err.Error(), "absolute import paths are not supported") {

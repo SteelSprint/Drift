@@ -164,6 +164,7 @@ func TestParseMarkdownFile_ContentBoundaries(t *testing.T) {
 // TestClassifyMDRef_Table pins the ref grammar: same-file, cross-file, and
 // non-ref links. Catches an ordinary link becoming an edge.
 func TestClassifyMDRef_Table(t *testing.T) {
+	dir := t.TempDir()
 	cases := []struct {
 		target string
 		ok     bool
@@ -171,15 +172,15 @@ func TestClassifyMDRef_Table(t *testing.T) {
 		id     string
 	}{
 		{"#bite", true, "", "bite"},
-		{"./c.drift.md#bite", true, "/tmp/c.drift.md", "bite"},
-		{"./c.drift.xml#bite", true, "/tmp/c.drift.xml", "bite"},
+		{"./c.drift.md#bite", true, filepath.Join(dir, "c.drift.md"), "bite"},
+		{"./c.drift.xml#bite", true, filepath.Join(dir, "c.drift.xml"), "bite"},
 		{"./c.md#bite", false, "", ""},
 		{"./c.drift.md", false, "", ""},
 		{"https://example.com#bite", false, "", ""},
 		{"#", false, "", ""},
 	}
 	for _, c := range cases {
-		ref, ok, err := classifyMDRef(c.target, "/tmp")
+		ref, ok, err := classifyMDRef(c.target, dir)
 		if err != nil {
 			t.Fatalf("classifyMDRef(%q): %v", c.target, err)
 		}

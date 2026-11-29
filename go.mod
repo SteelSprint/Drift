@@ -2,4 +2,7 @@ module drift
 
 go 1.26
 
-require golang.org/x/sys v0.47.0 // indirect
+require (
+	github.com/yuin/goldmark/v2 v2.1.16
+	golang.org/x/sys v0.47.0
+)

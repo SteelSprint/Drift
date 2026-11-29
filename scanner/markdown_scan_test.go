@@ -258,3 +258,19 @@ func TestFileScanner_MarkdownAbsoluteImport_Errors(t *testing.T) {
 		t.Fatalf("error = %v, want absolute import error", err)
 	}
 }
+
+// TestFileScanner_MarkdownPercentEncodedImport pins that a percent-encoded
+// path loads the file it names. Catches a literal %20 lookup.
+func TestFileScanner_MarkdownPercentEncodedImport(t *testing.T) {
+	dir := t.TempDir()
+	writeMD(t, dir, "main.drift.md", "# main\n\n## Imports\n\n- [M](./my%20spec.drift.md)\n")
+	writeMD(t, dir, "my spec.drift.md", "# m\n\n## a\n\nA.\n")
+
+	result, err := NewFileScanner(dir).Scan()
+	if err != nil {
+		t.Fatalf("scan: %v", err)
+	}
+	if len(result.Specs) != 1 || result.Specs[0].ID != "m.a" {
+		t.Fatalf("specs = %+v, want m.a", result.Specs)
+	}
+}

@@ -48,14 +48,27 @@ func TestParseMarkdownFile_CollectsSpecsImportsRefs(t *testing.T) {
 	}
 }
 
-// TestCanonicalizeMDRefs_TargetRenameKeepsHash pins that changing a ref target
-// (and nothing else) leaves the citing hash unchanged, mirroring XML <ref>.
-// Catches a ref rename rippling through every citing spec.
-func TestCanonicalizeMDRefs_TargetRenameKeepsHash(t *testing.T) {
-	a, _, _ := canonicalizeMDRefs("See [the bite](./carbonation.drift.md#bite).", "/tmp", 1)
-	b, _, _ := canonicalizeMDRefs("See [the bite](./carbonation.drift.md#sharp_bite).", "/tmp", 1)
-	if a != b {
-		t.Fatalf("hash input changed on target rename:\n%q\n%q", a, b)
+// TestParseMarkdownFile_RefRenameKeepsHash pins that changing a ref target
+// (and nothing else) leaves the citing hash input unchanged, mirroring XML
+// <ref>. Catches a ref rename rippling through every citing spec.
+func TestParseMarkdownFile_RefRenameKeepsHash(t *testing.T) {
+	dir := t.TempDir()
+	parse := func(name, target string) mdSpec {
+		path := filepath.Join(dir, name)
+		body := "# m\n\n## a\n\nSee [the bite](" + target + ").\n"
+		if err := os.WriteFile(path, []byte(body), 0644); err != nil {
+			t.Fatal(err)
+		}
+		mod, err := parseMarkdownFile(path)
+		if err != nil {
+			t.Fatalf("parse %s: %v", name, err)
+		}
+		return mod.Specs[0]
+	}
+	a := parse("a.drift.md", "./carbonation.drift.md#bite")
+	b := parse("b.drift.md", "./carbonation.drift.md#sharp_bite")
+	if a.Canon != b.Canon {
+		t.Fatalf("hash input changed on target rename:\n%q\n%q", a.Canon, b.Canon)
 	}
 }
 
@@ -166,7 +179,10 @@ func TestClassifyMDRef_Table(t *testing.T) {
 		{"#", false, "", ""},
 	}
 	for _, c := range cases {
-		ref, ok := classifyMDRef(c.target, "/tmp")
+		ref, ok, err := classifyMDRef(c.target, "/tmp")
+		if err != nil {
+			t.Fatalf("classifyMDRef(%q): %v", c.target, err)
+		}
 		if ok != c.ok || ref.Path != c.path || ref.ID != c.id {
 			t.Errorf("classifyMDRef(%q) = (%+v, %v), want path=%q id=%q ok=%v", c.target, ref, ok, c.path, c.id, c.ok)
 		}
@@ -276,33 +292,34 @@ func TestParseMarkdownFile_EmptySection(t *testing.T) {
 	}
 }
 
-// TestParseMarkdownFile_UnsupportedLinkSyntax_Errors pins the loud-failure
-// rule. A link form the small parser cannot read must fail the scan, because a
-// silent miss would drop a citation and still report clean.
-func TestParseMarkdownFile_UnsupportedLinkSyntax_Errors(t *testing.T) {
-	cases := map[string]string{
-		"reference link":  "See [b][r].\n",
-		"link definition": "[b]: ./x.drift.md#b\n",
-		"title":           "See [b](./x.drift.md#b \"title\").\n",
-		"space in path":   "See [b](./my spec.drift.md#b).\n",
-		"nested brackets": "See [a [b]](./x.drift.md#b).\n",
+// TestParseMarkdownFile_CommonMarkLinks pins that CommonMark link forms are
+// read: reference links, titles, nested brackets, and angle destinations.
+// Catches a parser that only accepts one inline shape.
+func TestParseMarkdownFile_CommonMarkLinks(t *testing.T) {
+	cases := []struct {
+		name string
+		body string
+		refs int
+	}{
+		{"reference link", "See [b][r].\n\n[r]: ./x.drift.md#b\n", 1},
+		{"collapsed reference", "See [b][].\n\n[b]: ./x.drift.md#b\n", 1},
+		{"title", "See [b](./x.drift.md#b \"title\").\n", 1},
+		{"nested brackets", "See [a [b]](./x.drift.md#b).\n", 1},
+		{"angle destination", "See [b](<./x drift.drift.md#b>).\n", 1},
+		{"bare space is not a link", "See [b](./my spec.drift.md#b).\n", 0},
 	}
-	for name, body := range cases {
-		t.Run(name, func(t *testing.T) {
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
 			path := filepath.Join(t.TempDir(), "m.drift.md")
-			if err := os.WriteFile(path, []byte("# m\n\n## a\n\n"+body), 0644); err != nil {
+			if err := os.WriteFile(path, []byte("# m\n\n## a\n\n"+c.body), 0644); err != nil {
 				t.Fatal(err)
 			}
-			_, err := parseMarkdownFile(path)
-			if err == nil {
-				t.Fatal("expected an unsupported-link error")
+			mod, err := parseMarkdownFile(path)
+			if err != nil {
+				t.Fatalf("parse: %v", err)
 			}
-			want := "not supported"
-			if strings.Contains(err.Error(), "unsupported link syntax") {
-				want = "unsupported link syntax"
-			}
-			if !strings.Contains(err.Error(), want) {
-				t.Fatalf("error = %v, want a message containing %q", err, want)
+			if got := len(mod.Specs[0].Refs); got != c.refs {
+				t.Fatalf("refs = %d, want %d: %+v", got, c.refs, mod.Specs[0].Refs)
 			}
 		})
 	}
@@ -324,5 +341,144 @@ func TestParseMarkdownFile_AngleDestination(t *testing.T) {
 	refs := mod.Specs[0].Refs
 	if len(refs) != 1 || refs[0].ID != "b" || !strings.HasSuffix(refs[0].Path, "other drift.drift.md") {
 		t.Fatalf("refs = %+v, want one ref to the angle destination", refs)
+	}
+}
+
+// TestParseMarkdownFile_SetextHeadings pins that CommonMark setext headings
+// work for the module and for specs. Catches a heading rule tied to "# ".
+func TestParseMarkdownFile_SetextHeadings(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "m.drift.md")
+	body := "m\n===\n\na\n---\n\nA.\n"
+	if err := os.WriteFile(path, []byte(body), 0644); err != nil {
+		t.Fatal(err)
+	}
+	mod, err := parseMarkdownFile(path)
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	if mod.Module != "m" || len(mod.Specs) != 1 || mod.Specs[0].ID != "a" {
+		t.Fatalf("module=%q specs=%+v, want m and a", mod.Module, mod.Specs)
+	}
+	if mod.Specs[0].Content != "A." {
+		t.Fatalf("content = %q, want A.", mod.Specs[0].Content)
+	}
+}
+
+// TestParseMarkdownFile_Frontmatter pins that a leading YAML block is
+// skipped. Catches a "#" comment inside frontmatter becoming the module.
+func TestParseMarkdownFile_Frontmatter(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "m.drift.md")
+	body := "---\n# comment\ntitle: x\n---\n\n# m\n\n## a\n\nA.\n"
+	if err := os.WriteFile(path, []byte(body), 0644); err != nil {
+		t.Fatal(err)
+	}
+	mod, err := parseMarkdownFile(path)
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	if mod.Module != "m" || len(mod.Specs) != 1 || mod.Specs[0].ID != "a" {
+		t.Fatalf("module=%q specs=%+v, want m and a", mod.Module, mod.Specs)
+	}
+}
+
+// TestParseMarkdownFile_IgnoresCodeAndHTMLBlocks pins that headings inside
+// indented code, fenced code, list items, and HTML blocks are not specs.
+// Catches a flattened line scan inventing specs.
+func TestParseMarkdownFile_IgnoresCodeAndHTMLBlocks(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "m.drift.md")
+	body := "# m\n\n## a\n\n" +
+		"    ## indented\n\n" +
+		"```markdown\n## fenced\n```\n\n" +
+		"- item\n  ## listed\n\n" +
+		"<pre>\n## preformatted\n</pre>\n"
+	if err := os.WriteFile(path, []byte(body), 0644); err != nil {
+		t.Fatal(err)
+	}
+	mod, err := parseMarkdownFile(path)
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	if len(mod.Specs) != 1 || mod.Specs[0].ID != "a" {
+		t.Fatalf("specs = %+v, want only a", mod.Specs)
+	}
+}
+
+// TestParseMarkdownFile_DoubleBacktickCode pins that a link inside a
+// double-backtick code span is not a ref. Catches single-backtick-only
+// masking.
+func TestParseMarkdownFile_DoubleBacktickCode(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "m.drift.md")
+	body := "# m\n\n## a\n\n``[x](./missing.drift.md#x)``\n"
+	if err := os.WriteFile(path, []byte(body), 0644); err != nil {
+		t.Fatal(err)
+	}
+	mod, err := parseMarkdownFile(path)
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	if len(mod.Specs[0].Refs) != 0 {
+		t.Fatalf("refs = %+v, want none", mod.Specs[0].Refs)
+	}
+}
+
+// TestParseMarkdownFile_CommentInInlineCode pins that "<!--" inside a code
+// span does not hide a later link. Catches a comment scan that ignores code
+// spans.
+func TestParseMarkdownFile_CommentInInlineCode(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "m.drift.md")
+	body := "# m\n\n## a\n\n`<!--` See [x](./x.drift.md#id).\n"
+	if err := os.WriteFile(path, []byte(body), 0644); err != nil {
+		t.Fatal(err)
+	}
+	mod, err := parseMarkdownFile(path)
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	if len(mod.Specs[0].Refs) != 1 || mod.Specs[0].Refs[0].ID != "id" {
+		t.Fatalf("refs = %+v, want one ref with ID id", mod.Specs[0].Refs)
+	}
+}
+
+// TestParseMarkdownFile_UnclosedComment_Errors pins that an unclosed HTML
+// comment fails the scan. Catches a stray "<!--" hiding the rest of a file.
+func TestParseMarkdownFile_UnclosedComment_Errors(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "m.drift.md")
+	body := "# m\n\n## a\n\n<!--\n"
+	if err := os.WriteFile(path, []byte(body), 0644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := parseMarkdownFile(path); err == nil || !strings.Contains(err.Error(), "unclosed HTML comment") {
+		t.Fatalf("error = %v, want unclosed HTML comment", err)
+	}
+}
+
+// TestParseMarkdownFile_ModuleLevelLink_Errors pins that a link to a spec
+// file with no fragment is rejected. Catches a citation that silently makes
+// no edge.
+func TestParseMarkdownFile_ModuleLevelLink_Errors(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "m.drift.md")
+	body := "# m\n\n## a\n\nSee [x](./x.drift.md).\n"
+	if err := os.WriteFile(path, []byte(body), 0644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := parseMarkdownFile(path); err == nil || !strings.Contains(err.Error(), "needs a #spec_id") {
+		t.Fatalf("error = %v, want a #spec_id error", err)
+	}
+}
+
+// TestParseMarkdownFile_HTMLAnchorIsNotARef pins that raw HTML links are not
+// Drift refs. Catches a regex that reads HTML as a Markdown link.
+func TestParseMarkdownFile_HTMLAnchorIsNotARef(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "m.drift.md")
+	body := "# m\n\n## a\n\n<a href=\"./x.drift.md#id\">x</a>\n"
+	if err := os.WriteFile(path, []byte(body), 0644); err != nil {
+		t.Fatal(err)
+	}
+	mod, err := parseMarkdownFile(path)
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	if len(mod.Specs[0].Refs) != 0 {
+		t.Fatalf("refs = %+v, want none", mod.Specs[0].Refs)
 	}
 }

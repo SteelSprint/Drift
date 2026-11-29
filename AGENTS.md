@@ -18,7 +18,7 @@ The full mechanics — marker format, ref semantics, closure identity and proper
 
 - **Commit `.drift/state.xml` and `.drift/baselines.bin` to git.** They are shared baselines, not local artifacts. Do NOT commit `.drift/user-settings.xml`, `.drift/state.lock`, or `.drift/friction.json` (all gitignored).
 - **`GOOS=windows go build ./...` and `go vet` on ALL packages** before a release: the release builds everything cross-platform; a cli/orchestrator-only Windows break must be caught here, not in CI.
-- **One external dependency**: `golang.org/x/sys` (cross-platform file locking). Do not add dependencies without strong justification.
+- **Two external dependencies**: `golang.org/x/sys` (cross-platform file locking) and `github.com/yuin/goldmark/v2` (CommonMark parsing for Markdown specs). Do not add dependencies without strong justification.
 - **The race test (`cli/race_test.go`) runs on every `go test ./...`** — a regression guard for concurrent state mutations, not optional.
 - **State.xml v4 only.** Pre-v4 files are refused with a clear error directing the user to re-init.
 - **`make build` backs up the prior binary** to `bak/drift-<UTC-timestamp>` (gitignored). Roll back with `cp bak/drift-<ts> drift`.
@@ -37,7 +37,7 @@ GOOS=windows go vet ./...               # same scope for vet
 ```
 
 - Module path is `drift`, Go 1.26.
-- One external dependency: `golang.org/x/sys` (for cross-platform file locking in `internal/fileio/`). Do not add dependencies without strong justification.
+- Two external dependencies: `golang.org/x/sys` (for cross-platform file locking in `internal/fileio/`) and `github.com/yuin/goldmark/v2` (CommonMark parsing for Markdown specs). Do not add dependencies without strong justification.
 - `make build` runs `./drift todo` as a spec-drift gate (see Critical rules).
 
 ## Repo layout

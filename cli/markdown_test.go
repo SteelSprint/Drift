@@ -263,3 +263,67 @@ func TestCLI_MarkdownMissingImport(t *testing.T) {
 		t.Fatalf("todo must name the missing import:\n%s", out)
 	}
 }
+
+// TestCLI_MarkdownJSONDiffAllAndMarkerShow pins the remaining read paths:
+// todo --json, diff --all, and show on a marker linked to a Markdown spec.
+// Catches a presenter path that assumes XML spec files.
+func TestCLI_MarkdownJSONDiffAllAndMarkerShow(t *testing.T) {
+	dir := t.TempDir()
+	testutil.WriteSpecFile(t, dir, "main.drift.md", "# main\n\n## Imports\n\n- [M](./m.drift.md)\n")
+	testutil.WriteSpecFile(t, dir, "m.drift.md", "# m\n\n## a\n\nOne.\n")
+	testutil.WriteCodeFile(t, dir, "code.go",
+		"// D! id=m_a range-start\nfunc a() {}\n// D! id=m_a range-end\n")
+
+	runPlain := func(args ...string) (string, int) {
+		return cli.RunWithRender(args, dir, output.PlainPresenter{})
+	}
+	runJSON := func(args ...string) (string, int) {
+		return cli.RunWithRender(args, dir, output.JSONPresenter{})
+	}
+	if out, code := runPlain("init"); code != 0 {
+		t.Fatalf("init: code=%d out=%s", code, out)
+	}
+	if out, code := runPlain("link", "m_a", "m.a"); code != 0 {
+		t.Fatalf("link: code=%d out=%s", code, out)
+	}
+	out, code := runPlain("todo")
+	if code != 1 {
+		t.Fatalf("pending todo: code=%d out=%s", code, out)
+	}
+	resetAll(t, runPlain, out)
+
+	testutil.WriteSpecFile(t, dir, "m.drift.md", "# m\n\n## a\n\nTwo.\n")
+
+	out, code = runJSON("todo")
+	if code != 1 {
+		t.Fatalf("json todo: code=%d out=%s", code, out)
+	}
+	if !strings.Contains(out, `"closures"`) || !strings.Contains(out, `"m.a"`) {
+		t.Fatalf("JSON must carry the Markdown spec closure:\n%s", out)
+	}
+
+	out, code = runPlain("diff", "--all")
+	if code != 0 {
+		t.Fatalf("diff --all: code=%d out=%s", code, out)
+	}
+	if !strings.Contains(out, "One.") || !strings.Contains(out, "Two.") {
+		t.Fatalf("diff --all must show baseline and current Markdown text:\n%s", out)
+	}
+
+	out, code = runPlain("show", "m_a")
+	if code != 0 {
+		t.Fatalf("show marker: code=%d out=%s", code, out)
+	}
+	if !strings.Contains(out, "m.a") {
+		t.Fatalf("show marker must name the linked Markdown spec:\n%s", out)
+	}
+
+	out, code = runPlain("todo")
+	if code != 1 {
+		t.Fatalf("todo before reset: code=%d out=%s", code, out)
+	}
+	resetAll(t, runPlain, out)
+	if out, code := runPlain("todo"); code != 0 {
+		t.Fatalf("final todo: code=%d out=%s", code, out)
+	}
+}

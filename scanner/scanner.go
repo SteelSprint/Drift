@@ -370,7 +370,7 @@ func (l *importLoader) load(absPath string) ([]core.Spec, []core.Edge, error) {
 
 	l.seenFiles[absPath] = true
 
-	if strings.HasSuffix(absPath, ".drift.md") {
+	if hasSuffixFold(absPath, ".drift.md") {
 		return l.loadMarkdown(absPath)
 	}
 
@@ -522,7 +522,7 @@ func (s *FileScanner) scanMarkers(ignore *driftIgnore) ([]core.Marker, []string,
 		// spec files (*.drift.xml, *.drift.md) are parsed for specs, not markers —
 		// their spec text may legitimately show marker or link syntax.
 		// They are still recorded so Scan can detect unimported spec files.
-		if strings.HasSuffix(relPath, ".drift.xml") || strings.HasSuffix(relPath, ".drift.md") {
+		if hasSuffixFold(relPath, ".drift.xml") || hasSuffixFold(relPath, ".drift.md") {
 			specFiles = append(specFiles, filepath.ToSlash(relPath))
 			return nil
 		}

@@ -2,7 +2,7 @@
 
 ## module_file
 
-A Markdown spec file is a normal Markdown document. Its first level-one heading names the module, for example `# auth`. The module name must be a lowercase slug: a-z, 0-9, underscore, or hyphen. A file without a level-one heading is an error. A UTF-8 BOM at the start of the file is ignored. A level-one or level-two heading inside a fenced code block is prose, not a heading.
+A Markdown spec file is a normal Markdown document. Its first level-one heading names the module, for example `# auth`. The module name must be a lowercase slug: a-z, 0-9, underscore, or hyphen. A file without a level-one heading is an error. A UTF-8 BOM at the start of the file is ignored. A level-one or level-two heading inside a fenced code block is prose, not a heading. Spec file extensions match without regard to case, so a Windows checkout with an upper-case extension still parses.
 
 A level-two heading starts a spec section. Its heading text is the spec's local ID and must also be a lowercase slug. Level-three and deeper headings are part of the spec text. Two spec sections with the same local ID in one file are an error.
 

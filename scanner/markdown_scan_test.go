@@ -149,3 +149,100 @@ func TestFileScanner_NoEntryFile_Errors(t *testing.T) {
 		t.Fatalf("error = %v, want missing entry error", err)
 	}
 }
+
+// TestFileScanner_MarkdownUppercaseExtension pins that the extension check
+// ignores case, as Windows file systems do. Catches a Windows checkout whose
+// spec file is parsed as XML.
+func TestFileScanner_MarkdownUppercaseExtension(t *testing.T) {
+	dir := t.TempDir()
+	writeMD(t, dir, "main.drift.md", "# main\n\n## Imports\n\n- [M](./M.DRIFT.MD)\n")
+	writeMD(t, dir, "M.DRIFT.MD", "# m\n\n## a\n\nA.\n")
+
+	result, err := NewFileScanner(dir).Scan()
+	if err != nil {
+		t.Fatalf("scan: %v", err)
+	}
+	if len(result.Specs) != 1 || result.Specs[0].ID != "m.a" {
+		t.Fatalf("specs = %+v, want m.a", result.Specs)
+	}
+}
+
+// TestFileScanner_MarkdownImportWithFragment pins that a fragment on an
+// Imports link does not stop the file from loading. Catches a copy-pasted
+// spec link that is meant as an import.
+func TestFileScanner_MarkdownImportWithFragment(t *testing.T) {
+	dir := t.TempDir()
+	writeMD(t, dir, "main.drift.md", "# main\n\n## Imports\n\n- [M](./m.drift.md#a)\n")
+	writeMD(t, dir, "m.drift.md", "# m\n\n## a\n\nA.\n")
+
+	result, err := NewFileScanner(dir).Scan()
+	if err != nil {
+		t.Fatalf("scan: %v", err)
+	}
+	if len(result.Specs) != 1 || result.Specs[0].ID != "m.a" {
+		t.Fatalf("specs = %+v, want m.a", result.Specs)
+	}
+}
+
+// TestFileScanner_MarkdownIgnoredSpecFileNotReported pins that drift.ignore
+// hides an unimported spec file from the walk and the warning list. Catches a
+// warning for a file the user chose to ignore.
+func TestFileScanner_MarkdownIgnoredSpecFileNotReported(t *testing.T) {
+	dir := t.TempDir()
+	writeMD(t, dir, "main.drift.md", "# main\n\n## Imports\n\n- [M](./m.drift.md)\n")
+	writeMD(t, dir, "m.drift.md", "# m\n\n## a\n\nA.\n")
+	writeMD(t, dir, "extra.drift.md", "# extra\n\n## x\n\nX.\n")
+	if err := os.WriteFile(filepath.Join(dir, "drift.ignore"), []byte("extra.drift.md\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+
+	result, err := NewFileScanner(dir).Scan()
+	if err != nil {
+		t.Fatalf("scan: %v", err)
+	}
+	if len(result.UnimportedSpecFiles) != 0 {
+		t.Fatalf("unimported = %v, want none", result.UnimportedSpecFiles)
+	}
+	for _, f := range result.FilesWalked {
+		if f == "extra.drift.md" {
+			t.Fatalf("ignored spec file appeared in FilesWalked")
+		}
+	}
+}
+
+// TestFileScanner_MarkdownSymlinkedSpecFile pins that a symlinked spec file
+// loads. Catches a path check that rejects links.
+func TestFileScanner_MarkdownSymlinkedSpecFile(t *testing.T) {
+	dir := t.TempDir()
+	writeMD(t, dir, "main.drift.md", "# main\n\n## Imports\n\n- [M](./link.drift.md)\n")
+	writeMD(t, dir, "real.drift.md", "# m\n\n## a\n\nA.\n")
+	if err := os.Symlink("real.drift.md", filepath.Join(dir, "link.drift.md")); err != nil {
+		t.Skipf("symlinks unavailable: %v", err)
+	}
+
+	result, err := NewFileScanner(dir).Scan()
+	if err != nil {
+		t.Fatalf("scan: %v", err)
+	}
+	if len(result.Specs) != 1 || result.Specs[0].ID != "m.a" {
+		t.Fatalf("specs = %+v, want m.a", result.Specs)
+	}
+}
+
+// TestFileScanner_MarkdownSymlinkLoop_Errors pins that a symlink loop fails
+// instead of scanning forever. Catches an import walk that follows links
+// without a visited set.
+func TestFileScanner_MarkdownSymlinkLoop_Errors(t *testing.T) {
+	dir := t.TempDir()
+	writeMD(t, dir, "main.drift.md", "# main\n\n## Imports\n\n- [A](./a.drift.md)\n")
+	if err := os.Symlink("b.drift.md", filepath.Join(dir, "a.drift.md")); err != nil {
+		t.Skipf("symlinks unavailable: %v", err)
+	}
+	if err := os.Symlink("a.drift.md", filepath.Join(dir, "b.drift.md")); err != nil {
+		t.Skipf("symlinks unavailable: %v", err)
+	}
+
+	if _, err := NewFileScanner(dir).Scan(); err == nil {
+		t.Fatal("expected an error for a symlink loop")
+	}
+}

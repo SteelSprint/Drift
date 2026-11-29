@@ -158,7 +158,7 @@ func parseMarkdownFile(path string) (mdModule, error) {
 				if !hasSpecExtension(link.Target) {
 					continue
 				}
-				mod.Imports = append(mod.Imports, filepath.Clean(filepath.Join(dir, link.Target)))
+				mod.Imports = append(mod.Imports, filepath.Clean(filepath.Join(dir, stripFragment(link.Target))))
 			}
 			continue
 		}
@@ -216,12 +216,23 @@ func classifyMDRef(target, dir string) (mdRef, bool) {
 	return mdRef{Path: filepath.Clean(filepath.Join(dir, path)), ID: id}, true
 }
 
-func hasSpecExtension(target string) bool {
-	path := target
-	if hash := strings.Index(path, "#"); hash >= 0 {
-		path = path[:hash]
+func stripFragment(target string) string {
+	if hash := strings.Index(target, "#"); hash >= 0 {
+		return target[:hash]
 	}
-	return strings.HasSuffix(path, ".drift.md") || strings.HasSuffix(path, ".drift.xml")
+	return target
+}
+
+func hasSpecExtension(target string) bool {
+	path := stripFragment(target)
+	return hasSuffixFold(path, ".drift.md") || hasSuffixFold(path, ".drift.xml")
+}
+
+// hasSuffixFold reports whether s ends with suffix, ignoring ASCII case.
+// Windows file systems are case-insensitive, so the extension check must be
+// too.
+func hasSuffixFold(s, suffix string) bool {
+	return len(s) >= len(suffix) && strings.EqualFold(s[len(s)-len(suffix):], suffix)
 }
 
 // extractMDLinks finds links outside fenced code blocks, inline code spans,

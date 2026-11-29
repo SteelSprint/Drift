@@ -182,6 +182,7 @@ Closures are strictly disjoint across seeds. Two seeds produce two closures, eve
 | `drift unlink <marker> <module.spec>` | Remove a link edge. |
 | `drift reset <hash>` | Resolve a closure. |
 | `drift reset --dangerously-override-friction <hash>` | Resolve a closure, bypassing the rate-limit block (see cli.reset_friction_block). Intended for tests and CI. |
+| `drift apply` | Patch drifted regions, then require a green build and test. Reads `drift.json` (`patcher`, `build`, `test`). A clean tree is a no-op. A red build or test resolves nothing. |
 | `drift config theme <name>` | Set theme. |
 | `drift skill` | Print this guide. |
 | `drift help` | Print command reference. |

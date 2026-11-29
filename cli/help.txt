@@ -24,6 +24,8 @@ Commands:
   reset --dry-run <hash>        Preview the reset change summary without writing (exit 3)
   reset --dangerously-override-friction <hash>
                                 Bypass the reset rate-limit block (see cli.reset_friction_block)
+  apply                         Patch drifted regions, then require a green build and test
+                                (reads drift.json: patcher, build, test)
   config theme <name>           Set theme preference (default, gruvbox, nord, dracula, etc.)
   config theme                  Show current theme preference
   help                          Show this help

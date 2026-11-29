@@ -14,6 +14,7 @@
   <import path="./statestore/statestore.drift.xml" />
   <import path="./orchestrator/orchestrator.drift.xml" />
   <import path="./cli/cli.drift.xml" />
+  <import path="./cli/apply.drift.md" />
   <import path="./cli/output/output_intent.drift.xml" />
   <import path="./cli/output/build.drift.xml" />
   <import path="./cli/output/output.drift.xml" />

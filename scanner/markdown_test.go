@@ -777,3 +777,25 @@ func TestParseMarkdownFile_HTMLBlockType6(t *testing.T) {
 		}
 	})
 }
+
+// TestParseMarkdownFile_CommonMarkOnly pins that GFM extensions are off:
+// strikethrough tildes stay in the label, and a bare URL is not a ref. GFM
+// would strip the tildes from the label text, so this test catches it being
+// enabled by accident.
+func TestParseMarkdownFile_CommonMarkOnly(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "m.drift.md")
+	body := "# m\n\n## a\n\nSee [~~b~~](#b) and https://example.com.\n\n## b\n\nB.\n"
+	if err := os.WriteFile(path, []byte(body), 0644); err != nil {
+		t.Fatal(err)
+	}
+	mod, err := parseMarkdownFile(path)
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	if len(mod.Specs[0].Refs) != 1 {
+		t.Fatalf("refs = %+v, want one (the bare URL is prose)", mod.Specs[0].Refs)
+	}
+	if !strings.Contains(mod.Specs[0].Canon, "~~b~~") {
+		t.Fatalf("strikethrough tildes were removed from the label:\n%s", mod.Specs[0].Canon)
+	}
+}

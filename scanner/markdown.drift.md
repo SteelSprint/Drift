@@ -42,6 +42,14 @@ Ordinary links, images, autolinks, raw HTML links, and links inside code spans, 
 
 The canonical text replaces each ref link with its visible label and removes link reference definitions. Renaming a target therefore does not change the citing spec's hash. A ref to a file outside the import graph becomes an unqualified target and surfaces as a broken edge.
 
+## commonmark_only
+
+Markdown specs are parsed as CommonMark 0.31.2. GFM extensions are not enabled: tables, strikethrough, task lists, and link autolinking add no behavior that Drift uses. Drift reads the raw section text, and only Markdown links make refs, so those extensions cannot change a spec, an edge, or a hash.
+
+GFM is a host-specific extension set. CommonMark is the common core that every Markdown tool follows. A spec file must read the same in every renderer.
+
+Do not enable GFM without a spec change and a test that hashes and edges are unchanged.
+
 ## content_read
 
 ReadSpecContent accepts a Markdown spec file path. It returns the raw trimmed text of the section whose local ID matches the requested spec ID. It does not remove or rewrite links. This matches the XML contract in scanner.spec_content_read.

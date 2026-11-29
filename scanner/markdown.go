@@ -117,6 +117,9 @@ func parseMarkdownFile(path string) (mdModule, error) {
 	text := stripFrontmatter(normalizeMarkdown(string(data)))
 	src := []byte(text)
 	ix := newSourceIndex(src)
+	// CommonMark only. GFM adds tables, strikethrough, task lists, and link
+	// autolinking; none of them change Drift's specs, refs, or hashes. See
+	// scanner.markdown_commonmark_only.
 	doc := parser.New().Parse(src)
 
 	err = ast.Walk(doc, func(node ast.Node, entering bool) (ast.WalkStatus, error) {

@@ -403,6 +403,9 @@ func nodeText(node ast.Node, src []byte) string {
 		switch v := n.(type) {
 		case *ast.Text:
 			b.WriteString(v.Value.Value(src))
+			if v.SoftLineBreak() || v.HardLineBreak() {
+				b.WriteByte(' ')
+			}
 		case *ast.CodeSpan:
 			b.WriteString(v.Value.Value(src))
 		case *ast.AutoLink:

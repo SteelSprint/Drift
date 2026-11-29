@@ -335,3 +335,19 @@ func TestFileScanner_MarkdownRefInList(t *testing.T) {
 		t.Fatalf("missing list ref edge:\n%+v", result.Edges)
 	}
 }
+
+// TestFileScanner_MarkdownRefInBlockquote pins that a link inside a blockquote
+// still makes a spec edge. Catches line assignment tied to top-level paragraphs.
+func TestFileScanner_MarkdownRefInBlockquote(t *testing.T) {
+	dir := t.TempDir()
+	writeMD(t, dir, "main.drift.md", "# main\n\n## Imports\n\n- [M](./m.drift.md)\n")
+	writeMD(t, dir, "m.drift.md", "# m\n\n## a\n\n> See [b](#b).\n\n## b\n\nB.\n")
+
+	result, err := NewFileScanner(dir).Scan()
+	if err != nil {
+		t.Fatalf("scan: %v", err)
+	}
+	if !hasEdge(result, "m.a", "m.b") {
+		t.Fatalf("missing blockquote ref edge:\n%+v", result.Edges)
+	}
+}

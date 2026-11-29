@@ -630,3 +630,150 @@ func TestReadSpecContent_EntryFile(t *testing.T) {
 		t.Fatalf("content = %q, want One.", got)
 	}
 }
+
+// TestParseMarkdownFile_LinkSpanForms pins the link spans our canonicaliser
+// must measure: code spans in labels, multi-line labels, escaped quotes,
+// escaped parentheses, and parenthesised titles. Catches a span that leaves
+// part of the target in the hash.
+func TestParseMarkdownFile_LinkSpanForms(t *testing.T) {
+	cases := []struct {
+		name string
+		body string
+	}{
+		{"code span label", "See [`]`](./x.drift.md#b).\n"},
+		{"multi-line label", "See [a\nb](./x.drift.md#b).\n"},
+		{"escaped quote title", "See [b](./x.drift.md#b \"a \\\"quote\\\"\").\n"},
+		{"escaped paren destination", "See [b](./a\\)b.drift.md#b).\n"},
+		{"parenthesised title", "See [b](./x.drift.md#b (title)).\n"},
+		{"single-quote title", "See [b](./x.drift.md#b 'title').\n"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), "m.drift.md")
+			if err := os.WriteFile(path, []byte("# m\n\n## a\n\n"+c.body), 0644); err != nil {
+				t.Fatal(err)
+			}
+			mod, err := parseMarkdownFile(path)
+			if err != nil {
+				t.Fatalf("parse: %v", err)
+			}
+			if len(mod.Specs[0].Refs) != 1 {
+				t.Fatalf("refs = %+v, want one", mod.Specs[0].Refs)
+			}
+			if strings.Contains(mod.Specs[0].Canon, ".drift.md") {
+				t.Fatalf("canonical text still contains a target:\n%s", mod.Specs[0].Canon)
+			}
+		})
+	}
+}
+
+// TestParseMarkdownFile_MultilineDefinition pins that a definition with a
+// destination and title on the next lines is removed from the hash. Catches a
+// span that stops at the first line.
+func TestParseMarkdownFile_MultilineDefinition(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "m.drift.md")
+	body := "# m\n\n## a\n\nSee [b][r].\n\n[r]:\n  ./x.drift.md#b\n  \"title\"\n"
+	if err := os.WriteFile(path, []byte(body), 0644); err != nil {
+		t.Fatal(err)
+	}
+	mod, err := parseMarkdownFile(path)
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	if len(mod.Specs[0].Refs) != 1 {
+		t.Fatalf("refs = %+v, want one", mod.Specs[0].Refs)
+	}
+	if strings.Contains(mod.Specs[0].Canon, "x.drift.md") || strings.Contains(mod.Specs[0].Canon, "[r]:") {
+		t.Fatalf("definition left in the hash:\n%s", mod.Specs[0].Canon)
+	}
+}
+
+// TestParseMarkdownFile_DefinitionInAnotherSpec pins that a definition in one
+// spec is removed from that spec's hash while the usage in another spec still
+// makes an edge. Catches a document-scoped definition leaking into a hash.
+func TestParseMarkdownFile_DefinitionInAnotherSpec(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "m.drift.md")
+	body := "# m\n\n## a\n\nSee [b][r].\n\n## b\n\nB.\n\n[r]: #b\n"
+	if err := os.WriteFile(path, []byte(body), 0644); err != nil {
+		t.Fatal(err)
+	}
+	mod, err := parseMarkdownFile(path)
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	if len(mod.Specs) != 2 {
+		t.Fatalf("specs = %+v, want two", mod.Specs)
+	}
+	if len(mod.Specs[0].Refs) != 1 {
+		t.Fatalf("spec a refs = %+v, want one", mod.Specs[0].Refs)
+	}
+	if strings.Contains(mod.Specs[1].Canon, "[r]:") {
+		t.Fatalf("definition left in spec b's hash:\n%s", mod.Specs[1].Canon)
+	}
+}
+
+// TestParseMarkdownFile_SetextMultilineHeading_Errors pins that a multi-line
+// setext heading is recognised and rejected by the slug rule, not missed as a
+// heading. Catches a content slice that starts at the wrong line.
+func TestParseMarkdownFile_SetextMultilineHeading_Errors(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "m.drift.md")
+	body := "m\nx\n===\n\n## a\n\nA.\n"
+	if err := os.WriteFile(path, []byte(body), 0644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := parseMarkdownFile(path); err == nil || !strings.Contains(err.Error(), "not a lowercase slug") {
+		t.Fatalf("error = %v, want a slug error", err)
+	}
+}
+
+// TestParseMarkdownFile_IndentedATXHeadings pins that a heading indented by
+// up to three spaces is still a heading, as CommonMark defines. Catches a
+// column-zero-only rule.
+func TestParseMarkdownFile_IndentedATXHeadings(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "m.drift.md")
+	body := "   # m\n\n  ## a\n\nA.\n"
+	if err := os.WriteFile(path, []byte(body), 0644); err != nil {
+		t.Fatal(err)
+	}
+	mod, err := parseMarkdownFile(path)
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	if mod.Module != "m" || len(mod.Specs) != 1 || mod.Specs[0].ID != "a" {
+		t.Fatalf("module=%q specs=%+v, want m and a", mod.Module, mod.Specs)
+	}
+}
+
+// TestParseMarkdownFile_HTMLBlockType6 pins the CommonMark boundary: a
+// heading after a blank line resumes Markdown, and a heading before the blank
+// line stays inside the HTML block. Catches a whole-block HTML skip.
+func TestParseMarkdownFile_HTMLBlockType6(t *testing.T) {
+	t.Run("blank line resumes Markdown", func(t *testing.T) {
+		path := filepath.Join(t.TempDir(), "m.drift.md")
+		body := "# m\n\n## a\n\n<div>\n\n## after-div\n\nA.\n"
+		if err := os.WriteFile(path, []byte(body), 0644); err != nil {
+			t.Fatal(err)
+		}
+		mod, err := parseMarkdownFile(path)
+		if err != nil {
+			t.Fatalf("parse: %v", err)
+		}
+		if len(mod.Specs) != 2 || mod.Specs[1].ID != "after-div" {
+			t.Fatalf("specs = %+v, want a and after-div", mod.Specs)
+		}
+	})
+	t.Run("no blank line stays HTML", func(t *testing.T) {
+		path := filepath.Join(t.TempDir(), "m.drift.md")
+		body := "# m\n\n## a\n\n<div>\n## hidden\n\nA.\n"
+		if err := os.WriteFile(path, []byte(body), 0644); err != nil {
+			t.Fatal(err)
+		}
+		mod, err := parseMarkdownFile(path)
+		if err != nil {
+			t.Fatalf("parse: %v", err)
+		}
+		if len(mod.Specs) != 1 || mod.Specs[0].ID != "a" {
+			t.Fatalf("specs = %+v, want only a", mod.Specs)
+		}
+	})
+}

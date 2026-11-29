@@ -482,3 +482,151 @@ func TestParseMarkdownFile_HTMLAnchorIsNotARef(t *testing.T) {
 		t.Fatalf("refs = %+v, want none", mod.Specs[0].Refs)
 	}
 }
+
+// TestParseMarkdownFile_SetextSectionBoundary pins that a setext spec ends
+// before the next setext heading. Catches the next heading text leaking into
+// the previous spec.
+func TestParseMarkdownFile_SetextSectionBoundary(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "m.drift.md")
+	body := "m\n===\n\na\n---\n\nFirst.\n\nb\n---\n\nSecond.\n"
+	if err := os.WriteFile(path, []byte(body), 0644); err != nil {
+		t.Fatal(err)
+	}
+	mod, err := parseMarkdownFile(path)
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	if len(mod.Specs) != 2 {
+		t.Fatalf("specs = %+v, want two", mod.Specs)
+	}
+	if mod.Specs[0].Content != "First." || mod.Specs[1].Content != "Second." {
+		t.Fatalf("contents = %q, %q", mod.Specs[0].Content, mod.Specs[1].Content)
+	}
+}
+
+// TestParseMarkdownFile_MultipleH1_Errors pins that a second level-one
+// heading fails the scan. Catches a file claiming two modules.
+func TestParseMarkdownFile_MultipleH1_Errors(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "m.drift.md")
+	if err := os.WriteFile(path, []byte("# m\n\n# second\n\n## a\n\nA.\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := parseMarkdownFile(path); err == nil || !strings.Contains(err.Error(), "exactly one level-one heading") {
+		t.Fatalf("error = %v, want multiple H1 error", err)
+	}
+}
+
+// TestParseMarkdownFile_FrontmatterVariants pins TOML frontmatter, the "..."
+// YAML terminator, and unterminated frontmatter. Catches a strip rule that
+// only knows one form.
+func TestParseMarkdownFile_FrontmatterVariants(t *testing.T) {
+	cases := []struct {
+		name string
+		body string
+	}{
+		{"toml", "+++\ntitle = \"x\"\n+++\n\n# m\n\n## a\n\nA.\n"},
+		{"yaml dots", "---\ntitle: x\n...\n\n# m\n\n## a\n\nA.\n"},
+		{"unterminated is prose", "---\ntitle: x\n\n# m\n\n## a\n\nA.\n"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), "m.drift.md")
+			if err := os.WriteFile(path, []byte(c.body), 0644); err != nil {
+				t.Fatal(err)
+			}
+			mod, err := parseMarkdownFile(path)
+			if err != nil {
+				t.Fatalf("parse: %v", err)
+			}
+			if mod.Module != "m" {
+				t.Fatalf("module = %q, want m", mod.Module)
+			}
+		})
+	}
+}
+
+// TestParseMarkdownFile_UnclosedCommentInFence pins that a comment opener
+// inside a fenced code block does not fail the scan. Catches an HTML-block
+// check that ignores code fences.
+func TestParseMarkdownFile_UnclosedCommentInFence(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "m.drift.md")
+	body := "# m\n\n## a\n\n```\n<!--\n```\n\nA.\n"
+	if err := os.WriteFile(path, []byte(body), 0644); err != nil {
+		t.Fatal(err)
+	}
+	mod, err := parseMarkdownFile(path)
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	if len(mod.Specs) != 1 {
+		t.Fatalf("specs = %+v, want one", mod.Specs)
+	}
+}
+
+// TestParseMarkdownFile_ATXClosingHashes pins that "# m #" and "## a #" keep
+// only the heading text. Catches the closing sequence entering a slug.
+func TestParseMarkdownFile_ATXClosingHashes(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "m.drift.md")
+	if err := os.WriteFile(path, []byte("# m #\n\n## a #\n\nA.\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	mod, err := parseMarkdownFile(path)
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	if mod.Module != "m" || len(mod.Specs) != 1 || mod.Specs[0].ID != "a" {
+		t.Fatalf("module=%q specs=%+v, want m and a", mod.Module, mod.Specs)
+	}
+}
+
+// TestParseMarkdownFile_RefCanonicalForms pins the hash input for inline,
+// titled, reference, formatted, nested-parenthesis, angle, and empty-label
+// links. Catches a link span that leaves the target in the hash.
+func TestParseMarkdownFile_RefCanonicalForms(t *testing.T) {
+	cases := []struct {
+		name string
+		body string
+	}{
+		{"title", "See [b](./x.drift.md#b \"title\").\n"},
+		{"reference", "See [b][r].\n\n[r]: ./x.drift.md#b\n"},
+		{"formatted label", "See [**b**](#b).\n"},
+		{"nested parentheses", "See [b](./a(b).drift.md#b).\n"},
+		{"angle destination", "See [b](<./my drift.drift.md#b>).\n"},
+		{"empty label", "See [](x.drift.md#b).\n"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), "m.drift.md")
+			if err := os.WriteFile(path, []byte("# m\n\n## a\n\n"+c.body), 0644); err != nil {
+				t.Fatal(err)
+			}
+			mod, err := parseMarkdownFile(path)
+			if err != nil {
+				t.Fatalf("parse: %v", err)
+			}
+			canon := mod.Specs[0].Canon
+			if strings.Contains(canon, "x.drift.md") || strings.Contains(canon, "drift.drift.md") {
+				t.Fatalf("canonical text still contains a target:\n%s", canon)
+			}
+			if len(mod.Specs[0].Refs) != 1 {
+				t.Fatalf("refs = %+v, want one", mod.Specs[0].Refs)
+			}
+		})
+	}
+}
+
+// TestReadSpecContent_EntryFile pins that the entry file's specs are readable.
+// Catches a reader that only accepts module files.
+func TestReadSpecContent_EntryFile(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "main.drift.md")
+	if err := os.WriteFile(path, []byte("# main\n\n## a\n\nOne.\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	got, err := ReadSpecContent(path, "main.a")
+	if err != nil {
+		t.Fatalf("ReadSpecContent: %v", err)
+	}
+	if got != "One." {
+		t.Fatalf("content = %q, want One.", got)
+	}
+}

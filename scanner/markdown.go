@@ -1,6 +1,7 @@
 package scanner
 
 import (
+	"bytes"
 	"fmt"
 	"net/url"
 	"os"
@@ -215,8 +216,29 @@ func parseMarkdownFile(path string) (mdModule, error) {
 	seen := make(map[string]bool)
 
 	var links []linkInfo
+	var definitions []sourceSpan
 	err = ast.Walk(doc, func(node ast.Node, entering bool) (ast.WalkStatus, error) {
 		if !entering {
+			return ast.WalkContinue, nil
+		}
+		if def, ok := node.(*ast.LinkReferenceDefinition); ok {
+			start := def.Pos()
+			end := start
+			indices := append(def.Label.Indices(), def.Destination.Index())
+			indices = append(indices, def.Title.Indices()...)
+			for _, idx := range indices {
+				if idx.Stop > end {
+					end = idx.Stop
+				}
+			}
+			if nl := bytes.IndexByte(src[end:], '\n'); nl >= 0 {
+				end += nl + 1
+			} else {
+				end = len(src)
+			}
+			if start >= 0 && end > start {
+				definitions = append(definitions, sourceSpan{start: start, end: end})
+			}
 			return ast.WalkContinue, nil
 		}
 		link, ok := node.(*ast.Link)
@@ -290,7 +312,7 @@ func parseMarkdownFile(path string) (mdModule, error) {
 		}
 		seen[sec.name] = true
 
-		canon := canonicalizeSection(raw, rawStart, refLinks, src)
+		canon := canonicalizeSection(raw, rawStart, refLinks, definitions, src)
 		mod.Specs = append(mod.Specs, mdSpec{
 			ID:      sec.name,
 			Content: trimBlankLines(raw),
@@ -301,23 +323,51 @@ func parseMarkdownFile(path string) (mdModule, error) {
 	return mod, nil
 }
 
-// canonicalizeSection replaces each ref link in the raw section text with its
-// label, so renaming a target does not change the citing spec's hash.
-func canonicalizeSection(raw string, rawStart int, refs []linkInfo, src []byte) string {
-	if len(refs) == 0 {
-		return strings.TrimSpace(raw)
-	}
-	var b strings.Builder
-	prev := 0
+type sourceSpan struct {
+	start int
+	end   int
+}
+
+type sourceEdit struct {
+	start int
+	end   int
+	text  string
+}
+
+// canonicalizeSection replaces each ref link with its visible label and drops
+// link reference definitions. Link syntax and targets are not prose, so
+// renaming a target does not change the citing spec's hash.
+func canonicalizeSection(raw string, rawStart int, refs []linkInfo, definitions []sourceSpan, src []byte) string {
+	var edits []sourceEdit
 	for _, ref := range refs {
 		start := ref.pos - rawStart
 		end := ref.end - rawStart
-		if start < prev || end > len(raw) || start > end {
+		if start < 0 || end > len(raw) || start >= end {
 			continue
 		}
-		b.WriteString(raw[prev:start])
-		b.WriteString(ref.label)
-		prev = end
+		edits = append(edits, sourceEdit{start: start, end: end, text: ref.label})
+	}
+	for _, def := range definitions {
+		start := def.start - rawStart
+		end := def.end - rawStart
+		if start < 0 || end > len(raw) || start >= end {
+			continue
+		}
+		edits = append(edits, sourceEdit{start: start, end: end})
+	}
+	if len(edits) == 0 {
+		return strings.TrimSpace(raw)
+	}
+	sort.Slice(edits, func(i, j int) bool { return edits[i].start < edits[j].start })
+	var b strings.Builder
+	prev := 0
+	for _, edit := range edits {
+		if edit.start < prev {
+			continue
+		}
+		b.WriteString(raw[prev:edit.start])
+		b.WriteString(edit.text)
+		prev = edit.end
 	}
 	b.WriteString(raw[prev:])
 	return strings.TrimSpace(b.String())

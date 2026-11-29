@@ -40,7 +40,7 @@ A link to a spec file with no `#spec_id` target is an error. So is an unclosed H
 
 Ordinary links, images, autolinks, raw HTML links, and links inside code spans, code blocks, or HTML blocks are prose. They do not create edges.
 
-The canonical text replaces each ref link with its visible label. Renaming a target therefore does not change the citing spec's hash. A ref to a file outside the import graph becomes an unqualified target and surfaces as a broken edge.
+The canonical text replaces each ref link with its visible label and removes link reference definitions. Renaming a target therefore does not change the citing spec's hash. A ref to a file outside the import graph becomes an unqualified target and surfaces as a broken edge.
 
 ## content_read
 

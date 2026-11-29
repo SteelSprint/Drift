@@ -274,3 +274,64 @@ func TestFileScanner_MarkdownPercentEncodedImport(t *testing.T) {
 		t.Fatalf("specs = %+v, want m.a", result.Specs)
 	}
 }
+
+// TestFileScanner_MarkdownAngleImport pins that an angle-bracket import
+// destination with spaces loads. Catches a path split at the first space.
+func TestFileScanner_MarkdownAngleImport(t *testing.T) {
+	dir := t.TempDir()
+	writeMD(t, dir, "main.drift.md", "# main\n\n## Imports\n\n- [M](<./my spec.drift.md>)\n")
+	writeMD(t, dir, "my spec.drift.md", "# m\n\n## a\n\nA.\n")
+
+	result, err := NewFileScanner(dir).Scan()
+	if err != nil {
+		t.Fatalf("scan: %v", err)
+	}
+	if len(result.Specs) != 1 || result.Specs[0].ID != "m.a" {
+		t.Fatalf("specs = %+v, want m.a", result.Specs)
+	}
+}
+
+// TestFileScanner_MarkdownInvalidPercentImport_Errors pins the bad-escape
+// error. Catches a malformed path being silently skipped.
+func TestFileScanner_MarkdownInvalidPercentImport_Errors(t *testing.T) {
+	dir := t.TempDir()
+	writeMD(t, dir, "main.drift.md", "# main\n\n## Imports\n\n- [M](./m%zz.drift.md)\n")
+
+	_, err := NewFileScanner(dir).Scan()
+	if err == nil || !strings.Contains(err.Error(), "invalid percent-encoding") {
+		t.Fatalf("error = %v, want invalid percent-encoding", err)
+	}
+}
+
+// TestFileScanner_MarkdownDuplicateImport pins that importing one file twice
+// loads it once. Catches a duplicate module error from a harmless double
+// import.
+func TestFileScanner_MarkdownDuplicateImport(t *testing.T) {
+	dir := t.TempDir()
+	writeMD(t, dir, "main.drift.md", "# main\n\n## Imports\n\n- [M](./m.drift.md)\n- [Again](./m.drift.md)\n")
+	writeMD(t, dir, "m.drift.md", "# m\n\n## a\n\nA.\n")
+
+	result, err := NewFileScanner(dir).Scan()
+	if err != nil {
+		t.Fatalf("scan: %v", err)
+	}
+	if len(result.Specs) != 1 {
+		t.Fatalf("specs = %+v, want one", result.Specs)
+	}
+}
+
+// TestFileScanner_MarkdownRefInList pins that a link in a list item still
+// makes a spec edge. Catches line assignment that only reads paragraphs.
+func TestFileScanner_MarkdownRefInList(t *testing.T) {
+	dir := t.TempDir()
+	writeMD(t, dir, "main.drift.md", "# main\n\n## Imports\n\n- [M](./m.drift.md)\n")
+	writeMD(t, dir, "m.drift.md", "# m\n\n## a\n\n- [b](#b)\n\n## b\n\nB.\n")
+
+	result, err := NewFileScanner(dir).Scan()
+	if err != nil {
+		t.Fatalf("scan: %v", err)
+	}
+	if !hasEdge(result, "m.a", "m.b") {
+		t.Fatalf("missing list ref edge:\n%+v", result.Edges)
+	}
+}

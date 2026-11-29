@@ -1,5 +1,5 @@
 <main>
-  <import path="./thesis.drift.xml" />
+  <import path="./thesis.drift.md" />
   <import path="./model.drift.xml" />
   <import path="./glossary.drift.xml" />
   <import path="./business/goals/goals.drift.xml" />
@@ -7,6 +7,7 @@
   <import path="./principles.drift.xml" />
   <import path="./core/core.drift.xml" />
   <import path="./scanner/scanner.drift.xml" />
+  <import path="./scanner/markdown.drift.md" />
   <import path="./internal/fileio/fileio.drift.xml" />
   <import path="./internal/diff/diff.drift.xml" />
   <import path="./internal/testutil/testutil.drift.xml" />
@@ -17,6 +18,6 @@
   <import path="./cli/output/build.drift.xml" />
   <import path="./cli/output/output.drift.xml" />
   <import path="./cli/output/output_impl.drift.xml" />
-  <import path="./eval/eval.drift.xml" />
+  <import path="./eval/eval.drift.md" />
   <import path="./docs.drift.xml" />
 </main>

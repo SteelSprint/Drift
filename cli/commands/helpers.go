@@ -11,12 +11,15 @@ var markerSyntax = "D" + "! id=<markerid>"
 // D! id=cinit range-start
 func writeInitFile(dir, template string) (bool, error) {
 	mainPath := filepath.Join(dir, "main.drift.xml")
+	mdPath := filepath.Join(dir, "main.drift.md")
 	wroteMain := false
-	if _, err := os.Stat(mainPath); err != nil {
-		if err := os.WriteFile(mainPath, []byte(template), 0644); err != nil {
-			return false, err
+	if _, err := os.Stat(mainPath); os.IsNotExist(err) {
+		if _, mdErr := os.Stat(mdPath); os.IsNotExist(mdErr) {
+			if err := os.WriteFile(mainPath, []byte(template), 0644); err != nil {
+				return false, err
+			}
+			wroteMain = true
 		}
-		wroteMain = true
 	}
 
 	// Always create .drift/.gitignore so user-settings.xml and runtime

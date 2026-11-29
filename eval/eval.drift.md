@@ -1,5 +1,7 @@
-<module name="eval">
-<spec id="entry_point">
+# eval
+
+## entry_point
+
 Overview: eval/main.go is the standalone entry point for the eval harness, invoked via `go run ./eval [flags] [prompt]`. It parses flags, constructs an eval pipeline, and dispatches either a single-prompt run or a battery run across multiple prompts in parallel.
 
 Defined terms:
@@ -15,8 +17,6 @@ Requirements:
   R4. --dry-run MUST stage the run (write workspace setup) but skip LLM calls.
   R5. --skip-judge MUST run the subject pass but skip the judge pass; subject transcripts MUST still be written.
   R6. When no prompt is supplied positionally and --battery/--only is not set, main MUST print usage to stderr and exit non-zero.
-  R7. Per-prompt overrides via &lt;name&gt;-subject.md and &lt;name&gt;-judge.md files alongside &lt;name&gt;.md MUST be honored when present.
+  R7. Per-prompt overrides via <name>-subject.md and <name>-judge.md files alongside <name>.md MUST be honored when present.
 
 See also: eval.pipeline (when specced).
-</spec>
-</module>

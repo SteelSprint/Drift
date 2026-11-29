@@ -17,6 +17,9 @@ import (
 // specID is the module-qualified spec ID (e.g. "core.validate"); the module
 // prefix is stripped before matching against the local id attribute.
 func ReadSpecContent(filepath, specID string) (string, error) {
+	if strings.HasSuffix(filepath, ".drift.md") {
+		return readMarkdownSpecContent(filepath, specID)
+	}
 	parts := strings.SplitN(specID, ".", 2)
 	if len(parts) != 2 {
 		return "", fmt.Errorf("invalid spec ID %q", specID)

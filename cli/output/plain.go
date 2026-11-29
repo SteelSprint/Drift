@@ -58,8 +58,8 @@ func (p PlainPresenter) Todo(r TodoResult) string {
 	return strings.TrimRight(sb.String(), "\n")
 }
 
-// unimportedSpecFilesWarning renders one line per *.drift.xml file that is on
-// disk but not reachable from main.drift.xml via <import>. Such files are
+// unimportedSpecFilesWarning renders one line per spec file that is on
+// disk but not reachable from the entry spec file via imports. Such files are
 // not scanned — their specs are invisible to every command.
 func unimportedSpecFilesWarning(files []string) string {
 	if len(files) == 0 {
@@ -67,7 +67,7 @@ func unimportedSpecFilesWarning(files []string) string {
 	}
 	var sb strings.Builder
 	for _, f := range files {
-		sb.WriteString(fmt.Sprintf("warning: %s is not imported by main.drift.xml and was not scanned. Add <import path=\"./%s\" /> inside <main>.\n", f, f))
+		sb.WriteString(fmt.Sprintf("warning: %s is not imported by the entry spec file and was not scanned. Add it to the entry file's imports.\n", f))
 	}
 	return strings.TrimRight(sb.String(), "\n")
 }

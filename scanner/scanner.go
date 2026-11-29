@@ -196,43 +196,150 @@ type specElem struct {
 
 // D! id=sspec range-start
 func (s *FileScanner) scanSpecs() ([]core.Spec, []core.Edge, []string, error) {
-	mainPath := filepath.Join(s.dir, "main.drift.xml")
-	if _, err := os.Stat(mainPath); os.IsNotExist(err) {
-		return nil, nil, nil, fmt.Errorf("main.drift.xml not found in %s", s.dir)
+	mainXML := filepath.Join(s.dir, "main.drift.xml")
+	mainMD := filepath.Join(s.dir, "main.drift.md")
+	xmlOK := fileExists(mainXML)
+	mdOK := fileExists(mainMD)
+	switch {
+	case xmlOK && mdOK:
+		return nil, nil, nil, fmt.Errorf("both main.drift.xml and main.drift.md exist in %s; keep one entry spec file", s.dir)
+	case !xmlOK && !mdOK:
+		return nil, nil, nil, fmt.Errorf("main.drift.xml or main.drift.md not found in %s", s.dir)
+	}
+	mainPath := mainXML
+	if mdOK {
+		mainPath = mainMD
 	}
 
 	loader := &importLoader{
-		seenIDs:    make(map[string]bool),
-		seenFiles:  make(map[string]bool),
-		seenNames:  make(map[string]string),
-		visitStack: nil,
+		seenIDs:     make(map[string]bool),
+		seenFiles:   make(map[string]bool),
+		seenNames:   make(map[string]string),
+		entryPath:   mainPath,
+		fileModules: make(map[string]string),
+		visitStack:  nil,
 	}
-	absRoot, err := filepath.Abs(s.dir)
+	abRoot, err := filepath.Abs(s.dir)
 	if err != nil {
 		return nil, nil, nil, err
 	}
-	loader.rootDir = absRoot
+	loader.rootDir = abRoot
 	specs, edges, err := loader.load(mainPath)
 	if err != nil {
 		return nil, nil, nil, err
 	}
+	edges = append(edges, loader.resolveMarkdownRefs()...)
 	loadedFiles := make([]string, 0, len(loader.seenFiles))
 	for abs := range loader.seenFiles {
-		loadedFiles = append(loadedFiles, filepath.ToSlash(relPath(absRoot, abs)))
+		loadedFiles = append(loadedFiles, filepath.ToSlash(relPath(abRoot, abs)))
 	}
 	sort.Strings(loadedFiles)
 	return specs, edges, loadedFiles, nil
 }
 
+func fileExists(path string) bool {
+	_, err := os.Stat(path)
+	return err == nil
+}
+
 // D! id=sspec range-end
 
 type importLoader struct {
-	seenIDs    map[string]bool
-	seenFiles  map[string]bool
-	seenNames  map[string]string
-	visitStack []string
-	rootDir    string
+	seenIDs     map[string]bool
+	seenFiles   map[string]bool
+	seenNames   map[string]string
+	entryPath   string
+	fileModules map[string]string // absolute path → module name
+	mdRefs      []mdPendingRef
+	visitStack  []string
+	rootDir     string
 }
+
+// mdPendingRef is a Markdown ref waiting for every module name to be known.
+type mdPendingRef struct {
+	From       string
+	FromModule string
+	Ref        mdRef
+}
+
+// D! id=smdload range-start
+// loadMarkdown parses one Markdown spec file, registers its specs, and
+// follows its Imports section. Ref edges are deferred because a ref may name
+// a module loaded later in the walk.
+func (l *importLoader) loadMarkdown(absPath string) ([]core.Spec, []core.Edge, error) {
+	mod, err := parseMarkdownFile(absPath)
+	if err != nil {
+		return nil, nil, err
+	}
+	if absPath == l.entryPath && mod.Module != "main" {
+		return nil, nil, fmt.Errorf("%s: entry spec file must start with \"# main\"", absPath)
+	}
+	if existing, ok := l.seenNames[mod.Module]; ok {
+		return nil, nil, fmt.Errorf("duplicate module name %q (defined in %s and %s)", mod.Module, filepath.Base(existing), filepath.Base(absPath))
+	}
+	l.seenNames[mod.Module] = absPath
+	l.fileModules[absPath] = mod.Module
+
+	var specs []core.Spec
+	for _, spec := range mod.Specs {
+		qid := mod.Module + "." + spec.ID
+		if l.seenIDs[qid] {
+			return nil, nil, fmt.Errorf("duplicate spec id %q", qid)
+		}
+		l.seenIDs[qid] = true
+		specs = append(specs, core.Spec{
+			ID:       qid,
+			Module:   mod.Module,
+			Hash:     sha1Hex(spec.Canon),
+			Filepath: relPath(l.rootDir, absPath),
+		})
+		for _, ref := range spec.Refs {
+			l.mdRefs = append(l.mdRefs, mdPendingRef{From: qid, FromModule: mod.Module, Ref: ref})
+		}
+	}
+
+	var edges []core.Edge
+	for _, imp := range mod.Imports {
+		if _, err := os.Stat(imp); os.IsNotExist(err) {
+			return nil, nil, fmt.Errorf("import path not found: %s", relPath(l.rootDir, imp))
+		}
+		importedSpecs, importedEdges, err := l.load(imp)
+		if err != nil {
+			return nil, nil, err
+		}
+		specs = append(specs, importedSpecs...)
+		edges = append(edges, importedEdges...)
+	}
+	return specs, edges, nil
+}
+
+// resolveMarkdownRefs turns deferred Markdown refs into spec-spec edges. A
+// ref to a file outside the import graph becomes an unqualified target, which
+// drift reports as a broken edge instead of hiding it.
+func (l *importLoader) resolveMarkdownRefs() []core.Edge {
+	var edges []core.Edge
+	seen := make(map[string]bool)
+	for _, pending := range l.mdRefs {
+		var to string
+		switch {
+		case pending.Ref.Path == "":
+			to = pending.FromModule + "." + pending.Ref.ID
+		case l.fileModules[pending.Ref.Path] != "":
+			to = l.fileModules[pending.Ref.Path] + "." + pending.Ref.ID
+		default:
+			to = pending.Ref.ID
+		}
+		key := pending.From + "\x00" + to
+		if seen[key] {
+			continue
+		}
+		seen[key] = true
+		edges = append(edges, core.Edge{From: pending.From, To: to})
+	}
+	return edges
+}
+
+// D! id=smdload range-end
 
 // D! id=simpl range-start
 func (l *importLoader) load(absPath string) ([]core.Spec, []core.Edge, error) {
@@ -262,6 +369,10 @@ func (l *importLoader) load(absPath string) ([]core.Spec, []core.Edge, error) {
 	}()
 
 	l.seenFiles[absPath] = true
+
+	if strings.HasSuffix(absPath, ".drift.md") {
+		return l.loadMarkdown(absPath)
+	}
 
 	data, err := os.ReadFile(absPath)
 	if err != nil {
@@ -301,6 +412,7 @@ func (l *importLoader) load(absPath string) ([]core.Spec, []core.Edge, error) {
 	}
 	l.seenNames[moduleName] = absPath
 	l.seenFiles[absPath] = true
+	l.fileModules[absPath] = moduleName
 
 	dir := filepath.Dir(absPath)
 
@@ -407,10 +519,10 @@ func (s *FileScanner) scanMarkers(ignore *driftIgnore) ([]core.Marker, []string,
 		if !isTextFile(path) {
 			return nil
 		}
-		// spec files (*.drift.xml) are parsed for specs, not markers — their
-		// spec text may legitimately mention the D! marker syntax as documentation.
+		// spec files (*.drift.xml, *.drift.md) are parsed for specs, not markers —
+		// their spec text may legitimately show marker or link syntax.
 		// They are still recorded so Scan can detect unimported spec files.
-		if strings.HasSuffix(relPath, ".drift.xml") {
+		if strings.HasSuffix(relPath, ".drift.xml") || strings.HasSuffix(relPath, ".drift.md") {
 			specFiles = append(specFiles, filepath.ToSlash(relPath))
 			return nil
 		}

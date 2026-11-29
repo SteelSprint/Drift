@@ -68,14 +68,30 @@ func parseMarkdownFile(path string) (mdModule, error) {
 		return mdModule{}, err
 	}
 	// Normalise line endings so a CRLF checkout hashes the same as LF,
-	// matching the XML decoder's line-ending handling.
+	// matching the XML decoder's line-ending handling. Strip a UTF-8 BOM so
+	// an editor that adds one does not hide the module heading.
 	text := strings.ReplaceAll(string(data), "\r\n", "\n")
 	text = strings.ReplaceAll(text, "\r", "\n")
+	text = strings.TrimPrefix(text, "\ufeff")
 	lines := strings.Split(text, "\n")
 
 	moduleIdx := -1
 	moduleName := ""
+	inFence := false
+	fence := ""
 	for i, raw := range lines {
+		if inFence {
+			if strings.HasPrefix(strings.TrimLeft(raw, " \t"), fence) {
+				inFence = false
+				fence = ""
+			}
+			continue
+		}
+		if marker, ok := fenceMarker(raw); ok {
+			inFence = true
+			fence = marker
+			continue
+		}
 		line := strings.TrimSpace(raw)
 		if strings.HasPrefix(line, "# ") {
 			moduleName = strings.TrimSpace(strings.TrimPrefix(line, "# "))
@@ -96,8 +112,23 @@ func parseMarkdownFile(path string) (mdModule, error) {
 		end   int // first line after the section
 	}
 	var sections []section
+	inFence = false
+	fence = ""
 	for i := moduleIdx + 1; i < len(lines); i++ {
-		line := strings.TrimSpace(lines[i])
+		raw := lines[i]
+		if inFence {
+			if strings.HasPrefix(strings.TrimLeft(raw, " \t"), fence) {
+				inFence = false
+				fence = ""
+			}
+			continue
+		}
+		if marker, ok := fenceMarker(raw); ok {
+			inFence = true
+			fence = marker
+			continue
+		}
+		line := strings.TrimSpace(raw)
 		if !strings.HasPrefix(line, "## ") {
 			continue
 		}
@@ -193,33 +224,39 @@ func hasSpecExtension(target string) bool {
 	return strings.HasSuffix(path, ".drift.md") || strings.HasSuffix(path, ".drift.xml")
 }
 
-// extractMDLinks finds links outside fenced code blocks and inline code
-// spans. Documentation that shows link syntax stays prose, not an edge.
+// extractMDLinks finds links outside fenced code blocks, inline code spans,
+// images, escaped brackets, and HTML comments. Documentation that shows link
+// syntax stays prose, not an edge.
 func extractMDLinks(content string) []mdLink {
 	var links []mdLink
 	offset := 0
 	inFence := false
 	fence := ""
+	inComment := false
 	for _, raw := range strings.SplitAfter(content, "\n") {
 		line := strings.TrimRight(raw, "\r\n")
-		trimmed := strings.TrimLeft(line, " \t")
-		if !inFence && (strings.HasPrefix(trimmed, "```") || strings.HasPrefix(trimmed, "~~~")) {
-			inFence = true
-			fence = trimmed[:3]
-			offset += len(raw)
-			continue
-		}
 		if inFence {
-			if strings.HasPrefix(trimmed, fence) {
+			if strings.HasPrefix(strings.TrimLeft(line, " \t"), fence) {
 				inFence = false
 				fence = ""
 			}
 			offset += len(raw)
 			continue
 		}
+		if marker, ok := fenceMarker(line); ok {
+			inFence = true
+			fence = marker
+			offset += len(raw)
+			continue
+		}
+		commentAt, stillInComment := commentSpans(line, inComment)
+		inComment = stillInComment
 		codeSpans := mdInlineCodeRe.FindAllStringIndex(line, -1)
 		for _, m := range mdLinkRe.FindAllStringSubmatchIndex(line, -1) {
-			if insideAnySpan(m[0], codeSpans) {
+			if insideAnySpan(m[0], codeSpans) || insideAnySpan(m[0], commentAt) {
+				continue
+			}
+			if m[0] > 0 && (line[m[0]-1] == '!' || escapedAt(line, m[0])) {
 				continue
 			}
 			links = append(links, mdLink{
@@ -232,6 +269,65 @@ func extractMDLinks(content string) []mdLink {
 		offset += len(raw)
 	}
 	return links
+}
+
+// fenceMarker reports the opening fence marker when raw starts a fenced code
+// block. A closing fence uses the same marker.
+func fenceMarker(raw string) (string, bool) {
+	trimmed := strings.TrimLeft(raw, " \t")
+	switch {
+	case strings.HasPrefix(trimmed, "```"):
+		return "```", true
+	case strings.HasPrefix(trimmed, "~~~"):
+		return "~~~", true
+	}
+	return "", false
+}
+
+// escapedAt reports whether the character at pos is escaped by an odd number
+// of backslashes.
+func escapedAt(line string, pos int) bool {
+	n := 0
+	for i := pos - 1; i >= 0 && line[i] == '\\'; i-- {
+		n++
+	}
+	return n%2 == 1
+}
+
+// commentSpans returns the HTML comment ranges on one line and the comment
+// state at the end of the line. Links inside these ranges are not refs.
+func commentSpans(line string, inComment bool) ([][]int, bool) {
+	var spans [][]int
+	pos := 0
+	for pos < len(line) {
+		if inComment {
+			end := strings.Index(line[pos:], "-->")
+			if end < 0 {
+				spans = append(spans, []int{pos, len(line)})
+				return spans, true
+			}
+			end += pos
+			spans = append(spans, []int{pos, end + 3})
+			pos = end + 3
+			inComment = false
+			continue
+		}
+		start := strings.Index(line[pos:], "<!--")
+		if start < 0 {
+			break
+		}
+		start += pos
+		end := strings.Index(line[start+4:], "-->")
+		if end < 0 {
+			spans = append(spans, []int{start, len(line)})
+			inComment = true
+			break
+		}
+		end += start + 4
+		spans = append(spans, []int{start, end + 3})
+		pos = end + 3
+	}
+	return spans, inComment
 }
 
 func insideAnySpan(pos int, spans [][]int) bool {

@@ -2,7 +2,7 @@
 
 ## module_file
 
-A Markdown spec file is a normal Markdown document. Its first level-one heading names the module, for example `# auth`. The module name must be a lowercase slug: a-z, 0-9, underscore, or hyphen. A file without a level-one heading is an error.
+A Markdown spec file is a normal Markdown document. Its first level-one heading names the module, for example `# auth`. The module name must be a lowercase slug: a-z, 0-9, underscore, or hyphen. A file without a level-one heading is an error. A UTF-8 BOM at the start of the file is ignored. A level-one or level-two heading inside a fenced code block is prose, not a heading.
 
 A level-two heading starts a spec section. Its heading text is the spec's local ID and must also be a lowercase slug. Level-three and deeper headings are part of the spec text. Two spec sections with the same local ID in one file are an error.
 
@@ -38,7 +38,7 @@ If both entry files exist in the scan root, the scanner returns an error that na
 
 A Markdown link is a spec reference when its target names a spec section. The forms are `#localid` for the same file, and `path.drift.md#localid` or `path.drift.xml#localid` for another file. The link label is the ref label.
 
-Ordinary links, links inside fenced code blocks, and links inside inline code spans are prose. They do not create edges.
+Ordinary links, images, escaped brackets, links inside fenced code blocks, links inside inline code spans, and links inside HTML comments are prose. They do not create edges.
 
 The canonical text replaces each ref link with its label. Renaming a target therefore does not change the citing spec's hash. A ref to a file outside the import graph becomes an unqualified target and surfaces as a broken edge.
 

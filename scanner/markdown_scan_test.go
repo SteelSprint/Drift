@@ -126,3 +126,26 @@ func TestFileScanner_MarkdownSpecFileNotMarkerScanned(t *testing.T) {
 		}
 	}
 }
+
+// TestFileScanner_MarkdownImportCycle_Errors pins cycle detection on the
+// Markdown import path. Catches a loop that never finishes.
+func TestFileScanner_MarkdownImportCycle_Errors(t *testing.T) {
+	dir := t.TempDir()
+	writeMD(t, dir, "main.drift.md", "# main\n\n## Imports\n\n- [A](./a.drift.md)\n")
+	writeMD(t, dir, "a.drift.md", "# a\n\n## Imports\n\n- [B](./b.drift.md)\n\n## one\n\nA.\n")
+	writeMD(t, dir, "b.drift.md", "# b\n\n## Imports\n\n- [A](./a.drift.md)\n\n## two\n\nB.\n")
+
+	_, err := NewFileScanner(dir).Scan()
+	if err == nil || !strings.Contains(err.Error(), "cycle detected") {
+		t.Fatalf("error = %v, want cycle detected", err)
+	}
+}
+
+// TestFileScanner_NoEntryFile_Errors pins the missing-entry error. Catches a
+// scan of an empty graph that reports clean.
+func TestFileScanner_NoEntryFile_Errors(t *testing.T) {
+	_, err := NewFileScanner(t.TempDir()).Scan()
+	if err == nil || !strings.Contains(err.Error(), "main.drift.xml or main.drift.md not found") {
+		t.Fatalf("error = %v, want missing entry error", err)
+	}
+}

@@ -195,3 +195,83 @@ func TestReadSpecContent_MarkdownDispatch(t *testing.T) {
 		t.Fatal("expected missing spec error")
 	}
 }
+
+// TestParseMarkdownFile_BOMAndFencedHeadings pins that a BOM is ignored and
+// that headings inside fenced blocks are prose. Catches an editor BOM or a
+// code example breaking the module, and a fenced "## x" inventing a spec.
+func TestParseMarkdownFile_BOMAndFencedHeadings(t *testing.T) {
+	t.Run("bom", func(t *testing.T) {
+		path := filepath.Join(t.TempDir(), "m.drift.md")
+		if err := os.WriteFile(path, []byte("\ufeff# m\n\n## a\n\nA.\n"), 0644); err != nil {
+			t.Fatal(err)
+		}
+		mod, err := parseMarkdownFile(path)
+		if err != nil {
+			t.Fatalf("parse: %v", err)
+		}
+		if mod.Module != "m" || len(mod.Specs) != 1 {
+			t.Fatalf("module=%q specs=%d, want m and 1", mod.Module, len(mod.Specs))
+		}
+	})
+
+	t.Run("fenced", func(t *testing.T) {
+		path := filepath.Join(t.TempDir(), "m.drift.md")
+		body := "```markdown\n# fake\n```\n\n# m\n\n## a\n\n```markdown\n## fake\n```\n"
+		if err := os.WriteFile(path, []byte(body), 0644); err != nil {
+			t.Fatal(err)
+		}
+		mod, err := parseMarkdownFile(path)
+		if err != nil {
+			t.Fatalf("parse: %v", err)
+		}
+		if mod.Module != "m" {
+			t.Fatalf("module = %q, want m", mod.Module)
+		}
+		if len(mod.Specs) != 1 || mod.Specs[0].ID != "a" {
+			t.Fatalf("specs = %+v, want only a", mod.Specs)
+		}
+		if !strings.Contains(mod.Specs[0].Content, "## fake") {
+			t.Fatalf("fenced heading must stay in the spec text: %q", mod.Specs[0].Content)
+		}
+	})
+}
+
+// TestParseMarkdownFile_IgnoresImagesEscapesAndComments pins that only real
+// links become refs. Catches images, escaped brackets, and HTML comments
+// inventing edges.
+func TestParseMarkdownFile_IgnoresImagesEscapesAndComments(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "m.drift.md")
+	body := "# m\n\n## a\n\n" +
+		"![alt](./missing.drift.md#img)\n\n" +
+		"\\[x](./missing.drift.md#esc)\n\n" +
+		"<!-- [y](./missing.drift.md#one) -->\n\n" +
+		"<!--\n[z](./missing.drift.md#multi)\n-->\n\n" +
+		"[real](./other.drift.md#ok)\n"
+	if err := os.WriteFile(path, []byte(body), 0644); err != nil {
+		t.Fatal(err)
+	}
+	mod, err := parseMarkdownFile(path)
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	refs := mod.Specs[0].Refs
+	if len(refs) != 1 || refs[0].ID != "ok" {
+		t.Fatalf("refs = %+v, want only the real link with ID ok", refs)
+	}
+}
+
+// TestParseMarkdownFile_EmptySection pins that a section with no body is an
+// empty spec, not an error. Catches a parser that drops empty specs.
+func TestParseMarkdownFile_EmptySection(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "m.drift.md")
+	if err := os.WriteFile(path, []byte("# m\n\n## a\n\n## b\n\nB.\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	mod, err := parseMarkdownFile(path)
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	if len(mod.Specs) != 2 || mod.Specs[0].ID != "a" || mod.Specs[0].Content != "" {
+		t.Fatalf("specs = %+v, want empty spec a and spec b", mod.Specs)
+	}
+}

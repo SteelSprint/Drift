@@ -244,6 +244,7 @@ func fileExists(path string) bool {
 
 // D! id=sspec range-end
 
+// D! id=smdload range-start
 type importLoader struct {
 	seenIDs     map[string]bool
 	seenFiles   map[string]bool
@@ -262,7 +263,6 @@ type mdPendingRef struct {
 	Ref        mdRef
 }
 
-// D! id=smdload range-start
 // loadMarkdown parses one Markdown spec file, registers its specs, and
 // follows its Imports section. Ref edges are deferred because a ref may name
 // a module loaded later in the walk.

@@ -101,3 +101,97 @@ func TestReadMarkdownSpecContent_ReturnsRawSection(t *testing.T) {
 		t.Fatalf("raw content lost the link: %q", got)
 	}
 }
+
+// TestParseMarkdownFile_CRLFMatchesLF pins that a CRLF file parses and hashes
+// the same as an LF file, matching the XML loader's line-ending normalisation.
+// Catches Windows checkouts producing phantom spec drift.
+func TestParseMarkdownFile_CRLFMatchesLF(t *testing.T) {
+	body := "# m\n\n## a\n\nOne.\nTwo.\n"
+	dir := t.TempDir()
+	lf := filepath.Join(dir, "lf.drift.md")
+	crlf := filepath.Join(dir, "crlf.drift.md")
+	if err := os.WriteFile(lf, []byte(body), 0644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(crlf, []byte(strings.ReplaceAll(body, "\n", "\r\n")), 0644); err != nil {
+		t.Fatal(err)
+	}
+	gotLF, err := parseMarkdownFile(lf)
+	if err != nil {
+		t.Fatalf("LF parse: %v", err)
+	}
+	gotCRLF, err := parseMarkdownFile(crlf)
+	if err != nil {
+		t.Fatalf("CRLF parse: %v", err)
+	}
+	if gotLF.Specs[0].Canon != gotCRLF.Specs[0].Canon {
+		t.Fatalf("CRLF changed the hash input:\nLF:   %q\nCRLF: %q", gotLF.Specs[0].Canon, gotCRLF.Specs[0].Canon)
+	}
+}
+
+// TestParseMarkdownFile_ContentBoundaries pins what belongs to a spec section:
+// deeper headings and internal blank lines stay, edge blank lines are trimmed.
+// Catches a parser that cuts a spec at a "###" heading.
+func TestParseMarkdownFile_ContentBoundaries(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "m.drift.md")
+	body := "# m\n\n## a\n\n\nFirst.\n\n### Sub\n\nSecond.\n\n\n"
+	if err := os.WriteFile(path, []byte(body), 0644); err != nil {
+		t.Fatal(err)
+	}
+	mod, err := parseMarkdownFile(path)
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	want := "First.\n\n### Sub\n\nSecond."
+	if mod.Specs[0].Content != want {
+		t.Fatalf("content = %q, want %q", mod.Specs[0].Content, want)
+	}
+}
+
+// TestClassifyMDRef_Table pins the ref grammar: same-file, cross-file, and
+// non-ref links. Catches an ordinary link becoming an edge.
+func TestClassifyMDRef_Table(t *testing.T) {
+	cases := []struct {
+		target string
+		ok     bool
+		path   string
+		id     string
+	}{
+		{"#bite", true, "", "bite"},
+		{"./c.drift.md#bite", true, "/tmp/c.drift.md", "bite"},
+		{"./c.drift.xml#bite", true, "/tmp/c.drift.xml", "bite"},
+		{"./c.md#bite", false, "", ""},
+		{"./c.drift.md", false, "", ""},
+		{"https://example.com#bite", false, "", ""},
+		{"#", false, "", ""},
+	}
+	for _, c := range cases {
+		ref, ok := classifyMDRef(c.target, "/tmp")
+		if ok != c.ok || ref.Path != c.path || ref.ID != c.id {
+			t.Errorf("classifyMDRef(%q) = (%+v, %v), want path=%q id=%q ok=%v", c.target, ref, ok, c.path, c.id, c.ok)
+		}
+	}
+}
+
+// TestReadSpecContent_MarkdownDispatch pins that the public ReadSpecContent
+// routes .drift.md paths to the Markdown reader. Catches a suffix check that
+// leaves show, diff, and list --verbose on the XML reader.
+func TestReadSpecContent_MarkdownDispatch(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "m.drift.md")
+	if err := os.WriteFile(path, []byte("# m\n\n## a\n\nOne.\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	got, err := ReadSpecContent(path, "m.a")
+	if err != nil {
+		t.Fatalf("ReadSpecContent: %v", err)
+	}
+	if got != "One." {
+		t.Fatalf("content = %q, want One.", got)
+	}
+	if _, err := ReadSpecContent(path, "nodot"); err == nil {
+		t.Fatal("expected invalid spec ID error")
+	}
+	if _, err := ReadSpecContent(path, "m.missing"); err == nil {
+		t.Fatal("expected missing spec error")
+	}
+}

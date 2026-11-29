@@ -164,3 +164,102 @@ func firstClosureHashOrEmpty(out string) string {
 	}
 	return ""
 }
+
+// TestCLI_MarkdownShowAndDiff pins that show and diff read a Markdown spec's
+// text through ReadSpecContent. Catches a dispatcher that leaves display and
+// baseline snapshots on the XML reader.
+func TestCLI_MarkdownShowAndDiff(t *testing.T) {
+	dir := t.TempDir()
+	testutil.WriteSpecFile(t, dir, "main.drift.md", "# main\n\n## Imports\n\n- [M](./m.drift.md)\n")
+	testutil.WriteSpecFile(t, dir, "m.drift.md", "# m\n\n## a\n\nOne.\n")
+	testutil.WriteCodeFile(t, dir, "code.go",
+		"// D! id=m_a range-start\nfunc a() {}\n// D! id=m_a range-end\n")
+
+	run := func(args ...string) (string, int) {
+		return cli.RunWithRender(args, dir, output.PlainPresenter{})
+	}
+	if out, code := run("init"); code != 0 {
+		t.Fatalf("init: code=%d out=%s", code, out)
+	}
+	if out, code := run("link", "m_a", "m.a"); code != 0 {
+		t.Fatalf("link: code=%d out=%s", code, out)
+	}
+	out, code := run("todo")
+	if code != 1 {
+		t.Fatalf("pending todo: code=%d out=%s", code, out)
+	}
+	resetAll(t, run, out)
+
+	out, code = run("show", "m.a")
+	if code != 0 {
+		t.Fatalf("show: code=%d out=%s", code, out)
+	}
+	if !strings.Contains(out, "One.") {
+		t.Fatalf("show missing Markdown spec text:\n%s", out)
+	}
+
+	testutil.WriteSpecFile(t, dir, "m.drift.md", "# m\n\n## a\n\nTwo.\n")
+	out, code = run("todo")
+	if code != 1 {
+		t.Fatalf("drift todo: code=%d out=%s", code, out)
+	}
+	hash := firstClosureHash(t, out)
+	out, code = run("diff", hash)
+	if code != 0 {
+		t.Fatalf("diff: code=%d out=%s", code, out)
+	}
+	if !strings.Contains(out, "One.") || !strings.Contains(out, "Two.") {
+		t.Fatalf("diff must show baseline (One.) and current (Two.):\n%s", out)
+	}
+	out, code = run("todo")
+	if code != 1 {
+		t.Fatalf("todo before reset: code=%d out=%s", code, out)
+	}
+	resetAll(t, run, out)
+	if out, code := run("todo"); code != 0 {
+		t.Fatalf("final todo: code=%d out=%s", code, out)
+	}
+}
+
+// TestCLI_MarkdownBrokenRef pins that a ref to an unimported file surfaces as
+// a broken edge. Catches a typo in a spec link becoming invisible.
+func TestCLI_MarkdownBrokenRef(t *testing.T) {
+	dir := t.TempDir()
+	testutil.WriteSpecFile(t, dir, "main.drift.md", "# main\n\n## Imports\n\n- [M](./m.drift.md)\n")
+	testutil.WriteSpecFile(t, dir, "m.drift.md", "# m\n\n## a\n\nSee [x](./missing.drift.md#x).\n")
+
+	run := func(args ...string) (string, int) {
+		return cli.RunWithRender(args, dir, output.PlainPresenter{})
+	}
+	if out, code := run("init"); code != 0 {
+		t.Fatalf("init: code=%d out=%s", code, out)
+	}
+	out, code := run("todo")
+	if code != 1 {
+		t.Fatalf("todo: code=%d out=%s", code, out)
+	}
+	if !strings.Contains(out, "BROKEN-EDGE") || !strings.Contains(out, "x") {
+		t.Fatalf("todo must report the broken edge target x:\n%s", out)
+	}
+}
+
+// TestCLI_MarkdownMissingImport pins the CLI error for a missing import file.
+// Catches a partial graph being scanned without an error.
+func TestCLI_MarkdownMissingImport(t *testing.T) {
+	dir := t.TempDir()
+	testutil.WriteSpecFile(t, dir, "main.drift.md", "# main\n\n## Imports\n\n- [Missing](./missing.drift.md)\n")
+
+	run := func(args ...string) (string, int) {
+		return cli.RunWithRender(args, dir, output.PlainPresenter{})
+	}
+	if out, code := run("init"); code != 0 {
+		t.Fatalf("init: code=%d out=%s", code, out)
+	}
+	out, code := run("todo")
+	if code != 2 {
+		t.Fatalf("todo: code=%d out=%s", code, out)
+	}
+	if !strings.Contains(out, "import path not found") {
+		t.Fatalf("todo must name the missing import:\n%s", out)
+	}
+}

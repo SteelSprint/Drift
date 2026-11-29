@@ -12,6 +12,8 @@ See scanner.markdown_spec_section.
 
 The text of a spec section is every line after its level-two heading up to the next level-two heading. The parser removes leading and trailing blank lines. Internal blank lines and deeper headings stay.
 
+The parser normalises line endings to LF before it parses and hashes. A CRLF checkout therefore hashes the same as an LF checkout.
+
 The scanner hashes the canonical text. `drift show`, `drift diff`, and baseline snapshots read the raw section text, with links kept verbatim.
 
 See scanner.markdown_ref_link and scanner.spec_content_read.

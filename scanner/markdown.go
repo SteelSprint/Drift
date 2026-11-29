@@ -67,12 +67,16 @@ func parseMarkdownFile(path string) (mdModule, error) {
 	if err != nil {
 		return mdModule{}, err
 	}
-	lines := strings.Split(string(data), "\n")
+	// Normalise line endings so a CRLF checkout hashes the same as LF,
+	// matching the XML decoder's line-ending handling.
+	text := strings.ReplaceAll(string(data), "\r\n", "\n")
+	text = strings.ReplaceAll(text, "\r", "\n")
+	lines := strings.Split(text, "\n")
 
 	moduleIdx := -1
 	moduleName := ""
 	for i, raw := range lines {
-		line := strings.TrimSpace(strings.TrimSuffix(raw, "\r"))
+		line := strings.TrimSpace(raw)
 		if strings.HasPrefix(line, "# ") {
 			moduleName = strings.TrimSpace(strings.TrimPrefix(line, "# "))
 			moduleIdx = i
@@ -93,7 +97,7 @@ func parseMarkdownFile(path string) (mdModule, error) {
 	}
 	var sections []section
 	for i := moduleIdx + 1; i < len(lines); i++ {
-		line := strings.TrimSpace(strings.TrimSuffix(lines[i], "\r"))
+		line := strings.TrimSpace(lines[i])
 		if !strings.HasPrefix(line, "## ") {
 			continue
 		}

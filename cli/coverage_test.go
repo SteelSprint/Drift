@@ -118,7 +118,7 @@ func TestCoverage_Command(t *testing.T) {
 		t.Fatalf("collapsed subtree row missing:\n%s", out)
 	}
 	// Closing interpretive line.
-	if !strings.Contains(out, "Checked 4 files") {
+	if !strings.Contains(out, "Checked 5 files") {
 		t.Fatalf("closing line missing:\n%s", out)
 	}
 	if !strings.Contains(out, "% of lines are under spec protection") {
@@ -219,8 +219,8 @@ func TestCoverage_JSONShape(t *testing.T) {
 		t.Fatalf("invalid JSON: %v\n%s", err, out)
 	}
 
-	if len(doc.Files) != 4 {
-		t.Fatalf("expected 4 files in JSON, got %d: %s", len(doc.Files), out)
+	if len(doc.Files) != 5 {
+		t.Fatalf("expected 5 files in JSON, got %d: %s", len(doc.Files), out)
 	}
 	byPath := map[string]int{}
 	for _, f := range doc.Files {
@@ -242,12 +242,13 @@ func TestCoverage_JSONShape(t *testing.T) {
 	}
 
 	tot := doc.Totals
-	if tot.FilesWalked != 4 || tot.FilesWithMarkers != 2 {
-		t.Fatalf("file counts = %+v, want walked 4 withMarkers 2", tot)
+	if tot.FilesWalked != 5 || tot.FilesWithMarkers != 2 {
+		t.Fatalf("file counts = %+v, want walked 5 withMarkers 2", tot)
 	}
-	// code.go 7 + plain.go 3 + lib/util.go 1 + doc.md 5 = 16; covered 3+1=4.
-	if tot.TotalLines != 16 || tot.CoveredAny != 4 || tot.CoveredLinked != 4 {
-		t.Fatalf("line totals = %+v, want total 16 covered 4/4", tot)
+	// code.go 7 + plain.go 3 + lib/util.go 1 + doc.md 5 + drift.json 5 = 21;
+	// covered 3+1=4.
+	if tot.TotalLines != 21 || tot.CoveredAny != 4 || tot.CoveredLinked != 4 {
+		t.Fatalf("line totals = %+v, want total 21 covered 4/4", tot)
 	}
 	if tot.SpecLines != 5 {
 		t.Fatalf("specLines = %d, want 5", tot.SpecLines)

@@ -25,21 +25,25 @@ func (c InitCommand) Run(ctx Context) (output.Result, int) {
 		}
 		return output.ErrorResult{Command: "init", Message: err.Error(), Exit: 1}, 1
 	}
-	wroteMain, err := writeInitFile(ctx.Dir, c.InitTemplate)
+	wroteMain, wroteApply, err := writeInitFile(ctx.Dir, c.InitTemplate)
 	if err != nil {
 		return output.OkResult{
 			Command: "init",
 			Message: fmt.Sprintf("Initialized .drift/ but failed to write template: %s", err.Error()),
 		}, 0
 	}
-	msg := "Initialized .drift/ and main.drift.xml"
-	if !wroteMain {
-		msg = "Initialized .drift/ (kept existing main.drift.xml)"
+	msg := "Initialized .drift/"
+	if wroteMain {
+		msg += " and main.drift.xml"
+	}
+	if wroteApply {
+		msg += " and drift.json"
 	}
 	return output.OkResult{
 		Command: "init",
-		Message: msg + "\nEdit main.drift.xml to add your specs, then place " + markerSyntax + " markers in your code.\n" +
-			"Split specs across files? Import each from main.drift.xml with <import path=\"./file.drift.xml\" /> — only imported files are scanned.\n" +
+		Message: msg + "\nEdit the spec entry to add your specs, then place " + markerSyntax + " markers in your code.\n" +
+			"Split specs across files? Import each from the entry file with <import path=\"./file.drift.xml\" /> — only imported files are scanned.\n" +
+			"Edit drift.json to set patcher, build, and test before `drift apply`.\n" +
 			"Run `drift skill` for a comprehensive guide.",
 	}, 0
 }

@@ -1,6 +1,7 @@
 package cli_test
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
@@ -251,4 +252,45 @@ func TestCLI_ApplyCleanIsNoOp(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(dir, "patcher_runs")); err == nil {
 		t.Fatal("patcher ran on a clean tree")
 	}
+}
+
+// TestCLI_InitCreatesDriftJSON pins that init scaffolds the apply config with
+// empty commands and never overwrites an existing file. Catches a new project
+// that cannot reach `drift apply` without guessing the config.
+func TestCLI_InitCreatesDriftJSON(t *testing.T) {
+	t.Run("creates", func(t *testing.T) {
+		dir := t.TempDir()
+		run := func(args ...string) (string, int) {
+			return cli.RunWithRender(args, dir, output.PlainPresenter{})
+		}
+		if out, code := run("init"); code != 0 {
+			t.Fatalf("init: code=%d out=%s", code, out)
+		}
+		var cfg struct {
+			Patcher []string `json:"patcher"`
+			Build   []string `json:"build"`
+			Test    []string `json:"test"`
+		}
+		if err := json.Unmarshal([]byte(readApplyFile(t, dir, "drift.json")), &cfg); err != nil {
+			t.Fatalf("drift.json parse: %v", err)
+		}
+		if len(cfg.Patcher) != 0 || len(cfg.Build) != 0 || len(cfg.Test) != 0 {
+			t.Fatalf("drift.json must start empty: %+v", cfg)
+		}
+	})
+
+	t.Run("keeps existing", func(t *testing.T) {
+		dir := t.TempDir()
+		custom := `{"patcher":["x"],"build":["y"],"test":["z"]}`
+		writeApplyFile(t, dir, "drift.json", custom)
+		run := func(args ...string) (string, int) {
+			return cli.RunWithRender(args, dir, output.PlainPresenter{})
+		}
+		if out, code := run("init"); code != 0 {
+			t.Fatalf("init: code=%d out=%s", code, out)
+		}
+		if got := readApplyFile(t, dir, "drift.json"); got != custom {
+			t.Fatalf("init overwrote drift.json:\n%s", got)
+		}
+	})
 }

@@ -13,7 +13,8 @@ import (
 // setupCoverageConfigProject builds a deterministic fixture:
 //   - code.go: 10 lines, 5 covered by a linked marker
 //   - legacy/old.go: 10 lines, unmarked
-//   - overall: 5 of 20 walked lines (25%), legacy group 0 of 10 (0%)
+//   - drift.json: 5 unmarked lines from init
+//   - overall: 4 of 25 walked lines (16%), legacy group 0 of 10 (0%)
 func setupCoverageConfigProject(t *testing.T) string {
 	t.Helper()
 	dir := t.TempDir()
@@ -93,12 +94,12 @@ func TestCoverageCheck_GlobalTarget(t *testing.T) {
 	if code != 1 {
 		t.Fatalf("--check below target: code=%d out=%s", code, out)
 	}
-	if !strings.Contains(out, "20%") || !strings.Contains(out, "80%") {
+	if !strings.Contains(out, "16%") || !strings.Contains(out, "80%") {
 		t.Fatalf("--check must name current vs target:\n%s", out)
 	}
 
 	// A lenient target passes.
-	writeCoverageConfig(t, dir, `<coverage><target lines="20"/></coverage>`)
+	writeCoverageConfig(t, dir, `<coverage><target lines="10"/></coverage>`)
 	if _, code := RunWithRender([]string{"coverage", "--check"}, dir, output.PlainPresenter{}); code != 0 {
 		out, code := RunWithRender([]string{"coverage", "--check"}, dir, output.PlainPresenter{})
 		t.Fatalf("--check above target must pass: code=%d out=%s", code, out)
@@ -110,7 +111,7 @@ func TestCoverageCheck_GlobalTarget(t *testing.T) {
 func TestCoverageCheck_PathTarget(t *testing.T) {
 	dir := setupCoverageConfigProject(t)
 	writeCoverageConfig(t, dir,
-		`<coverage><target lines="20"/><path pattern="legacy/" target="10"/></coverage>`)
+		`<coverage><target lines="16"/><path pattern="legacy/" target="10"/></coverage>`)
 
 	// Overall 25% >= 20 passes; legacy group 0% < 10 fails → check fails.
 	out, code := RunWithRender([]string{"coverage", "--check"}, dir, output.PlainPresenter{})
@@ -123,7 +124,7 @@ func TestCoverageCheck_PathTarget(t *testing.T) {
 
 	// A generous per-path target lets everything pass.
 	writeCoverageConfig(t, dir,
-		`<coverage><target lines="20"/><path pattern="legacy/" target="0"/></coverage>`)
+		`<coverage><target lines="16"/><path pattern="legacy/" target="0"/></coverage>`)
 	if _, code := RunWithRender([]string{"coverage", "--check"}, dir, output.PlainPresenter{}); code != 0 {
 		t.Fatalf("satisfied path targets must pass")
 	}
@@ -168,7 +169,7 @@ func TestCoverageCheck_GlobalIsRepoWide(t *testing.T) {
 	if code != 1 {
 		t.Fatalf("repo-wide shortfall must fail the check even when every per-path target is met, code=%d out=%s", code, out)
 	}
-	if !strings.Contains(out, "80%") || !strings.Contains(out, "20%") {
+	if !strings.Contains(out, "80%") || !strings.Contains(out, "16%") {
 		t.Fatalf("failure must name the repo-wide numbers:\n%s", out)
 	}
 }

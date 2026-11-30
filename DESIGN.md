@@ -5,7 +5,7 @@ This document is the working design for Drift 2.0. It changes the porcelain: com
 Status marks:
 
 - **[decided]**: the owner agreed.
-- **[proposed]**: suggested, not yet agreed. No item in this document is at this status now.
+- **[proposed]**: suggested, not yet agreed. Marked items are added only with the owner's approval.
 - **[open]**: not settled.
 
 ## 1. What Drift is
@@ -222,7 +222,7 @@ Reasons:
 
 **[decided]** Drift rejects a bare marker ID as an argument and says: "`cval` is a marker. Use `+cval`." This keeps every reference unambiguous.
 
-**[proposed]** The sigil is the reference syntax, not the storage syntax. Marker lines in code stay `D! id=cval range-start`.
+**[decided]** The sigil is the reference syntax, not the storage syntax. Marker lines in code stay `D! id=cval range-start`, and a link line is `D! id=cval spec=core.validate` (section 4.10).
 
 #### Other user input
 
@@ -589,9 +589,7 @@ Clean. 240 specs, 173 markers, 356 edges.
 
 ## 13. Open questions
 
-1. Line 225 keeps `D! id=cval range-start` as the marker form. Section 4.10 adds link lines. Do the two forms stay as written?
-
-Everything else in this document is decided.
+None. Every item in this document is decided.
 
 ## 14. Order of work
 

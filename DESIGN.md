@@ -151,30 +151,30 @@ Next: drift status
 
 | Comment | Languages | Extensions |
 |---|---|---|
-| `// D! …` | Go, C, C++, C#, Java, Kotlin, Scala, Swift, Dart, Rust, PHP | `.go`, `.c`, `.h`, `.cpp`, `.cc`, `.hpp`, `.cs`, `.java`, `.kt`, `.kts`, `.scala`, `.swift`, `.dart`, `.rs`, `.php` |
-| `// D! …` | JavaScript, TypeScript, React | `.js`, `.mjs`, `.cjs`, `.jsx`, `.ts`, `.mts`, `.cts`, `.tsx` |
-| `// D! …` | Sass, Less | `.scss`, `.sass`, `.less` |
-| `/* D! … */` | CSS | `.css` |
-| `# D! …` | Python, Ruby, shell, PowerShell, R, Perl | `.py`, `.pyi`, `.rb`, `.sh`, `.bash`, `.zsh`, `.ps1`, `.psm1`, `.r`, `.pl` |
-| `# D! …` | Config and build files | `.yaml`, `.yml`, `.toml`, `.tf`, `.ini`, `Makefile`, `Dockerfile` |
-| `-- D! …` | SQL, Lua, Haskell | `.sql`, `.lua`, `.hs` |
-| `<!-- D! … -->` | Markdown, HTML, XML, .NET project files | `.md`, `.html`, `.htm`, `.xml`, `.svg`, `.xaml`, `.csproj`, `.fsproj`, `.vbproj`, `.props`, `.targets`, `.config`, `.resx` |
-| `<!-- D! … -->` | Vue, Svelte, Astro | `.vue`, `.svelte`, `.astro` |
-| `@* D! … *@` | Razor (.NET) | `.cshtml`, `.razor` |
-| `{/* D! … */}` | MDX | `.mdx` |
-| `{{/* D! … */}}` | Go templates | `.tmpl`, `.gotmpl` |
-| `{{!-- D! … --}}` | Handlebars, Mustache | `.hbs`, `.handlebars`, `.mustache` |
-| `{# D! … #}` | Jinja, Twig, Nunjucks | `.jinja`, `.jinja2`, `.j2`, `.twig`, `.njk` |
-| `<%# D! … %>` | ERB, EJS | `.erb`, `.ejs` |
-| `{{-- D! … --}}` | Blade (Laravel) | `.blade.php` |
-| `//- D! …` | Pug | `.pug` |
-| `{% comment %} D! … {% endcomment %}` | Liquid | `.liquid` |
+| `// d~…` | Go, C, C++, C#, Java, Kotlin, Scala, Swift, Dart, Rust, PHP | `.go`, `.c`, `.h`, `.cpp`, `.cc`, `.hpp`, `.cs`, `.java`, `.kt`, `.kts`, `.scala`, `.swift`, `.dart`, `.rs`, `.php` |
+| `// d~…` | JavaScript, TypeScript, React | `.js`, `.mjs`, `.cjs`, `.jsx`, `.ts`, `.mts`, `.cts`, `.tsx` |
+| `// d~…` | Sass, Less | `.scss`, `.sass`, `.less` |
+| `/* d~… */` | CSS | `.css` |
+| `# d~…` | Python, Ruby, shell, PowerShell, R, Perl | `.py`, `.pyi`, `.rb`, `.sh`, `.bash`, `.zsh`, `.ps1`, `.psm1`, `.r`, `.pl` |
+| `# d~…` | Config and build files | `.yaml`, `.yml`, `.toml`, `.tf`, `.ini`, `Makefile`, `Dockerfile` |
+| `-- d~…` | SQL, Lua, Haskell | `.sql`, `.lua`, `.hs` |
+| `<!-- d~… -->` | Markdown, HTML, XML, .NET project files | `.md`, `.html`, `.htm`, `.xml`, `.svg`, `.xaml`, `.csproj`, `.fsproj`, `.vbproj`, `.props`, `.targets`, `.config`, `.resx` |
+| `<!-- d~… -->` | Vue, Svelte, Astro | `.vue`, `.svelte`, `.astro` |
+| `@* d~… *@` | Razor (.NET) | `.cshtml`, `.razor` |
+| `{/* d~… */}` | MDX | `.mdx` |
+| `{{/* d~… */}}` | Go templates | `.tmpl`, `.gotmpl` |
+| `{{!-- d~… --}}` | Handlebars, Mustache | `.hbs`, `.handlebars`, `.mustache` |
+| `{# d~… #}` | Jinja, Twig, Nunjucks | `.jinja`, `.jinja2`, `.j2`, `.twig`, `.njk` |
+| `<%# d~… %>` | ERB, EJS | `.erb`, `.ejs` |
+| `{{-- d~… --}}` | Blade (Laravel) | `.blade.php` |
+| `//- d~…` | Pug | `.pug` |
+| `{% comment %} d~… {% endcomment %}` | Liquid | `.liquid` |
 
 Notes:
 
-- The scanner finds `D! +… ~range-start` anywhere in a line, so every comment style above already works when an agent writes it by hand. `mark` only chooses the style.
+- The scanner finds `d~<command>` anywhere in a line, so every comment style above already works when an agent writes it by hand. `mark` only chooses the style.
 - The longest match wins: `.blade.php` uses Blade comments, not PHP comments.
-- In a JSX or TSX file, `//` comments only work outside the markup. Inside markup, the agent writes `{/* D! … */}` by hand.
+- In a JSX or TSX file, `//` comments only work outside the markup. Inside markup, the agent writes `{/* d~… */}` by hand.
 
 ### 4.6 Addressing: modules, specs, and markers
 
@@ -282,7 +282,7 @@ A rename does not change any content hash, because the hash of a spec does not i
 **[decided]** What `drift doctor version-migrate` does, in order:
 
 1. Converts every `*.drift.xml` spec file to `*.drift.md`, starting from `main.drift.xml`, and updates every import.
-2. Rewrites every marker line from `D! id=cval range-start` to `D! +cval ~range-start` (and the same for `range-end`), and every ignore line from `D! instruction=ignore-span-start` to `D! ~ignore-start` (and the same for the end). Lowercases every marker ID; if two IDs become the same, it fails and names both. Writes every link from `.drift/state.xml` into the code, with the same form rule as `mark`: inline for one or two specs, link lines for three or more. Removes the stored links (section 4.10).
+2. Rewrites every marker line from `D! id=cval range-start` to `d~start +cval` (and `range-end` to `d~end +cval`), and every ignore line from `D! instruction=ignore-span-start` to `d~ignore-start` (and the end in the same way). Lowercases every marker ID; if two IDs become the same, it fails and names both. Writes every link from `.drift/state.xml` into the code, with the same form rule as `mark`: inline for one or two specs, link lines for three or more. Removes the stored links (section 4.10).
 3. Renames `.drift/state.lock` to `.drift/drift-session.lock` (section 9.1).
 4. Carries the baseline forward for every spec that was accepted before the migration.
 5. Moves `.drift/coverage.xml` into a new `drift.jsonc`.
@@ -331,48 +331,61 @@ With `--dry-run`, it prints the same report and writes nothing.
 **Inline form.** The links go on the `~range-start` line:
 
 ```go
-// D! +cval :core.validate :core.reachability ~range-start
+// d~start +cval :core.validate :core.reachability
 func validate() { ... }
-// D! +cval ~range-end
+// d~end +cval
 ```
 
 **Line form.** One link line per spec:
 
 ```go
-// D! +cval ~range-start
-// D! +cval :core.validate
-// D! +cval :core.reachability
-// D! +cval :core.closure_identity
+// d~start +cval
+// d~link +cval :core.validate
+// d~link +cval :core.reachability
+// d~link +cval :core.closure_identity
 func validate() { ... }
-// D! +cval ~range-end
+// d~end +cval
 ```
 
 Rules:
 
-1. The token order is fixed: `D!`, then `+marker`, then zero or more `:module.spec`, then `~range-start`. The end line is `D! +marker ~range-end`.
-2. A link line is `D! +marker :module.spec`, with one spec. It goes between the `~range-start` and `~range-end` of its marker.
-3. A marker uses one form. If its `~range-start` line has links, a link line for that marker is an error: "Marker `+cval` has links on its `~range-start` line and on link lines. Use one form."
+1. The line is `d~<command>`, then its parameters (section 4.11). `start` takes one `+marker` and zero or more `:module.spec`. `end` takes one `+marker`.
+2. A link line is `d~link +marker :module.spec`, with one spec. It goes between the `d~start` and `d~end` lines of its marker.
+3. A marker uses one form. If its `d~start` line has links, a `d~link` line for that marker is an error: "Marker `+cval` has links on its `d~start` line and on `d~link` lines. Use one form."
 4. A link must name a spec. `:core` alone is an error: "A link must name a spec: `:core.<spec>`."
 5. A marker with no link in either form is an unlinked marker. `drift check` fails on it.
 6. A link to a spec that does not exist is a broken edge. `drift check` fails on it.
 7. The form does not change the edges. Moving a marker from one form to the other produces no events.
-8. Links do not change the code hash. The `~range-start` line is outside the region. Link lines are removed from the hashed content. They are not blanked to their comment prefix, as nested marker lines are today, because a blank line would still change the hash.
+8. Links do not change the code hash. The `d~start` line is outside the region. `d~link` lines are removed from the hashed content. They are not blanked to their comment prefix, as nested marker lines are today, because a blank line would still change the hash.
 9. `mark` and `version-migrate` write the inline form for one or two specs, and the line form for three or more.
+10. If a formatter wraps a `d~start` line, the parameters after the wrap move to a line without `d~`, so the scanner does not read them. A link that was accepted before disappears from the scan, which gives an `EDGE_REMOVED` event, and `drift check` fails. A wrapped line is therefore reported, not ignored. The form rule in rule 9 keeps each line short, so this is rare.
 
-Reasons for `~range-start` last: if a formatter wraps a long inline line, the end of the line moves to the next line, which has no `D!`. The scanner no longer finds the `~range-start` and reports an unpaired `~range-end`. So a wrapped line fails the scan. It cannot drop a link without an error.
+Reasons for the command first: the line has one shape, `d~<command> <parameter>...`. The parser finds `d~`, reads the command, and classifies each parameter by its sigil. A keyword at the end of the line needs one more rule per kind of line.
 
-**[decided]** Every instruction starts with `~`:
+**[decided]** Every Drift line starts with `d~`, then a command word, then its parameters:
 
-| Instruction | Meaning |
-|---|---|
-| `D! +marker … ~range-start` | Start of a marker region |
-| `D! +marker ~range-end` | End of a marker region |
-| `D! ~ignore-start` | Start of a span that the scanner skips |
-| `D! ~ignore-end` | End of a span that the scanner skips |
+| Line | Parameters | Meaning |
+|---|---|---|
+| `d~start +marker :module.spec...` | one marker, zero or more specs | Start of a marker region, with its links |
+| `d~end +marker` | one marker | End of a marker region |
+| `d~link +marker :module.spec` | one marker, one spec | One link, on its own line |
+| `d~ignore-start` | none | Start of a span that the scanner skips |
+| `d~ignore-end` | none | End of a span that the scanner skips |
 
-Reason: a plain word such as `range-start` or `ignore-start` can appear in prose and in comments. The `~` makes a false match unlikely. The scanner only reads a `D!` line as an instruction when the instruction word has the `~`. A future instruction also starts with `~`.
+The parser:
 
-The `~` is only used in code. It is never a command-line argument, so its meaning in shells (home directory expansion) does not matter.
+1. Find `d~`. The character before `d` must not be a letter, a digit, or `_`, so `ID~start` and `AND~end` do not match.
+2. Read the command word. An unknown command is an error: "`d~strat`: unknown command. Did you mean `d~start`?"
+3. Split the rest of the line on spaces. Classify each token by its first character: `+` is a marker, `:` is a spec.
+4. Check the parameters against the table above.
+
+Reasons:
+
+- The prefix and the command are one token, so a line is short, and `grep 'd~'` finds every Drift line.
+- A plain word such as `start` or `ignore-start` can appear in prose. The `d~` prefix makes a false match unlikely, and the word-boundary rule removes the rest.
+- A typo in the command is reported, not ignored.
+- A future command is one more row in the table.
+- `d~` is lowercase, so it reads as a word in code, not as an operator.
 
 **[decided]** IDs are lowercase. Modules, specs, and markers use one rule: `^[a-z0-9][a-z0-9_-]*$`. The scanner checks it and fails the scan with exit 2 on an ID that does not match, for example: "`+cVal`: marker IDs are lowercase. Use `+cval`."
 
@@ -627,7 +640,7 @@ Clean. 240 specs, 173 markers, 356 edges.
 3. Build gates: `drift todo` and `drift coverage --check` in a Makefile or CI become `drift check`.
 4. The stricter gate: unimported spec files now fail `drift check`.
 5. References: modules are written `:module`, specs `:module.spec`, and markers `+marker`, in commands and in output.
-6. Markers and links: marker lines change from `D! id=cval range-start` to `D! +cval ~range-start`, and ignore lines change to `D! ~ignore-start` and `D! ~ignore-end`. Marker IDs are lowercase. `drift link` and `drift unlink` are removed. Links are written in the code, inline or as link lines. The migration does both.
+6. Markers and links: marker lines change from `D! id=cval range-start` to `d~start +cval`, and ignore lines change to `d~ignore-start` and `d~ignore-end`. Marker IDs are lowercase. `drift link` and `drift unlink` are removed. Links are written in the code, inline or as link lines. The migration does both.
 7. State: `.drift/state.xml` and `.drift/baselines.bin` stay. The migration renames `.drift/state.lock` to `.drift/drift-session.lock`.
 8. Settings: the migration moves `.drift/coverage.xml` into `drift.jsonc` and deletes `.drift/theme.xml` and `.drift/user-settings.xml`. Use `NO_COLOR` or `options.noColor` instead of the color flags.
 9. Agents: run `drift skill` again to load the new guide.
@@ -636,12 +649,15 @@ Clean. 240 specs, 173 markers, 356 edges.
 
 ## 13. Open questions
 
-None. Every item in this document is decided.
+1. Is `d~link` the right command word for the one-link-per-line form?
+2. Does `d~link` take one spec, or can it take several?
+
+Every other item in this document is decided.
 
 ## 14. Order of work
 
 1. Markdown only: remove the XML spec reader from the scan, and fail on `*.drift.xml` with the migration message.
-2. Markers and links in the code: the `+marker` and `~instruction` syntax, the lowercase ID check, both link forms in the scanner, scanned marker-to-spec edges in core, and the removal of `link` and `unlink`.
+2. Markers and links in the code: the `d~<command>` syntax, the lowercase ID check, both link forms in the scanner, scanned marker-to-spec edges in core, and the removal of `link` and `unlink`.
 3. `drift doctor version-migrate`: spec conversion, links into the code, settings, the session lock rename, the baseline carry-forward, and the report. Migrate Drift itself with it.
 4. `status`, `status <hash>`, and `check`, with the new exit codes and failure reasons.
 5. `inspect` with its three forms. Remove `list`, `show`, and `diff`.

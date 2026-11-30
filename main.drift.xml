@@ -20,4 +20,5 @@
   <import path="./cli/output/output_impl.drift.xml" />
   <import path="./eval/eval.drift.md" />
   <import path="./docs.drift.xml" />
+  <import path="./.github/ci.drift.md" />
 </main>

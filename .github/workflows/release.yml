@@ -1,5 +1,6 @@
 name: release
 
+# D! id=ci_release_on_tag range-start
 on:
   push:
     tags:
@@ -44,6 +45,9 @@ jobs:
             --title "${GITHUB_REF_NAME}" \
             --generate-notes
 
+# D! id=ci_release_on_tag range-end
+
+# D! id=ci_release_snapshot range-start
   snapshot:
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
@@ -71,3 +75,4 @@ jobs:
             dist/*.zip
             dist/checksums.txt
           retention-days: 7
+# D! id=ci_release_snapshot range-end

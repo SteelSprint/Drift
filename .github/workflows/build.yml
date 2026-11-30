@@ -1,0 +1,31 @@
+name: build
+
+# Manual build on any branch. Pick the branch in the Actions UI.
+# Runs the same build as release.yml. It never publishes:
+# no GitHub Release and no artifact upload.
+
+# D! id=ci_manual_build range-start
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version: "1.26"
+          cache: true
+
+      - name: Build binaries + archives + checksums
+        run: ./scripts/release.sh snapshot
+# D! id=ci_manual_build range-end

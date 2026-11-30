@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: [ubuntu-latest, windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - name: Checkout
@@ -27,8 +27,8 @@ jobs:
       - name: Vet
         run: go vet ./...
 
-      - name: Test (Linux, race detector)
-        if: runner.os == 'Linux'
+      - name: Test (Linux and macOS, race detector)
+        if: runner.os != 'Windows'
         run: go test -race -count=1 ./...
 
       - name: Test (Windows)

@@ -5,7 +5,7 @@ This document is the working design for Drift 2.0. It changes the porcelain: com
 Status marks:
 
 - **[decided]**: the owner agreed.
-- **[proposed]**: suggested, not yet agreed.
+- **[proposed]**: suggested, not yet agreed. No item in this document is at this status now.
 - **[open]**: not settled.
 
 ## 1. What Drift is
@@ -73,7 +73,7 @@ drift check               the gate: pass or fail, and why
 
 The dispatcher looks up the command name in one table, so a short name is one more entry that points at the same command.
 
-**[proposed]** Rules:
+**[decided]** Rules:
 
 1. Short names are fixed entries in the table. Drift does not match prefixes, because a prefix match changes meaning when a new command is added.
 2. Only the four loop commands get short names. `c` means `check`, not `coverage`, because `check` is the command people run most.
@@ -220,7 +220,7 @@ Reasons:
 2. A module and a marker both have no dot. The `+` on markers tells them apart, so no collision rule and no `--marker` or `--module` flag is needed.
 3. `+` is safe at the start of a word in every shell above.
 
-**[proposed]** Drift rejects a bare marker ID as an argument and says: "`cval` is a marker. Use `+cval`." This keeps every reference unambiguous.
+**[decided]** Drift rejects a bare marker ID as an argument and says: "`cval` is a marker. Use `+cval`." This keeps every reference unambiguous.
 
 **[proposed]** The sigil is the reference syntax, not the storage syntax. Marker lines in code stay `D! id=cval range-start`.
 
@@ -234,7 +234,7 @@ Two more kinds of argument are user input:
 | file range | `drift mark` | `path:start-end` | `core/core.go:40-72` |
 | closure hash | `drift status`, `drift accept` | 8 hex characters | `a1b2c3d4` |
 
-**[proposed]** Rules for file input:
+**[decided]** Rules for file input:
 
 - The path is relative to the project root, or absolute.
 - Drift splits at the **last** colon, so a Windows path such as `C:\src\core.go:42` works.
@@ -266,7 +266,7 @@ A rename does not change any content hash, because the hash of a spec does not i
 
 **[decided]** `drift doctor` is a namespace for commands about Drift itself and its files. `version-migrate` is its only command in 2.0. `drift doctor` with no argument is not a command.
 
-**[proposed]** What `drift doctor version-migrate` does, in order:
+**[decided]** What `drift doctor version-migrate` does, in order:
 
 1. Converts every `*.drift.xml` spec file to `*.drift.md`, starting from `main.drift.xml`, and updates every import.
 2. Writes every link from `.drift/state.xml` into the code as link lines, and removes the stored links (section 4.10).
@@ -281,14 +281,14 @@ With `--dry-run`, it prints the same report and writes nothing.
 
 **[decided]** The migration does not depend on git. It runs the same with or without a git repository, and with or without uncommitted changes.
 
-**[proposed]** How the migration keeps hashes stable:
+**[decided]** How the migration keeps hashes stable:
 
 1. **Keep XML entities as they are.** `&lt;` stays `&lt;` in the Markdown file. CommonMark shows `&lt;` as `<`, so the file reads correctly, and the raw text is the same as in the XML file. The hash does not change. If the migration wrote a plain `<`, Markdown could read it as HTML and hide the text.
 2. **Turn refs into links.** `<ref spec="auth.login">label</ref>` becomes `[label](./auth.drift.md#login)`, with the relative path to the file of module `auth`. A self-closing ref becomes a link with an empty label. The hash rule replaces a ref with its label in both formats, so the hash does not change.
 3. **Check the structure.** Some spec text can change meaning in Markdown: a line that starts with `## `, a line of `---` or `===` under text, or text that looks like a spec link. The migration parses its own output again. It fails, and names the spec, if the result does not have the same spec IDs and the same refs as the XML file.
 4. **Carry the baseline forward.** For each spec that was accepted before the migration, where the scan hash equals the baseline hash, the migration writes the new hash and the new content to the baseline. Then a correct migration opens no closures. A spec that had open drift before the migration keeps its old baseline, so its drift stays open.
 
-**[proposed]** The migration is the only part of 2.0 that reads XML spec files. A 2.0 scan that finds a `*.drift.xml` file fails with exit 2 and says: "XML spec files are not supported in 2.0. Run `drift doctor version-migrate`."
+**[decided]** The migration is the only part of 2.0 that reads XML spec files. A 2.0 scan that finds a `*.drift.xml` file fails with exit 2 and says: "XML spec files are not supported in 2.0. Run `drift doctor version-migrate`."
 
 ### 4.9 `docs`
 
@@ -296,7 +296,7 @@ With `--dry-run`, it prints the same report and writes nothing.
 
 **[decided]** The migration guide is `drift docs migrate-from-1.6.x-to-2.0.0`.
 
-**[proposed]** Behavior:
+**[decided]** Behavior:
 
 - `drift docs` lists the sections, one line each.
 - `drift docs <section>` prints one section.
@@ -369,12 +369,20 @@ Reasons:
 
 **[decided]** Every command accepts `--dry-run`, so an agent can add it to any command safely.
 
-**[proposed]** The exit code rule:
+**[decided]** The exit code rule:
 
 - A command that writes (`init`, `accept`, `mark`, `rename`, `doctor version-migrate`) prints the change it would make, writes nothing, and exits 3.
 - A command that only reads (`status`, `check`, `inspect`, `coverage`, `docs`, `skill`, `help`, `version`) never writes. With `--dry-run`, it runs as normal and keeps its normal exit code.
 
 Reason: exit 3 means "nothing was written". A build gate that calls `drift check --dry-run` must still fail when the tree is not clean.
+
+**[decided]** The rule is enforced by the code, not by each command:
+
+1. One table in `cli` declares every command and its class: `reader` or `writer`.
+2. Dispatch applies `--dry-run` from that table. A writer returns exit 3 before it calls its own code. A reader ignores the flag.
+3. A unit test walks the table and fails when a command has no class, or when a class is not `reader` or `writer`.
+
+So a new command cannot forget the rule, and cannot write during a dry run.
 
 ### 5.3 The accept rate limit
 
@@ -386,7 +394,7 @@ Reason: exit 3 means "nothing was written". A build gate that calls `drift check
 
 **[decided]** Three levels: `-v`, `-vv`, and `-vvv`. The default is `-v`, so `-v` and no flag give the same output. There is no `-q`. A quiet level can be added later if a need appears.
 
-**[proposed]** What each level shows:
+**[decided]** What each level shows:
 
 | Level | `drift status` | `drift status <hash>` | `drift inspect <ref>` | `drift check` |
 |---|---|---|---|---|
@@ -394,7 +402,7 @@ Reason: exit 3 means "nothing was written". A build gate that calls `drift check
 | `-vv` | Adds the events of each closure | Adds the diff of each changed node | Adds the content of the item | Adds the items behind each reason |
 | `-vvv` | Adds every diff (1.x `diff --all`) | Adds the content of every member | Adds the content of every node | Same as `-vv` |
 
-**[proposed]** `--json` follows the same levels: a higher level adds fields.
+**[decided]** `--json` follows the same levels: a higher level adds fields.
 
 ## 7. Colors
 
@@ -441,7 +449,7 @@ Note: with no color flags, there is no way to force color into a pipe, for examp
 - VS Code and most editors recognize the `.jsonc` extension and allow comments with no setup. A `.json` file with comments shows errors in most editors.
 - The `$schema` key works the same in a `.jsonc` file.
 
-**[proposed]** The template that `drift init` writes:
+**[decided]** The template that `drift init` writes:
 
 ```jsonc
 {
@@ -470,7 +478,7 @@ Note: with no color flags, there is no way to force color into a pipe, for examp
 }
 ```
 
-**[proposed]** Details:
+**[decided]** Details:
 
 - The file is at the project root, next to `main.drift.md`. It is optional. Without it, every option has its default, and there are no coverage targets.
 - Drift reads JSONC with a small parser in the Drift code: it removes comments and trailing commas outside strings, then uses the Go JSON decoder. No new dependency.
@@ -520,8 +528,8 @@ What stays the same:
 |---|---|---|
 | 0 | Success. For `status`: the state was read. For `check`: clean. | [decided] |
 | 1 | `check` only: not clean | [decided] |
-| 2 | Error, for example a parse error, an XML spec file, or bad arguments | [proposed] |
-| 3 | Dry run of a command that writes: nothing written | [proposed] |
+| 2 | Error, for example a parse error, an XML spec file, or bad arguments | [decided] |
+| 3 | Dry run of a command that writes: nothing written | [decided] |
 
 ## 11. Example output
 
@@ -565,7 +573,7 @@ Clean. 240 specs, 173 markers, 356 edges.
 
 **[decided]** The migration guide is `drift docs migrate-from-1.6.x-to-2.0.0`. Version 1.6.x is deprecated and unsupported from the 2.0.0 release.
 
-**[proposed]** The migration guide covers:
+**[decided]** The migration guide covers:
 
 1. Run `drift doctor version-migrate`. It converts the spec files, the state, and the settings in one step. Review its report. Accepted specs keep their baselines.
 2. Command renames: the table in section 4.3.
@@ -577,11 +585,13 @@ Clean. 240 specs, 173 markers, 356 edges.
 8. Settings: the migration moves `.drift/coverage.xml` into `drift.jsonc` and deletes `.drift/theme.xml` and `.drift/user-settings.xml`. Use `NO_COLOR` or `options.noColor` instead of the color flags.
 9. Agents: run `drift skill` again to load the new guide.
 
-**[proposed]** Drift itself, and every SteelSprint repository, are migrated before the 2.0.0 release. This is the first real test of `drift doctor version-migrate`.
+**[decided]** Drift itself is migrated first, and its own specs and code are used to test `drift doctor version-migrate` until the result is correct. Then every other SteelSprint repository is migrated, before the 2.0.0 release.
 
 ## 13. Open questions
 
-None at this time. The **[proposed]** items wait for review, section by section.
+1. Line 225 keeps `D! id=cval range-start` as the marker form. Section 4.10 adds link lines. Do the two forms stay as written?
+
+Everything else in this document is decided.
 
 ## 14. Order of work
 

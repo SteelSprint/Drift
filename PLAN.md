@@ -13,13 +13,13 @@ I read the whole design before writing this plan. These are the findings.
 - Section 14 (order of work) now points to this plan, so the order is in one place. Its old step 2 said "both link forms", which was out of date.
 - Section 13 lists decision D1 as an open question.
 
-### 1.2 Decisions needed before the step that needs them
+### 1.2 Decisions
 
-| # | Finding | Needed before |
+| # | Finding | Status |
 |---|---|---|
-| D1 | **Nested declarations change the outer hash.** Today the scanner blanks a nested `D!` line to its comment prefix, so the line stays in the outer region's hash. When a nested marker gets `d~~` lines, the outer region gets more lines, and its hash changes. This breaks two promises: "links do not change the code hash", and "a correct migration opens no closures" (the migration adds `d~~` lines for markers with three or more specs). Proposed fix: in the hashed content of an outer region, a whole declaration (its `d~` line and its `d~~` lines) becomes one blanked line. Then the line count matches 1.x, and adding links to a nested marker does not change the outer hash. | Step 2 |
-| D2 | **The JSON output is not designed.** The design says "same shape in text and JSON" and "a higher level adds fields", but it gives no field names. Proposed: each step that changes a command writes its JSON fields into that command's spec, and the tests check them. No separate JSON design. | Step 5 |
-| D3 | **Branch.** `markdown-specs` is complete and CI passes, but it is not merged to `main`. The trunk rule says work starts from `main`. Proposed: merge `markdown-specs` into `main` first, then do the 2.0 work on a branch `drift-2` from `main`, and merge it at release. | Step 0 |
+| D1 | **Nested declarations change the outer hash.** Today the scanner blanks a nested `D!` line to its comment prefix, so the line stays in the outer region's hash. When a nested marker gets `d~~` lines, the outer region gets more lines, and its hash changes. This breaks two promises: "links do not change the code hash", and "a correct migration opens no closures" (the migration adds `d~~` lines for markers with three or more specs). Proposed fix: in the hashed content of an outer region, a whole declaration (its `d~` line and its `d~~` lines) becomes one blanked line. Then the line count matches 1.x, and adding links to a nested marker does not change the outer hash. | Decided |
+| D2 | **The JSON output is not designed.** The design says "same shape in text and JSON" and "a higher level adds fields", but it gives no field names. Proposed: each step that changes a command writes its JSON fields into that command's spec, and the tests check them. No separate JSON design. | Decided |
+| D3 | **Branch.** `markdown-specs` is complete and CI passes, but it is not merged to `main`. Decided: do not merge yet. The 2.0 work continues on `markdown-specs`. This is an owner-approved exception to the trunk rule. | Decided |
 
 ### 1.3 Checked and correct
 
@@ -57,11 +57,10 @@ These follow the workspace `AGENTS.md` and Drift's `AGENTS.md`.
 
 ### Step 0. Branch
 
-- Merge `markdown-specs` into `main` (decision D3). Push.
-- Create `drift-2` from `main`. All later steps commit there.
+- Stay on `markdown-specs` (decision D3). All steps commit there.
 - Add `macos-latest` to the CI matrix in `.github/workflows/test.yml`. Confirm that all three platforms pass before any 2.0 code.
 
-**Done when:** CI passes on Linux, Windows, and macOS on `drift-2`.
+**Done when:** CI passes on Linux, Windows, and macOS on `markdown-specs`.
 
 ### Step 1. The `d~` line parser (library only)
 
@@ -237,7 +236,7 @@ Step 12 needs `options.noColor`. If step 13 is not done, step 12 tests only the 
 
 ### Step 18. Release 2.0.0
 
-- Merge `drift-2` into `main`. Tag `v2.0.0` on `main`.
+- Merge `markdown-specs` into `main`. Tag `v2.0.0` on `main`.
 - The release script is run by the owner, not by an agent.
 
 ## 8. Separate tasks, not in this plan

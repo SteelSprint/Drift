@@ -384,6 +384,7 @@ Rules:
 5. Links do not change the code hash. The region starts after the last `d~~` line of the `d~start` line, so the whole declaration is outside the region.
 6. `mark` and `version-migrate` put one or two specs on the `d~start` line. For three or more, they write `d~start +marker`, then one `d~~` line per spec, so merges stay line by line.
 7. If a formatter wraps a line, the text after the wrap moves to a line without `d~~`, so the scanner does not read it. A link that was accepted before disappears from the scan, which gives an `EDGE_REMOVED` event, and `drift check` fails. A wrapped line is reported, not ignored. The fix is to start the new line with `d~~`. Rule 6 keeps lines short, so this is rare.
+8. **[decided]** In the hashed content of an outer region, a whole nested declaration (its `d~` line and its `d~~` lines) becomes one blanked line. So adding links to a nested marker does not change the outer hash, and the migration opens no closures.
 
 Reasons:
 
@@ -659,7 +660,7 @@ Clean. 240 specs, 173 markers, 356 edges.
 
 ## 13. Open questions
 
-1. **[proposed]** Nested declarations and the outer hash. In the hashed content of an outer region, a whole nested declaration (its `d~` line and its `d~~` lines) becomes one blanked line. Then adding links to a nested marker does not change the outer hash, and the migration opens no closures. See `PLAN.md`, decision D1.
+None. Every item in this document is decided.
 
 ## 14. Order of work
 

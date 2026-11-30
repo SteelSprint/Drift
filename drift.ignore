@@ -10,8 +10,9 @@ cli/init_main.drift.xml
 # Exclude examples (illustrative, not real specs to track)
 examples/
 
-# Exclude design documents (contain D! marker examples, not real markers)
+# Exclude design and plan documents (contain D! marker examples, not real markers)
 DESIGN.md
+PLAN.md
 
 # Exclude eval (pipeline.go contains D! marker literals in prompt strings)
 eval/

@@ -659,29 +659,8 @@ Clean. 240 specs, 173 markers, 356 edges.
 
 ## 13. Open questions
 
-None. Every item in this document is decided.
+1. **[proposed]** Nested declarations and the outer hash. In the hashed content of an outer region, a whole nested declaration (its `d~` line and its `d~~` lines) becomes one blanked line. Then adding links to a nested marker does not change the outer hash, and the migration opens no closures. See `PLAN.md`, decision D1.
 
 ## 14. Order of work
 
-1. Markdown only: remove the XML spec reader from the scan, and fail on `*.drift.xml` with the migration message.
-2. Markers and links in the code: the `d~<command>` syntax, the lowercase ID check, both link forms in the scanner, scanned marker-to-spec edges in core, and the removal of `link` and `unlink`.
-3. `drift doctor version-migrate`: spec conversion, links into the code, settings, the session lock rename, the baseline carry-forward, and the report. Migrate Drift itself with it.
-4. `status`, `status <hash>`, and `check`, with the new exit codes and failure reasons.
-5. `inspect` with its three forms. Remove `list`, `show`, and `diff`.
-6. `accept`. Remove `reset`. Move the friction override.
-7. References: `:module`, `:module.spec`, and `+marker` in arguments and output, with the platform tests on Windows, Linux, and macOS.
-8. Short names: `s`, `c`, `i`, `a`.
-9. Verbosity levels and next-command hints.
-10. `--dry-run` on every command.
-11. Remove theming, `config`, and the color flags. Add the fixed palette and the color order.
-12. `drift.jsonc`: the JSONC reader, `options.noColor`, `coverage`, and the schema.
-13. `init` writes `main.drift.md` and `drift.jsonc`.
-14. `mark`.
-15. `rename`.
-16. `drift docs`, including the migration guide. Update `drift skill` and `drift help`.
-17. Migrate the other SteelSprint repositories.
-18. Release 2.0.0.
-
-Separate task, designed later: stable state files (section 9.1).
-
-Each step gets its specs, tests, and a run in `lab/`.
+The order of work is in `PLAN.md`.

@@ -8,6 +8,7 @@
   <import path="./core/core.drift.xml" />
   <import path="./scanner/scanner.drift.xml" />
   <import path="./scanner/markdown.drift.md" />
+  <import path="./scanner/lines.drift.md" />
   <import path="./internal/fileio/fileio.drift.xml" />
   <import path="./internal/diff/diff.drift.xml" />
   <import path="./internal/testutil/testutil.drift.xml" />

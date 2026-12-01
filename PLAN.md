@@ -17,7 +17,7 @@ I read the whole design before writing this plan. These are the findings.
 
 | # | Finding | Status |
 |---|---|---|
-| D1 | **Nested declarations change the outer hash.** Today the scanner blanks a nested `D!` line to its comment prefix, so the line stays in the outer region's hash. When a nested marker gets `d~~` lines, the outer region gets more lines, and its hash changes. This breaks two promises: "links do not change the code hash", and "a correct migration opens no closures" (the migration adds `d~~` lines for markers with three or more specs). Proposed fix: in the hashed content of an outer region, a whole declaration (its `d~` line and its `d~~` lines) becomes one blanked line. Then the line count matches 1.x, and adding links to a nested marker does not change the outer hash. | Decided |
+| D1 | **Nested declarations and the outer hash.** On every Drift line inside a region, the text from `d~` to the end of the line is removed from the hash, and the text before `d~` stays (DESIGN.md section 4.10, rule 10). This is the 1.x rule, which keeps the text before `D!`. Every line stays a line, so a line added to a nested declaration changes the outer hash. The migration therefore writes every declaration on one line, which keeps the 1.x line count and opens no closures. One difference from 1.x: ignore lines are now blanked too, where 1.x hashed them as raw text. Step 3 handles this case. The earlier proposal, to squash a whole declaration into one line, was dropped because it loses the text before `d~` on the extra lines. | Decided |
 | D2 | **The JSON output is not designed.** The design says "same shape in text and JSON" and "a higher level adds fields", but it gives no field names. Proposed: each step that changes a command writes its JSON fields into that command's spec, and the tests check them. No separate JSON design. | Decided |
 | D3 | **Branch.** `markdown-specs` is complete and CI passes, but it is not merged to `main`. Decided: do not merge yet. The 2.0 work continues on `markdown-specs`. This is an owner-approved exception to the trunk rule. | Decided |
 
@@ -66,20 +66,23 @@ These follow the workspace `AGENTS.md` and Drift's `AGENTS.md`.
 
 ### Step 1. The `d~` line parser (library only)
 
-Add a new parser in `scanner/` that reads `d~` lines. The scanner does not call it yet.
+Add a new parser in `scanner/` that reads `d~` declarations (DESIGN.md section 4.10). The scanner does not call it yet.
 
 - Find `d~` with the word-boundary rule (no letter, digit, or `_` before `d`).
-- Join `d~~` lines to the line above. Error when a `d~~` line has no `d~` line above it.
-- Commands: `start`, `end`, `ignore-start`, `ignore-end`. An unknown command is an error, with a "Did you mean" hint.
-- Parameters by sigil: `+marker` and `:module.spec`, in any order. `:module` alone is an error.
+- Read `d~<command>(<parameters>)`. Parentheses are required. Whitespace has no meaning.
+- Commands: `start`, `end`, `ignoreStart`, `ignoreEnd`, case-sensitive. An unknown command is an error, with a "Did you mean" hint.
+- Multi-line declarations: open from `(` to `)`, and every line in them has `d~`. A line without `d~` in an open declaration is an error.
+- Parameters are separated by commas. An empty parameter (a trailing comma or `,,`) is an error. A parameter with whitespace inside is an error (a missing comma).
+- Parameters by sigil: `+marker` and `:module.spec`, in any order. `:module` alone is an error. The same spec twice is an error.
 - Check the parameter counts for each command.
+- The text after `)` is ignored. A second `d~` after `)` on the same line is an error.
 - Check the ID rule `^[a-z0-9][a-z0-9_-]*$` for every marker, module, and spec ID.
-- Report the line where the region starts: after the last `d~~` line.
-- Apply the hash rule from decision D1 for nested declarations.
+- Report the declaration line and the line where the region starts: the line after the `)` of the `start` declaration.
+- Apply the hash rule from decision D1: on every Drift line inside a region, remove the text from `d~` to the end of the line.
 
 **Specs:** a new `scanner/lines.drift.md`, one spec per rule above.
 
-**Tests:** unit tests only in this step, because nothing calls the parser yet. They cover every rule above, every comment style in the extension table of DESIGN.md section 4.5, the three equal layouts in section 4.10, CRLF line endings, and the word-boundary cases `ID~start` and `//d~start`.
+**Tests:** unit tests only in this step, because nothing calls the parser yet. They cover every rule above, every comment style in the extension table of DESIGN.md section 4.5, the equal layouts in section 4.10, the multi-line form inside a block comment, CRLF line endings, and the word-boundary cases `ID~start` and `//d~start`.
 
 **Done when:** the parser passes its tests, and the existing 1.x scanner is unchanged.
 
@@ -104,9 +107,9 @@ Build the migration as a new command. It runs on 1.x projects, so it keeps the X
 
 - Move the XML spec reader into the migration package. The 1.x scanner still uses it until step 4.
 - Convert every XML spec file to Markdown: entities stay as they are, refs become links, and the result is parsed again and compared (same spec IDs, same refs).
-- Rewrite `D! id=x range-start` and `range-end` to `d~start +x` and `d~end +x`, and the ignore lines to `d~ignore-start` and `d~ignore-end`.
+- Rewrite `D! id=x range-start` and `range-end` to `d~start(+x)` and `d~end(+x)`, and the ignore lines to `d~ignoreStart()` and `d~ignoreEnd()`.
 - Lowercase marker IDs. Fail and name both IDs on a collision.
-- Write the stored links into the `d~start` lines: one or two specs on the line, otherwise one `d~~` line per spec.
+- Write the stored links into the `start` declarations, always on one line (decision D1).
 - Carry the baseline forward: new hashes and content for accepted specs, and marker IDs under their new names.
 - Move `.drift/coverage.xml` into a new `drift.jsonc`, written from the template in DESIGN.md section 8.
 - Delete `.drift/theme.xml` and `.drift/user-settings.xml`. Rename `.drift/state.lock` to `.drift/drift-session.lock`.
@@ -121,8 +124,9 @@ Build the migration as a new command. It runs on 1.x projects, so it keeps the X
 - refs across files, self-closing refs, and entities such as `&lt;` and `&amp;`
 - spec text that would change meaning in Markdown (a line that starts with `## `, a `---` line under text), which must fail and name the spec
 - a project with open drift before the migration, whose drift must stay open
-- a marker with three specs, which must get `d~~` lines
+- a marker with three specs, which must get a one-line declaration
 - a nested marker inside another marker's region, whose outer hash must not change (decision D1)
+- an ignore span inside a marker region, where 1.x hashed the ignore lines as raw text (decision D1)
 - `--dry-run`, which must write nothing and exit 3
 - a project without git
 
@@ -218,7 +222,7 @@ Step 12 needs `options.noColor`. If step 13 is not done, step 12 tests only the 
 
 ### Step 15. `mark` and `rename`
 
-- `mark +marker :module.spec... path:start-end`: the comment syntax from the extension table, and one or two specs on the line, otherwise `d~~` lines. It refuses spec files and unknown extensions.
+- `mark +marker :module.spec... path:start-end`: the comment syntax from the extension table, and one or two specs on the line, otherwise the multi-line form with one parameter per line. It refuses spec files and unknown extensions.
 - `rename` for modules, specs, and markers. It edits parameters where they are and keeps the layout of the lines. A test checks that no content hash changes.
 
 ### Step 16. Documentation

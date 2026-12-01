@@ -141,7 +141,7 @@ Next: drift status
 
 **[decided]** `mark` writes the marker lines and the links around a range (section 4.10). Example: `drift mark +cval :core.validate core/core.go:40-72`.
 
-**[decided]** `mark` puts one or two specs on the `d~start` line. For three or more, it writes `d~start +marker`, then one `d~~` line per spec.
+**[decided]** `mark` puts one or two specs on the `d~start(...)` line. For three or more, it writes the multi-line form with one parameter per line (section 4.10). In a block-comment style, it puts the multi-line form inside one block comment.
 
 **[decided]** Drift chooses the comment syntax from the file extension. For an unknown extension, `mark` fails, and the message tells the agent to write the marker lines by hand for that file type.
 
@@ -172,7 +172,7 @@ Next: drift status
 
 Notes:
 
-- The scanner finds `d~<command>` anywhere in a line, so every comment style above already works when an agent writes it by hand. `mark` only chooses the style.
+- The scanner finds `d~` anywhere in a line, and the text after `)` is ignored, so every comment style above already works when an agent writes it by hand. `mark` only chooses the style.
 - The longest match wins: `.blade.php` uses Blade comments, not PHP comments.
 - In a JSX or TSX file, `//` comments only work outside the markup. Inside markup, the agent writes `{/* d~… */}` by hand.
 
@@ -271,7 +271,7 @@ Output does not need to be shell-safe in general. But a "Next:" hint is a comman
 
 A rename does not change any content hash, because the hash of a spec does not include its ID or the targets of its refs.
 
-**[decided]** `rename` edits the parameters where they are, on the `d~` line or on a `d~~` line, and keeps the layout of the lines.
+**[decided]** `rename` edits the parameters where they are, on any line of the declaration, and keeps the layout of the lines.
 
 ### 4.8 `doctor` and `doctor version-migrate`
 
@@ -282,7 +282,7 @@ A rename does not change any content hash, because the hash of a spec does not i
 **[decided]** What `drift doctor version-migrate` does, in order:
 
 1. Converts every `*.drift.xml` spec file to `*.drift.md`, starting from `main.drift.xml`, and updates every import.
-2. Rewrites every marker line from `D! id=cval range-start` to `d~start +cval` (and `range-end` to `d~end +cval`), and every ignore line from `D! instruction=ignore-span-start` to `d~ignore-start` (and the end in the same way). Lowercases every marker ID; if two IDs become the same, it fails and names both. Writes every link from `.drift/state.xml` into the code, with the same layout rule as `mark`. Removes the stored links (section 4.10).
+2. Rewrites every marker line from `D! id=cval range-start` to `d~start(+cval)` (and `range-end` to `d~end(+cval)`), and every ignore line from `D! instruction=ignore-span-start` to `d~ignoreStart()` (and the end to `d~ignoreEnd()`). Lowercases every marker ID; if two IDs become the same, it fails and names both. Writes every link from `.drift/state.xml` into the `start` declaration, always on one line, so the line count stays the same as in 1.x (section 4.10, rule 11). Removes the stored links (section 4.10).
 3. Renames `.drift/state.lock` to `.drift/drift-session.lock` (section 9.1).
 4. Carries the baseline forward for every spec that was accepted before the migration.
 5. Moves `.drift/coverage.xml` into a new `drift.jsonc`.
@@ -326,77 +326,94 @@ With `--dry-run`, it prints the same report and writes nothing.
 
 **[decided]** A link from a marker to a spec is written in the code, on the marker lines. `drift link`, `drift unlink`, and stored link edges are removed.
 
-**[decided]** Marker lines use the input forms: `+marker` for the marker, and `:module.spec` for a linked spec. The links are parameters of the `d~start` line.
+**[decided]** Marker lines use the input forms: `+marker` for the marker, and `:module.spec` for a linked spec. The links are parameters of the `start` declaration.
 
 ```go
-// d~start +cval :core.validate :core.reachability
+// d~start(+cval, :core.validate, :core.reachability)
 func validate() { ... }
-// d~end +cval
+// d~end(+cval)
 ```
 
-**[decided]** `d~~` continues the line above it. It is shorthand for "I am continuing this declaration". The scanner joins a `d~` line and the `d~~` lines below it into one line, then parses that line.
+**[decided]** `d~` is the Drift sigil. On a line, the text from `d~` to the end of the line belongs to Drift, and Drift parses it. The text before `d~` belongs to the host file. This leaves room for more Drift syntax later.
+
+**[decided]** A declaration has one shape: `d~<command>(<parameter>, <parameter>, ...)`. The parentheses are always required, also when there are no parameters. Parameters are separated by commas. Spaces and tabs are only whitespace: they are allowed between `d~`, the command, `(`, the parameters, the commas, and `)`.
+
+**[decided]** A declaration can span lines. It is open from `(` to `)`, and every line in it starts with `d~`. These layouts are the same declaration:
 
 ```go
-// d~start +cval
-// d~~ :core.validate
-// d~~ :core.reachability
-// d~~ :core.closure_identity
-func validate() { ... }
-// d~end +cval
+// d~start(+cval, :core.validate, :core.reachability)
+
+// d~start(+cval,
+// d~  :core.validate, :core.reachability)
+
+// d~ start(
+// d~   +cval,
+// d~   :core.validate,
+// d~   :core.reachability
+// d~ )
 ```
 
-These three layouts are the same declaration:
+In a block-comment style, every line of the comment is inside one comment, so the multi-line form sits inside one block comment:
 
-```go
-// d~start +cval :core.validate :core.reachability
-
-// d~start +cval :core.validate
-// d~~ :core.reachability
-
-// d~start +cval
-// d~~ :core.validate :core.reachability
+```html
+<!--
+d~start(
+d~  +cval,
+d~  :core.validate
+d~)
+-->
 ```
 
-**[decided]** Every Drift line starts with `d~`, then a command word, then its parameters:
+The single-line form also works in a block comment: `<!-- d~start(+cval, :core.validate) -->`. The text after `)` is ignored, so the closer can follow it.
 
-| Line | Parameters | Meaning |
+**[decided]** The commands:
+
+| Declaration | Parameters | Meaning |
 |---|---|---|
-| `d~start +marker :module.spec...` | one marker, zero or more specs | Start of a marker region, with its links |
-| `d~end +marker` | one marker | End of a marker region |
-| `d~ignore-start` | none | Start of a span that the scanner skips |
-| `d~ignore-end` | none | End of a span that the scanner skips |
-| `d~~ <parameter>...` | the parameters of the line above | Continues the line above |
+| `d~start(+marker, :module.spec, ...)` | one marker, zero or more specs | Start of a marker region, with its links |
+| `d~end(+marker)` | one marker | End of a marker region |
+| `d~ignoreStart()` | none | Start of a span that the scanner skips |
+| `d~ignoreEnd()` | none | End of a span that the scanner skips |
+
+Commands are camelCase. IDs are lowercase (see below). Commands are keywords of the Drift syntax, not IDs.
 
 The parser:
 
 1. Find `d~`. The character before `d` must not be a letter, a digit, or `_`, so `ID~start` and `AND~end` do not match.
-2. If the line is `d~~`, append its parameters to the line above. A `d~~` line that does not directly follow a `d~` or `d~~` line is an error: "`d~~` must follow a `d~` line."
-3. Read the command word. An unknown command is an error: "`d~strat`: unknown command. Did you mean `d~start`?"
-4. Split the parameters on spaces. Classify each one by its first character: `+` is a marker, `:` is a spec.
+2. Read the command word, up to `(`. The match is case-sensitive. An unknown command is an error: "`d~strat`: unknown command. Did you mean `start`?" A command without `(` is an error, for example the 1.x-like form `d~start +cval`.
+3. Read the parameters up to the first `)`. If the line ends before `)`, the next line must also contain `d~`, and the text after its `d~` continues the parameters. A line without `d~` in an open declaration is an error, and a blank line too: "`d~start(` has no `)`. Continue the declaration on the next line with `d~`."
+4. Split the parameters on commas, and remove the whitespace around each one. Classify each one by its first character: `+` is a marker, `:` is a spec.
 5. Check the parameters against the table above. The order of the parameters does not matter, because each one shows its kind.
 
 Rules:
 
 1. A link must name a spec. `:core` alone is an error: "A link must name a spec: `:core.<spec>`."
-2. A marker that links to no spec is an unlinked marker. `drift check` fails on it.
-3. A link to a spec that does not exist is a broken edge. `drift check` fails on it.
-4. The layout does not change the edges. Moving a link between the `d~start` line and a `d~~` line produces no events.
-5. Links do not change the code hash. The region starts after the last `d~~` line of the `d~start` line, so the whole declaration is outside the region.
-6. `mark` and `version-migrate` put one or two specs on the `d~start` line. For three or more, they write `d~start +marker`, then one `d~~` line per spec, so merges stay line by line.
-7. If a formatter wraps a line, the text after the wrap moves to a line without `d~~`, so the scanner does not read it. A link that was accepted before disappears from the scan, which gives an `EDGE_REMOVED` event, and `drift check` fails. A wrapped line is reported, not ignored. The fix is to start the new line with `d~~`. Rule 6 keeps lines short, so this is rare.
-8. **[decided]** In the hashed content of an outer region, a whole nested declaration (its `d~` line and its `d~~` lines) becomes one blanked line. So adding links to a nested marker does not change the outer hash, and the migration opens no closures.
+2. An empty parameter is an error: "missing parameter after `,`". This includes a trailing comma before `)` and `,,`.
+3. A parameter with whitespace inside is an error, because a comma is missing: "`+cval :core.validate`: separate parameters with commas."
+4. The same spec twice in one declaration is an error, and the message names the spec.
+5. The text after `)` is ignored. A second `d~` after `)` on the same line is an error: one declaration per line.
+6. A marker that links to no spec is an unlinked marker. `drift check` fails on it.
+7. A link to a spec that does not exist is a broken edge. `drift check` fails on it.
+8. The layout does not change the edges. Moving a link to another line of the declaration produces no events.
+9. Links do not change the code hash of their own marker. The region starts on the line after the `)` of the `start` declaration, so the whole declaration is outside the region.
+10. **[decided]** The hash rule for Drift lines inside a region: on every Drift line, the text from `d~` to the end of the line is removed, and the text before `d~` stays. Every line stays a line. This is the 1.x rule, which keeps the text before `D!`. It applies to every Drift line, also the ignore declarations. Inside an ignore span, lines are not Drift lines, so they are hashed as they are, except the `ignoreEnd()` line.
+11. Because of rule 10, a line added to or removed from a nested declaration changes the hash of the outer region. A change to the links on an existing line does not. `version-migrate` writes every declaration on one line, so the migration keeps the line count of 1.x and opens no closures for nested markers.
+12. `mark` puts one or two specs on the `start` line. For three or more, it writes the multi-line form with one parameter per line, so merges stay line by line.
+13. If a formatter wraps a declaration, the text after the wrap moves to a line without `d~`. The declaration is then open with no `d~` on the next line, so the scan fails at that line. A wrapped line is reported, not ignored.
 
 Reasons:
 
-- The line has one shape, `d~<command> <parameter>...`, and `d~~` is the only way to split it. The parser has no special case for any kind of line.
-- The prefix and the command are one token, so lines are short, and `grep 'd~'` finds every Drift line.
+- A declaration has one shape, `d~<command>(...)`, and reads like a function call. The parser has no special case for any kind of line.
+- `(` and `)` mark the edges of the declaration, so no list of comment closers is needed. Any comment style works when it is written by hand.
+- Commas separate parameters, so whitespace has no meaning, and a missing comma or a missing parameter is an error, not a silent change.
+- A wrapped line, a typo in a command, and a missing `)` are reported, not ignored.
+- `grep 'd~'` finds every Drift line.
 - A plain word such as `start` can appear in prose. The `d~` prefix makes a false match unlikely, and the word-boundary rule removes the rest.
-- A typo in the command is reported, not ignored.
-- A marker rename edits only the `d~start` and `d~end` lines.
-- A future command is one more row in the table, and `d~~` works for it without changes.
+- A marker rename edits only the marker parameters.
+- A future command is one more row in the table.
 - `d~` is lowercase, so it reads as a word in code, not as an operator.
 
-Known cost: `grep 'd~start +cval'` does not find links on `d~~` lines. `grep ':core.validate'` finds every link to a spec.
+Known cost: `grep 'd~start(+cval'` does not find the multi-line form. `grep '+cval'` finds every declaration of a marker, and `grep ':core.validate'` finds every link to a spec. Speed is not a cost: `grep 'd~'` is a literal search.
 
 **[decided]** IDs are lowercase. Modules, specs, and markers use one rule: `^[a-z0-9][a-z0-9_-]*$`. The scanner checks it and fails the scan with exit 2 on an ID that does not match, for example: "`+cVal`: marker IDs are lowercase. Use `+cval`."
 
@@ -404,7 +421,7 @@ What this changes in Drift:
 
 | Area | Change |
 |---|---|
-| Scanner | It reads `d~` lines, joins `d~~` lines, and returns marker-to-spec edges, as it returns refs for spec-to-spec edges. |
+| Scanner | It reads `d~` declarations, also multi-line ones, and returns marker-to-spec edges, as it returns refs for spec-to-spec edges. |
 | Core | Every edge comes from the scan. A new link is an `EDGE_ADDED` event, and a removed link is an `EDGE_REMOVED` event. Both are reviewed and accepted like any other change. |
 | Orphan and unlinked checks | They use the scanned edges, not the baseline edges. |
 | State | `.drift/state.xml` keeps the accepted edges, as the baseline. It no longer holds links that exist nowhere else. |
@@ -412,7 +429,7 @@ What this changes in Drift:
 Reasons:
 
 - The link is next to the code it describes, so it is visible in a code diff and moves with the code.
-- `d~~` keeps each line short when a marker has many specs, so formatters and line-length linters leave marker lines alone, and two branches that add different links add different lines.
+- The multi-line form keeps each line short when a marker has many specs, so formatters and line-length linters leave marker lines alone, and two branches that add different links add different lines.
 - An agent cannot remove a link to hide drift without an `EDGE_REMOVED` event that must be accepted.
 - One kind of edge source makes it easier to know what Drift is doing.
 
@@ -651,7 +668,7 @@ Clean. 240 specs, 173 markers, 356 edges.
 3. Build gates: `drift todo` and `drift coverage --check` in a Makefile or CI become `drift check`.
 4. The stricter gate: unimported spec files now fail `drift check`.
 5. References: modules are written `:module`, specs `:module.spec`, and markers `+marker`, in commands and in output.
-6. Markers and links: marker lines change from `D! id=cval range-start` to `d~start +cval`, and ignore lines change to `d~ignore-start` and `d~ignore-end`. Marker IDs are lowercase. `drift link` and `drift unlink` are removed. Links are parameters of the `d~start` line, continued with `d~~` when there are many. The migration does both.
+6. Markers and links: marker lines change from `D! id=cval range-start` to `d~start(+cval)`, and ignore lines change to `d~ignoreStart()` and `d~ignoreEnd()`. Marker IDs are lowercase. `drift link` and `drift unlink` are removed. Links are parameters of the `start` declaration, which can span lines when there are many. The migration does both.
 7. State: `.drift/state.xml` and `.drift/baselines.bin` stay. The migration renames `.drift/state.lock` to `.drift/drift-session.lock`.
 8. Settings: the migration moves `.drift/coverage.xml` into `drift.jsonc` and deletes `.drift/theme.xml` and `.drift/user-settings.xml`. Use `NO_COLOR` or `options.noColor` instead of the color flags.
 9. Agents: run `drift skill` again to load the new guide.

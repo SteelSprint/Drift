@@ -62,6 +62,8 @@ These follow the workspace `AGENTS.md` and Drift's `AGENTS.md`.
 
 **Done when:** CI passes on Linux, Windows, and macOS on `markdown-specs`.
 
+**Status: done.** The `test` workflow passed on Linux, Windows, and macOS for commit `2e2924b`. A manual `build` workflow (`.github/workflows/build.yml`) was added. It builds the release targets and never publishes. It was not run: GitHub shows a manual workflow only when the file is on the default branch, and `build.yml` reaches `main` with the merge in step 18.
+
 ### Step 1. The `d~` line parser (library only)
 
 Add a new parser in `scanner/` that reads `d~` lines. The scanner does not call it yet.

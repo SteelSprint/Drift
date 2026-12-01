@@ -9,7 +9,7 @@ import (
 
 // D! id=otty range-start
 // IsTerminal reports whether f is a terminal (character device). Uses stdlib
-// only — no golang.org/x/term — preserving drift's zero-dependency commitment.
+// only — no golang.org/x/term — so the output layer adds no dependency.
 func IsTerminal(f *os.File) bool {
 	fi, err := f.Stat()
 	if err != nil {

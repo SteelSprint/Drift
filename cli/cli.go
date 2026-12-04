@@ -81,7 +81,6 @@ func RunWithRender(args []string, dir string, presenter output.Presenter) (strin
 		return presenter.Error(output.ErrorResult{
 			Command: "help",
 			Message: fmt.Sprintf("unknown command: %s", args[1]),
-			Hint:    "\n" + HelpContent,
 			Exit:    2,
 		}), 2
 	}
@@ -98,7 +97,6 @@ func RunWithRender(args []string, dir string, presenter output.Presenter) (strin
 	if !ok {
 		return presenter.Error(output.ErrorResult{
 			Message: fmt.Sprintf("unknown command: %s", args[0]),
-			Hint:    "\n" + HelpContent,
 			Exit:    2,
 		}), 2
 	}

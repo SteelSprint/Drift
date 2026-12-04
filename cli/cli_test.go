@@ -531,12 +531,7 @@ func TestError_HelpIsNotRed(t *testing.T) {
 	if code != 2 {
 		t.Fatalf("code=%d", code)
 	}
-	if !strings.Contains(out, "\x1b[31munknown command: nope") {
-		t.Fatalf("the error line must be red:\n%q", out)
-	}
-	for _, l := range strings.Split(out, "\n") {
-		if strings.Contains(l, "Everyday commands:") && strings.Contains(l, "\x1b[") {
-			t.Fatalf("the help menu must not be colored:\n%q", l)
-		}
+	if out != "\x1b[31munknown command: nope\x1b[0m" {
+		t.Fatalf("output must be only the red error line:\n%q", out)
 	}
 }

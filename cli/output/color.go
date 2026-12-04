@@ -123,7 +123,7 @@ func (p ColorPresenter) formatEventColor(ev core.DriftEvent, suggestions map[str
 		labelStyled = t.StatusWarn.Apply("[" + kindLabel + "]")
 	}
 	idStyled := t.MarkerID.Apply(fmt.Sprintf("%q", ev.NodeID))
-	if isSpecIDOutput(ev.NodeID) {
+	if isSpecID(ev.NodeID) {
 		idStyled = t.SpecID.Apply(fmt.Sprintf("%q", ev.NodeID))
 	}
 	switch ev.Kind {
@@ -166,251 +166,6 @@ func (p ColorPresenter) formatEventColor(ev core.DriftEvent, suggestions map[str
 }
 
 // --- List ---
-
-func (p ColorPresenter) List(r ListResult) string {
-	t := p.Theme
-	state := r.State
-	if len(state.Specs) == 0 && len(state.Markers) == 0 {
-		return "No specs or markers registered.\nRun `drift init` to get started, then create spec files (*.drift.md) and mark your code with " + markerSyntax + " comments."
-	}
-
-	driftedNodes := make(map[string]bool)
-	for _, c := range state.Closures {
-		for _, n := range c.Nodes {
-			driftedNodes[n.ID] = true
-		}
-	}
-
-	linkedSpecs := make(map[string]bool)
-	linkedMarkers := make(map[string]bool)
-	for _, e := range state.LinkEdges {
-		linkedMarkers[e.From] = true
-		linkedSpecs[e.To] = true
-	}
-
-	var sb strings.Builder
-
-	sortedSpecs := make([]core.Spec, len(state.Specs))
-	copy(sortedSpecs, state.Specs)
-	sortSpecsByID(sortedSpecs)
-
-	sb.WriteString(t.SectionHeader.Apply(fmt.Sprintf("Specs (%d):", len(sortedSpecs))) + "\n")
-	for _, spec := range sortedSpecs {
-		linkFlag := ""
-		if spec.Deleted {
-			linkFlag = " " + t.StatusError.Apply("[deleted]")
-		} else if !linkedSpecs[spec.ID] {
-			linkFlag = " " + t.StatusWarn.Apply("[unlinked]")
-		}
-		if driftedNodes[spec.ID] {
-			linkFlag += " " + t.StatusError.Apply("[DRIFTED]")
-		}
-		sb.WriteString(fmt.Sprintf("  %s %s%s\n", t.SpecID.Apply(fmt.Sprintf("%-30s", spec.ID)), t.Filepath.Apply(spec.Filepath), linkFlag))
-		if r.Verbose && !spec.Deleted {
-			if content, ok := r.SpecContents[spec.ID]; ok && len(content) > 0 {
-				preview := content
-				if len(preview) > 80 {
-					preview = string([]rune(preview)[:80]) + "..."
-				}
-				sb.WriteString(fmt.Sprintf("    %s\n", p.colorizeCode(preview)))
-			}
-		}
-	}
-
-	sortedMarkers := make([]core.Marker, len(state.Markers))
-	copy(sortedMarkers, state.Markers)
-	sortMarkersByID(sortedMarkers)
-
-	sb.WriteString("\n" + t.SectionHeader.Apply(fmt.Sprintf("Markers (%d):", len(sortedMarkers))) + "\n")
-	for _, marker := range sortedMarkers {
-		linkFlag := ""
-		if marker.Deleted {
-			linkFlag = " " + t.StatusError.Apply("[deleted]")
-		} else if !linkedMarkers[marker.ID] {
-			linkFlag = " " + t.StatusWarn.Apply("[unlinked]")
-		}
-		if driftedNodes[marker.ID] {
-			linkFlag += " " + t.StatusError.Apply("[DRIFTED]")
-		}
-		loc := fmt.Sprintf("%s:%d-%d", marker.Filepath, marker.LineNumber, marker.EndLineNumber)
-		sb.WriteString(fmt.Sprintf("  %s %s%s\n", t.MarkerID.Apply(fmt.Sprintf("%-30s", marker.ID)), t.Filepath.Apply(loc), linkFlag))
-		if r.Verbose && !marker.Deleted {
-			if content, ok := r.MarkerContents[marker.ID]; ok && len(content) > 0 {
-				firstLine := strings.Split(content, "\n")[0]
-				if len(firstLine) > 80 {
-					firstLine = string([]rune(firstLine)[:80]) + "..."
-				}
-				if firstLine != "" {
-					sb.WriteString(fmt.Sprintf("    %s\n", p.colorizeCode(firstLine)))
-				}
-			}
-		}
-	}
-
-	if len(state.Edges) > 0 {
-		sortedEdges := append([]core.Edge(nil), state.Edges...)
-		sortEdgesByFromTo(sortedEdges)
-		sb.WriteString("\n" + t.SectionHeader.Apply(fmt.Sprintf("Edges (%d):", len(sortedEdges))) + "\n")
-		for _, e := range sortedEdges {
-			var status string
-			if driftedNodes[e.From] || driftedNodes[e.To] {
-				status = t.StatusError.Apply("[DRIFTED]")
-			} else {
-				status = t.StatusOK.Apply("[synced]")
-			}
-			fromStyled := t.MarkerID.Apply(fmt.Sprintf("%-30s", e.From))
-			if isSpecIDOutput(e.From) {
-				fromStyled = t.SpecID.Apply(fmt.Sprintf("%-30s", e.From))
-			}
-			toStyled := t.SpecID.Apply(fmt.Sprintf("%-30s", e.To))
-			sb.WriteString(fmt.Sprintf("  %s → %s %s\n", fromStyled, toStyled, status))
-		}
-	}
-
-	// See cli.todo_unimported_warning: informational only, no exit-code effect.
-	if warning := unimportedSpecFilesWarning(state.UnimportedSpecFiles); warning != "" {
-		sb.WriteString("\n")
-		sb.WriteString(t.StatusWarn.Apply(warning) + "\n")
-	}
-
-	return strings.TrimRight(sb.String(), "\n")
-}
-
-// --- Show ---
-
-func (p ColorPresenter) Show(r ShowResult) string {
-	t := p.Theme
-	var sb strings.Builder
-
-	var seed *ShowNode
-	for i := range r.Nodes {
-		if r.Nodes[i].ID == r.ID {
-			seed = &r.Nodes[i]
-			break
-		}
-	}
-	if seed == nil {
-		return t.StatusError.Apply(fmt.Sprintf("%s %q not found", map[bool]string{true: "spec", false: "marker"}[r.IsSpec], r.ID))
-	}
-
-	ancestors, descendants := classifyClosureSpecs(r, r.ID)
-
-	seedLabel := t.SpecID
-	if !r.IsSpec {
-		seedLabel = t.MarkerID
-	}
-	sb.WriteString(t.SectionHeader.Apply(fmt.Sprintf("=== Citation closure: %s ===", seedLabel.Apply(r.ID))) + "\n")
-	sb.WriteString(fmt.Sprintf("Seed: %s (%s)\n", seedLabel.Apply(r.ID), t.Filepath.Apply(seed.Filepath)))
-	if seed.Lines != "" {
-		sb.WriteString(fmt.Sprintf("Lines: %s\n", t.LineNumber.Apply(seed.Lines)))
-	}
-	sb.WriteString(fmt.Sprintf("Hash: %s\n", t.Hash.Apply(seed.Hash)))
-	if seed.Deleted {
-		sb.WriteString(t.StatusWarn.Apply("Status: deleted from disk") + "\n")
-	}
-
-	// Summary header — mirror JSON's summary block.
-	specCount, markerCount, contentBytes := 0, 0, 0
-	for _, n := range r.Nodes {
-		if n.Kind == "spec" {
-			specCount++
-		} else {
-			markerCount++
-		}
-		contentBytes += len(n.Content)
-	}
-	sb.WriteString(fmt.Sprintf("Closure: %s nodes (%s specs, %s markers), %s edges, %s content bytes\n",
-		t.Hash.Apply(fmt.Sprintf("%d", len(r.Nodes))),
-		t.Hash.Apply(fmt.Sprintf("%d", specCount)),
-		t.Hash.Apply(fmt.Sprintf("%d", markerCount)),
-		t.Hash.Apply(fmt.Sprintf("%d", len(r.Edges))),
-		t.Hash.Apply(fmt.Sprintf("%d", contentBytes))))
-
-	if seed.Content != "" {
-		sb.WriteString("\n" + t.SectionHeader.Apply("--- Seed content ---") + "\n")
-		sb.WriteString(p.colorizeCodeBlock(seed.Content))
-	}
-
-	if len(ancestors) > 0 {
-		sb.WriteString(fmt.Sprintf("\n\n%s\n", t.SectionHeader.Apply(fmt.Sprintf("=== Ancestors (%d, specs that transitively cite %s) ===", len(ancestors), r.ID))))
-		for _, n := range ancestors {
-			p.renderColorSpecSection(&sb, n)
-		}
-	}
-
-	if len(descendants) > 0 {
-		sb.WriteString(fmt.Sprintf("\n%s\n", t.SectionHeader.Apply(fmt.Sprintf("=== Descendants (%d, specs that %s transitively cites) ===", len(descendants), r.ID))))
-		for _, n := range descendants {
-			p.renderColorSpecSection(&sb, n)
-		}
-	}
-
-	var markers []ShowNode
-	for _, n := range r.Nodes {
-		if n.Kind != "marker" {
-			continue
-		}
-		if n.ID == r.ID {
-			continue
-		}
-		markers = append(markers, n)
-	}
-	if len(markers) > 0 {
-		sb.WriteString(fmt.Sprintf("\n%s\n", t.SectionHeader.Apply(fmt.Sprintf("=== Markers in closure (%d) ===", len(markers)))))
-		for _, m := range markers {
-			p.renderColorMarkerSection(&sb, m)
-		}
-	}
-
-	if len(r.Edges) > 0 {
-		sb.WriteString(fmt.Sprintf("\n%s\n", t.SectionHeader.Apply(fmt.Sprintf("=== Edges (%d total) ===", len(r.Edges)))))
-		for _, e := range r.Edges {
-			from := t.MarkerID.Apply(e.From)
-			if isSpecID(e.From) {
-				from = t.SpecID.Apply(e.From)
-			}
-			to := t.MarkerID.Apply(e.To)
-			if isSpecID(e.To) {
-				to = t.SpecID.Apply(e.To)
-			}
-			sb.WriteString(fmt.Sprintf("%s → %s\n", from, to))
-		}
-	}
-
-	return strings.TrimRight(sb.String(), "\n")
-}
-
-func (p ColorPresenter) renderColorSpecSection(sb *strings.Builder, n ShowNode) {
-	t := p.Theme
-	sb.WriteString("\n" + fmt.Sprintf("%s (%s)\n", t.SpecID.Apply(n.ID), t.Filepath.Apply(n.Filepath)))
-	sb.WriteString(fmt.Sprintf("Hash: %s\n", t.Hash.Apply(n.Hash)))
-	if n.Deleted {
-		sb.WriteString(t.StatusWarn.Apply("Status: deleted from disk") + "\n")
-		return
-	}
-	if n.Content == "" {
-		return
-	}
-	sb.WriteString(t.SectionHeader.Apply("--- content ---") + "\n")
-	sb.WriteString(p.colorizeCodeBlock(n.Content))
-	sb.WriteString("\n")
-}
-
-func (p ColorPresenter) renderColorMarkerSection(sb *strings.Builder, n ShowNode) {
-	t := p.Theme
-	sb.WriteString("\n" + fmt.Sprintf("%s (%s:%s)\n", t.MarkerID.Apply(n.ID), t.Filepath.Apply(n.Filepath), t.LineNumber.Apply(n.Lines)))
-	sb.WriteString(fmt.Sprintf("Hash: %s\n", t.Hash.Apply(n.Hash)))
-	if n.Deleted {
-		sb.WriteString(t.StatusWarn.Apply("Status: deleted from disk") + "\n")
-		return
-	}
-	if n.Content == "" {
-		return
-	}
-	sb.WriteString(t.SectionHeader.Apply("--- content ---") + "\n")
-	sb.WriteString(p.colorizeCodeBlock(n.Content))
-	sb.WriteString("\n")
-}
 
 // --- Diff ---
 
@@ -640,3 +395,18 @@ func (p ColorPresenter) Check(r CheckResult) string {
 }
 
 // d~end(+ocolstatus)
+
+// d~start(+ocolinspect, :cli.inspect_command)
+
+// Inspect renders `drift inspect`: the Plain layout, with the heading line
+// of an item in the header color.
+func (p ColorPresenter) Inspect(r InspectResult) string {
+	body := PlainPresenter{}.Inspect(r)
+	if !r.HasRef {
+		return body
+	}
+	line, rest, _ := strings.Cut(body, "\n")
+	return p.Theme.SectionHeader.Apply(line) + "\n" + rest
+}
+
+// d~end(+ocolinspect)

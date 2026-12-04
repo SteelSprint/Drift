@@ -149,10 +149,10 @@ func TestCLI_JSONTodo(t *testing.T) {
 	}
 }
 
-// TestCLI_ListEdgesSorted verifies the list command emits edges in
+// TestCLI_InspectEdgesSorted verifies the inspect command emits edges in
 // (From, To) lexicographic order — required for diff-stable output
 // across runs.
-func TestCLI_ListEdgesSorted(t *testing.T) {
+func TestCLI_InspectEdgesSorted(t *testing.T) {
 	dir := t.TempDir()
 	writeModM(t, dir, [2]string{"a", "A."}, [2]string{"b", "B."}, [2]string{"c", "C."})
 	testutil.WriteCodeFile(t, dir, "code.go",
@@ -170,9 +170,9 @@ func TestCLI_ListEdgesSorted(t *testing.T) {
 	// storage-order dependence.
 	acceptAll(t, dir)
 
-	out, code := run("list")
+	out, code := run("inspect")
 	if code != 0 {
-		t.Fatalf("list: code=%d\n%s", code, out)
+		t.Fatalf("inspect: code=%d\n%s", code, out)
 	}
 
 	// Extract the Edges block.
@@ -180,7 +180,7 @@ func TestCLI_ListEdgesSorted(t *testing.T) {
 	var edgeLines []string
 	inEdges := false
 	for _, l := range lines {
-		if strings.HasPrefix(l, "Edges (") {
+		if l == "Edges:" {
 			inEdges = true
 			continue
 		}
@@ -198,7 +198,7 @@ func TestCLI_ListEdgesSorted(t *testing.T) {
 	//   aa → m.a
 	//   ma → m.b
 	//   za → m.c
-	want := []string{"aa", "ma", "za"}
+	want := []string{"+aa", "+ma", "+za"}
 	for i, w := range want {
 		if !strings.HasPrefix(edgeLines[i], w+" ") {
 			t.Fatalf("edge %d = %q, expected prefix %q\nfull edge block:\n%s",

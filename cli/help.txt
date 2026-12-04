@@ -12,9 +12,9 @@ Commands:
                                 show one closure with the question and the next command
   check                         The gate: PASS and exit 0 when clean, FAIL with one
                                 line per reason and exit 1
-  list [--verbose]              Show all specs, markers, edges, and sync state
-  show <marker|spec>            Show full citation closure of a spec or marker
-                                (--no-content: graph overview without content bytes)
+  inspect                       List every module, spec, marker, and edge
+  inspect <ref>                 Show one module, spec, marker, or file location:
+                                :module, :module.spec, +marker, path:line
   coverage                      Report spec coverage: lines covered by markers,
                                 code vs markdown vs spec layer (read-only, exit 0);
                                 --check enforces .drift/coverage.xml targets
@@ -80,10 +80,10 @@ Quick start:
 
 Examples:
   drift init
-  drift list
+  drift inspect
   drift status
   drift status --json             # JSON output for LLM consumption
-  drift status a3f7b2c1            # inspect closure by hash
+  drift status a3f7b2c1            # show one closure by hash
   drift reset a3f7b2c1            # resolve closure by hash
   drift coverage                  # how much of the tree is spec-covered
   drift config theme gruvbox      # set theme preference

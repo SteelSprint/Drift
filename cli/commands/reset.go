@@ -76,9 +76,9 @@ func (c ResetCommand) Run(ctx Context) (output.Result, int) {
 		fmt.Fprintf(os.Stderr, "warning: failed to record friction telemetry: %s\n", err.Error())
 	}
 	result := output.ChangeSummaryResult{
-		Summary:  summary,
-		Preview:  false,
-		Message:  fmt.Sprintf("Closure %s resolved.", hash),
+		Summary: summary,
+		Preview: false,
+		Message: fmt.Sprintf("Closure %s resolved.", hash),
 	}
 	if overrideFriction {
 		result.Warning = frictionWarningField

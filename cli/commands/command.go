@@ -4,6 +4,7 @@ import (
 	"drift/cli/output"
 	"drift/internal/fileio"
 	"drift/orchestrator"
+	"os"
 )
 
 // d~start(+ocmd, :cli.command_meta, :output_impl.command_interface_impl)
@@ -67,3 +68,23 @@ type Meta struct {
 var Version = "dev"
 
 // d~end(+ocmd)
+
+// d~start(+cflagh, :cli.command_flag_helpers)
+
+// hasFlag reports whether flag appears in args (1..n).
+func hasFlag(args []string, flag string) bool {
+	for _, a := range args[1:] {
+		if a == flag {
+			return true
+		}
+	}
+	return false
+}
+
+// fileExists reports whether path exists and is a regular file.
+func fileExists(path string) bool {
+	info, err := os.Stat(path)
+	return err == nil && !info.IsDir()
+}
+
+// d~end(+cflagh)

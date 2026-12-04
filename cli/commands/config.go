@@ -85,6 +85,7 @@ func listThemeNames() string {
 	sort.Strings(names)
 	return strings.Join(names, ", ")
 }
+
 // d~end(+cthml)
 
 // d~start(+cgit, :cli.gitignore_bootstrap)
@@ -100,6 +101,7 @@ func ensureGitignore(dir string) {
 	os.MkdirAll(filepath.Join(dir, ".drift"), 0755)
 	os.WriteFile(path, []byte(content), 0644)
 }
+
 // d~end(+cgit)
 
 func (c ConfigCommand) Meta() Meta {

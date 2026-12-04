@@ -8,6 +8,7 @@ import (
 	"drift/core"
 	"drift/internal/diff"
 	"drift/orchestrator"
+	"drift/ref"
 )
 
 // d~start(+ojson, :output_impl.json_presenter)
@@ -172,158 +173,6 @@ type jsonListEdge struct {
 	From   string `json:"from"`
 	To     string `json:"to"`
 	Status string `json:"status"`
-}
-
-func (p JSONPresenter) List(r ListResult) string {
-	state := r.State
-	driftedNodes := make(map[string]bool)
-	for _, c := range state.Closures {
-		for _, n := range c.Nodes {
-			driftedNodes[n.ID] = true
-		}
-	}
-	linkedSpecs := make(map[string]bool)
-	linkedMarkers := make(map[string]bool)
-	for _, e := range state.LinkEdges {
-		linkedMarkers[e.From] = true
-		linkedSpecs[e.To] = true
-	}
-
-	specs := make([]jsonListSpec, 0, len(state.Specs))
-	for _, s := range state.Specs {
-		entry := jsonListSpec{
-			ID:       s.ID,
-			Filepath: s.Filepath,
-			Deleted:  s.Deleted,
-			Unlinked: !s.Deleted && !linkedSpecs[s.ID],
-			Drifted:  driftedNodes[s.ID],
-		}
-		if r.Verbose && !s.Deleted {
-			if content, ok := r.SpecContents[s.ID]; ok {
-				entry.Text = content
-			}
-		}
-		specs = append(specs, entry)
-	}
-
-	markers := make([]jsonListMarker, 0, len(state.Markers))
-	for _, m := range state.Markers {
-		entry := jsonListMarker{
-			ID:        m.ID,
-			Filepath:  m.Filepath,
-			StartLine: m.LineNumber,
-			EndLine:   m.EndLineNumber,
-			Deleted:   m.Deleted,
-			Unlinked:  !m.Deleted && !linkedMarkers[m.ID],
-			Drifted:   driftedNodes[m.ID],
-		}
-		if r.Verbose && !m.Deleted {
-			if content, ok := r.MarkerContents[m.ID]; ok {
-				firstLine := strings.Split(content, "\n")[0]
-				if len(firstLine) > 80 {
-					firstLine = string([]rune(firstLine)[:80]) + "..."
-				}
-				entry.Preview = firstLine
-			}
-		}
-		markers = append(markers, entry)
-	}
-
-	sortedEdges := append([]core.Edge(nil), state.Edges...)
-	sortEdgesByFromTo(sortedEdges)
-	edges := make([]jsonListEdge, 0, len(sortedEdges))
-	for _, e := range sortedEdges {
-		status := "synced"
-		if driftedNodes[e.From] || driftedNodes[e.To] {
-			status = "drifted"
-		}
-		edges = append(edges, jsonListEdge{From: e.From, To: e.To, Status: status})
-	}
-
-	return marshal(jsonList{Specs: specs, Markers: markers, Edges: edges})
-}
-
-// --- Show ---
-
-func (p JSONPresenter) Show(r ShowResult) string {
-	// Not-found: no nodes at all means the seed wasn't in state.
-	if len(r.Nodes) == 0 {
-		kind := "spec"
-		if !r.IsSpec {
-			kind = "marker"
-		}
-		return marshal(jsonError{Error: kind + " \"" + r.ID + "\" not found", Exit: 1})
-	}
-
-	nodes := make([]jsonShowNode, 0, len(r.Nodes))
-	for _, n := range r.Nodes {
-		nodes = append(nodes, jsonShowNode{
-			Kind:     n.Kind,
-			ID:       n.ID,
-			Filepath: n.Filepath,
-			Lines:    n.Lines,
-			Hash:     n.Hash,
-			Content:  n.Content,
-			Deleted:  n.Deleted,
-		})
-	}
-	edges := make([]jsonShowEdge, 0, len(r.Edges))
-	for _, e := range r.Edges {
-		edges = append(edges, jsonShowEdge{From: e.From, To: e.To})
-	}
-
-	specCount, markerCount, contentBytes := 0, 0, 0
-	for _, n := range r.Nodes {
-		if n.Kind == "spec" {
-			specCount++
-		} else {
-			markerCount++
-		}
-		contentBytes += len(n.Content)
-	}
-
-	return marshal(jsonShowClosure{
-		Seed:  r.ID,
-		Nodes: nodes,
-		Edges: edges,
-		Summary: jsonShowSummary{
-			NodeCount:         len(r.Nodes),
-			EdgeCount:         len(r.Edges),
-			SpecCount:         specCount,
-			MarkerCount:       markerCount,
-			TotalContentBytes: contentBytes,
-		},
-	})
-}
-
-type jsonShowClosure struct {
-	Seed    string          `json:"seed"`
-	Nodes   []jsonShowNode  `json:"nodes"`
-	Edges   []jsonShowEdge  `json:"edges"`
-	Summary jsonShowSummary `json:"summary"`
-}
-
-type jsonShowNode struct {
-	Kind     string `json:"kind"`
-	ID       string `json:"id"`
-	Filepath string `json:"filepath"`
-	Lines    string `json:"lines,omitempty"`
-	Hash     string `json:"hash"`
-	Content  string `json:"content,omitempty"`
-	Deleted  bool   `json:"deleted,omitempty"`
-}
-
-type jsonShowEdge struct {
-	From string `json:"from"`
-	To   string `json:"to"`
-}
-
-type jsonShowSummary struct {
-	NodeCount         int `json:"nodeCount"`
-	EdgeCount         int `json:"edgeCount"`
-	SpecCount         int `json:"specCount"`
-	MarkerCount       int `json:"markerCount"`
-	TotalContentBytes int `json:"totalContentBytes"`
 }
 
 func itoa(n int) string {
@@ -654,15 +503,15 @@ func (p JSONPresenter) Status(r StatusResult) string {
 		if n.IsSpec {
 			loc = specLocation(s, n.ID)
 		}
-		members = append(members, jsonMember{ID: n.ID, Ref: ref(n.ID), Location: loc})
+		members = append(members, jsonMember{ID: n.ID, Ref: refOf(n.ID), Location: loc})
 	}
-	question := fmt.Sprintf("does %s still describe what the markers linked to it do?", ref(seed))
+	question := fmt.Sprintf("does %s still describe what the markers linked to it do?", refOf(seed))
 	if isMarkerID(seed) {
-		question = fmt.Sprintf("does the code in %s still do what %s say?", ref(seed), joinRefs(linkedSpecs(s, seed)))
+		question = fmt.Sprintf("does the code in %s still do what %s say?", refOf(seed), joinRefs(linkedSpecs(s, seed)))
 	}
 	return marshal(jsonClosureStatus{
 		Hash:     c.Hash,
-		Seed:     ref(seed),
+		Seed:     refOf(seed),
 		Event:    eventWord(c.Events[0].Kind),
 		Members:  members,
 		Question: question,
@@ -717,3 +566,121 @@ type jsonCheck struct {
 }
 
 // d~end(+ojsonstatus)
+
+// d~start(+ojsoninspect, :cli.inspect_command)
+
+// Inspect renders `drift inspect` in JSON: the inventory, or one item with
+// its neighbors.
+func (p JSONPresenter) Inspect(r InspectResult) string {
+	s := r.State
+	if !r.HasRef {
+		specs := make([]jsonSpecItem, 0, len(s.Specs))
+		for _, id := range sortedSpecIDs(s) {
+			sp, _ := specByID(s, id)
+			specs = append(specs, jsonSpecItem{ID: id, Ref: ":" + id, Module: sp.Module, File: sp.Filepath, Markers: markersOfSpec(s, id), Cites: cites(s, id), Deleted: sp.Deleted})
+		}
+		markers := make([]jsonMarkerItem, 0, len(s.Markers))
+		for _, id := range sortedMarkerIDs(s) {
+			m, _ := markerByID(s, id)
+			unlinked := len(specsOfMarker(s, id)) == 0 && !m.Deleted
+			markers = append(markers, jsonMarkerItem{ID: id, Ref: "+" + id, File: m.Filepath, Lines: fmt.Sprintf("%d-%d", m.LineNumber+1, m.EndLineNumber), Specs: specsOfMarker(s, id), Unlinked: unlinked, Deleted: m.Deleted})
+		}
+		edges := make([]jsonEdgeItem, 0, len(s.Edges))
+		for _, e := range s.Edges {
+			edges = append(edges, jsonEdgeItem{From: e.From, To: e.To})
+		}
+		return marshal(jsonInventory{Specs: specs, Markers: markers, Edges: edges, Orphans: orphans(s), Next: "drift inspect"})
+	}
+	switch r.Ref.Kind {
+	case ref.Spec:
+		id := r.Ref.Spec
+		sp, _ := specByID(s, id)
+		return marshal(jsonSpecItem{ID: id, Ref: ":" + id, Module: sp.Module, File: sp.Filepath, Content: r.Content, Markers: markersOfSpec(s, id), Cites: cites(s, id), CitedBy: citedBy(s, id)})
+	case ref.Marker:
+		id := r.Ref.Marker
+		m, _ := markerByID(s, id)
+		return marshal(jsonMarkerItem{ID: id, Ref: "+" + id, File: m.Filepath, Lines: fmt.Sprintf("%d-%d", m.LineNumber+1, m.EndLineNumber), Content: r.Content, Specs: specsOfMarker(s, id)})
+	case ref.Module:
+		var specs []jsonSpecItem
+		for _, id := range sortedSpecIDs(s) {
+			if sp, _ := specByID(s, id); sp.Module == r.Ref.Module {
+				specs = append(specs, jsonSpecItem{ID: id, Ref: ":" + id, Module: sp.Module, File: sp.Filepath, Markers: markersOfSpec(s, id)})
+			}
+		}
+		return marshal(jsonModuleItem{ID: r.Ref.Module, Ref: ":" + r.Ref.Module, File: moduleFile(s, r.Ref.Module), Specs: specs})
+	default:
+		return marshal(jsonFileLocation{Path: r.Ref.Path, Line: r.Ref.Line, End: r.Ref.End, Markers: markersAt(s, r.Ref)})
+	}
+}
+
+func orphans(s core.EvaluatedState) []string {
+	out := append([]string{}, s.Orphans...)
+	return out
+}
+
+func markersAt(s core.EvaluatedState, r ref.Ref) []jsonMarkerItem {
+	to := r.Line
+	if r.Kind == ref.FileRange {
+		to = r.End
+	}
+	var out []jsonMarkerItem
+	for _, id := range sortedMarkerIDs(s) {
+		m, _ := markerByID(s, id)
+		if m.Filepath == r.Path && !m.Deleted && m.LineNumber+1 <= to && m.EndLineNumber >= r.Line {
+			out = append(out, jsonMarkerItem{ID: id, Ref: "+" + id, File: m.Filepath, Lines: fmt.Sprintf("%d-%d", m.LineNumber+1, m.EndLineNumber), Specs: specsOfMarker(s, id)})
+		}
+	}
+	return out
+}
+
+type jsonSpecItem struct {
+	ID      string   `json:"id"`
+	Ref     string   `json:"ref"`
+	Module  string   `json:"module,omitempty"`
+	File    string   `json:"file"`
+	Content string   `json:"content,omitempty"`
+	Markers []string `json:"markers"`
+	Cites   []string `json:"cites,omitempty"`
+	CitedBy []string `json:"cited_by,omitempty"`
+	Deleted bool     `json:"deleted,omitempty"`
+}
+
+type jsonMarkerItem struct {
+	ID       string   `json:"id"`
+	Ref      string   `json:"ref"`
+	File     string   `json:"file"`
+	Lines    string   `json:"lines"`
+	Content  string   `json:"content,omitempty"`
+	Specs    []string `json:"specs"`
+	Unlinked bool     `json:"unlinked,omitempty"`
+	Deleted  bool     `json:"deleted,omitempty"`
+}
+
+type jsonEdgeItem struct {
+	From string `json:"from"`
+	To   string `json:"to"`
+}
+
+type jsonInventory struct {
+	Specs   []jsonSpecItem   `json:"specs"`
+	Markers []jsonMarkerItem `json:"markers"`
+	Edges   []jsonEdgeItem   `json:"edges"`
+	Orphans []string         `json:"orphans"`
+	Next    string           `json:"next"`
+}
+
+type jsonModuleItem struct {
+	ID    string         `json:"id"`
+	Ref   string         `json:"ref"`
+	File  string         `json:"file"`
+	Specs []jsonSpecItem `json:"specs"`
+}
+
+type jsonFileLocation struct {
+	Path    string           `json:"path"`
+	Line    int              `json:"line"`
+	End     int              `json:"end,omitempty"`
+	Markers []jsonMarkerItem `json:"markers"`
+}
+
+// d~end(+ojsoninspect)

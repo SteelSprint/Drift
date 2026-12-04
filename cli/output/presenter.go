@@ -9,8 +9,7 @@ package output
 type Presenter interface {
 	Status(StatusResult) string
 	Check(CheckResult) string
-	List(ListResult) string
-	Show(ShowResult) string
+	Inspect(InspectResult) string
 	Coverage(CoverageResult) string
 	ChangeSummary(ChangeSummaryResult) string
 	Ok(OkResult) string
@@ -26,10 +25,8 @@ func Render(p Presenter, r Result) string {
 		return p.Status(v)
 	case CheckResult:
 		return p.Check(v)
-	case ListResult:
-		return p.List(v)
-	case ShowResult:
-		return p.Show(v)
+	case InspectResult:
+		return p.Inspect(v)
 	case CoverageResult:
 		return p.Coverage(v)
 	case ChangeSummaryResult:

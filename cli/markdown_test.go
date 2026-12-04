@@ -46,15 +46,15 @@ func TestCLI_MarkdownSpecWorkflow(t *testing.T) {
 	}
 
 	// The Markdown link must be scanned as a spec-to-spec edge.
-	out, code = run("list")
+	out, code = run("inspect")
 	if code != 0 {
-		t.Fatalf("list: code=%d out=%s", code, out)
+		t.Fatalf("inspect: code=%d out=%s", code, out)
 	}
-	if !strings.Contains(out, "drinks.soda") || !strings.Contains(out, "carbonation.bite") {
-		t.Fatalf("list missing Markdown specs:\n%s", out)
+	if !strings.Contains(out, ":drinks.soda") || !strings.Contains(out, ":carbonation.bite") {
+		t.Fatalf("inspect missing Markdown specs:\n%s", out)
 	}
-	if !strings.Contains(out, "→") {
-		t.Fatalf("list missing the Markdown ref edge:\n%s", out)
+	if !strings.Contains(out, ":drinks.soda → :carbonation.bite") {
+		t.Fatalf("inspect missing the Markdown ref edge:\n%s", out)
 	}
 
 	// A change to the cited spec must propagate to the citing spec.
@@ -165,12 +165,12 @@ func TestCLI_MarkdownShowAndDiff(t *testing.T) {
 	}
 	resetAll(t, run, out)
 
-	out, code = run("show", "m.a")
+	out, code = run("inspect", ":m.a")
 	if code != 0 {
-		t.Fatalf("show: code=%d out=%s", code, out)
+		t.Fatalf("inspect: code=%d out=%s", code, out)
 	}
 	if !strings.Contains(out, "One.") {
-		t.Fatalf("show missing Markdown spec text:\n%s", out)
+		t.Fatalf("inspect missing Markdown spec text:\n%s", out)
 	}
 
 	testutil.WriteSpecFile(t, dir, "m.drift.md", "# m\n\n## a\n\nTwo.\n")

@@ -55,7 +55,7 @@ func TestTodoWarnsOnUnimportedSpecFile(t *testing.T) {
 	}
 }
 
-func TestListWarnsOnUnimportedSpecFile(t *testing.T) {
+func TestInspectShowsUnimportedSpecFile(t *testing.T) {
 	dir := t.TempDir()
 	testutil.WriteSpecFile(t, dir, "main.drift.md", mainA)
 	testutil.WriteSpecFile(t, dir, "requirements.drift.md", requirementsMD)
@@ -63,12 +63,12 @@ func TestListWarnsOnUnimportedSpecFile(t *testing.T) {
 	if _, code := runPlain(dir, "init"); code != 0 {
 		t.Fatalf("init failed")
 	}
-	out, code := runPlain(dir, "list")
+	out, code := runPlain(dir, "inspect")
 	if code != 0 {
-		t.Fatalf("list: unexpected code %d\n%s", code, out)
+		t.Fatalf("inspect: unexpected code %d\n%s", code, out)
 	}
-	if !strings.Contains(out, "requirements.drift.md is not imported") {
-		t.Fatalf("list output missing unimported-file warning:\n%s", out)
+	if !strings.Contains(out, "Unimported spec files") || !strings.Contains(out, "requirements.drift.md") {
+		t.Fatalf("inspect output missing the unimported file:\n%s", out)
 	}
 }
 

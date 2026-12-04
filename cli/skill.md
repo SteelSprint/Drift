@@ -13,8 +13,8 @@ Specs and markers are symmetric nodes in a directed citation graph. Both can dri
 
 ## The workflow (always follow this)
 
-1. **`drift todo`** — see which closures drifted (each with an 8-character hash).
-2. **`drift diff --all`** — the better starting point: review every closure in one pass. Use `drift diff <hash>` for a single closure.
+1. **`drift status`** — see which closures drifted (each with an 8-character hash), one line each.
+2. **`drift status <hash>`** — review one closure: its members and the question.
 3. **For each closure:** decide whether the *code* is wrong (fix the code), the *spec* is wrong (update the spec), or the *citation* is wrong (fix the link target).
 4. **`drift reset <hash>`** — resolve ONE closure at a time, only after reviewing it.
 
@@ -24,7 +24,7 @@ Specs and markers are symmetric nodes in a directed citation graph. Both can dri
 # WRONG — every invocation resets exactly one closure, no --all exists,
 # and yet not one closure was reviewed:
 for ($i=0; $i -lt 8; $i++) {
-  $h = (drift todo | Select-String 'Closure (\w{8})').Matches.Groups[1].Value
+  $h = (drift status | Select-String 'Closure (\w{8})').Matches.Groups[1].Value
   drift reset $h
 }
 ```
@@ -33,7 +33,7 @@ A rate limit blocks the 4th reset within any 30-second window. That limit exists
 
 **Review your own closures.** A closure raised by your own edit in this same session still requires reading the diff before reset. The question is not "did I intend this change" but "are the code, the tests, and the spec still consistent with each other after it". Reviewing self-created closures is what catches deleted link targets, contradicted counts, and spec-vs-marker disagreements that hash comparison alone cannot see.
 
-**`drift todo` exit 1 means unfinished work.** Exit 0 requires both (a) all markers linked and (b) no closures derived.
+**`drift check` is the gate.** Exit 1 means unfinished work. Exit 0 requires both (a) all markers linked and (b) no closures derived.
 
 ## Writing specs
 
@@ -53,7 +53,7 @@ The login endpoint must reject empty username or password with HTTP 400.
 
 ### Imports: only reachable files are scanned
 
-The scanner starts at `main.drift.md` and follows the links in its `## Imports` section. A spec file that is not reachable from `main.drift.md` is **not scanned at all** — its specs are invisible to `drift todo`, `drift list`, and `drift coverage`.
+The scanner starts at `main.drift.md` and follows the links in its `## Imports` section. A spec file that is not reachable from `main.drift.md` is **not scanned at all** — its specs are invisible to `drift status`, `drift inspect`, and `drift coverage`.
 
 ```markdown
 # main
@@ -72,7 +72,7 @@ Rules:
 
 - Paths are relative to the importing file. Imports nest (an imported module file may import further files). Diamond imports are deduplicated; import cycles are errors.
 - Each module name must be unique across the whole import graph.
-- `drift todo` and `drift list` print one warning line per spec file that exists on disk but was not imported. `drift todo --json` reports them under `unimported_spec_files`.
+- `drift status` lists each unimported spec file, and `drift check` fails on it.
 - If you create a new module spec file, add its link to the `## Imports` section of `main.drift.md` in the same change. A baseline taken before the import will not contain the file's specs — after importing, review and reset the resulting `NODE_ADDED` closures.
 
 ## Placing markers
@@ -94,7 +94,7 @@ func login(w http.ResponseWriter, r *http.Request) {
 ```
 
 - Marker IDs contain NO dot and are lowercase: letters, digits, `_`, and `-`.
-- A `start` declaration links one or more specs. A marker with no spec is an unlinked marker, and `drift todo` exits 1 until you link it.
+- A `start` declaration links one or more specs. A marker with no spec is an unlinked marker, so `drift check` fails until you link it.
 - Commas separate the parameters. Whitespace has no meaning. A declaration with many parameters can span lines, and then every line has the sigil:
 
 <!-- d~ignoreStart() -->
@@ -143,7 +143,7 @@ A link is a parameter of the `start` declaration:
 <!-- d~ignoreEnd() -->
 
 - To link a marker to a second spec, add a `:module.spec` parameter.
-- To remove a link, remove the parameter. `drift todo` then shows an `EDGE_REMOVED` closure. Review and reset it.
+- To remove a link, remove the parameter. `drift status` then shows an `EDGE_REMOVED` closure. Review and reset it.
 - A new marker and a new spec appear as `NODE_ADDED` closures. Review and reset them to establish the baseline.
 
 ## Citing other specs
@@ -159,24 +159,24 @@ See [hash_password](./auth.drift.md#hash_password) for the canonical hashing rul
 
 - The link target is a relative path to the spec file and the local spec ID: `./auth.drift.md#hash_password`. A spec in the same file is `#hash_password`.
 - Spec links are replaced by their label text before hashing. Only the label text contributes to the hash.
-- First time you add a link, `drift todo` derives a closure with an `EDGE_ADDED` event. Review and `drift reset <hash>` to baseline it.
+- First time you add a link, `drift status` derives a closure with an `EDGE_ADDED` event. Review and `drift reset <hash>` to baseline it.
 - Future changes to the *cited* spec propagate along the citer chain: every transitively-citing spec appears in the closure, plus every marker linked to those specs.
 
 ### No directed cycles
 
 The spec-spec ref graph must stay acyclic. If A cites B and B cites A (directly or through a chain), the baseline edge graph becomes invalid. Behavior:
 
-- While the cycle exists only in the SCAN (edge not yet baselined), `drift todo` still derives the `EDGE_ADDED` closure normally. But `drift reset <hash>` REFUSES to write it: the post-reset baseline graph must stay acyclic. The refusal reads:
+- While the cycle exists only in the SCAN (edge not yet baselined), `drift status` still derives the `EDGE_ADDED` closure normally. But `drift reset <hash>` REFUSES to write it: the post-reset baseline graph must stay acyclic. The refusal reads:
 
 ```
-reset refused: syncing this closure would create a directed cycle in the baseline (edge graph contains a directed cycle: m.a → m.b → m.a). Fix the scan instead: remove the spec link from the spec text, then re-run drift todo.
+reset refused: syncing this closure would create a directed cycle in the baseline (edge graph contains a directed cycle: m.a → m.b → m.a). Fix the scan instead: remove the spec link from the spec text, then re-run drift status.
 ```
 
   This guard exists because a cycle in the baseline graph deadlocks every mutating command (todo, reset, and list all validate the baseline before acting, and closures are derived from it).
 - Cross-referencing two related specs in both directions reads like good technical writing but creates exactly this failure, and LLM agents do it by default. Discipline that works:
 - Assign specs to layers and let refs point in one direction only (implementation cites requirement cites intent).
 - For a genuine back-reference, name the other spec in **plain text** instead of a link — readability is preserved and the graph stays acyclic.
-- When the reset refusal appears, remove one ref from the cycle in the spec text, then re-run `drift todo`. The tree returns to sync without any state surgery. A baseline cycle can only exist through legacy corruption or hand-editing of state.xml; the recovery is to delete the offending `<edge .../>` line from `.drift/state.xml` by hand, then run the normal todo → diff → reset workflow.
+- When the reset refusal appears, remove one ref from the cycle in the spec text, then re-run `drift status`. The tree returns to sync without any state surgery. A baseline cycle can only exist through legacy corruption or hand-editing of state.xml; the recovery is to delete the offending `<edge .../>` line from `.drift/state.xml` by hand, then run the normal todo → diff → reset workflow.
 
 ## Closure derivation
 
@@ -194,14 +194,16 @@ Closures are strictly disjoint across seeds. Two seeds produce two closures, eve
 | Command | Description |
 |---|---|
 | `drift init` | Initialize `.drift/` and a starter `main.drift.md`. |
-| `drift todo` | Derive closures; report drift. Exit 0 clean, 1 drift, 2 error. |
-| `drift todo --json` | JSON output (closure hash, nodes, edges, events). |
-| `drift list [--verbose]` | List specs, markers, edges, sync state. |
-| `drift show <marker\|spec>` | Show full citation closure of a spec or marker — ancestors, descendants, linked markers, all edges, all content. Add `--no-content` for a graph overview without the content bytes. |
-| `drift coverage` | Read-only spec coverage report: lines covered by marker ranges, spec-enforced vs unenforced, plus the size of the spec layer. Exits 0 on every successful run (drift status is `drift todo`'s job); exit 1 on error. `--json` for build tools. |
+| `drift status` | Show open closures, unlinked markers, orphan specs, and structural problems, one line each. Exit 0 when the project is read. |
+| `drift status <hash>` | Show one closure: members, the question, and the next command. |
+| `drift status --json` | JSON output (counts, closure nodes, edges, and events). |
+| `drift check` | The gate. Exit 0 with `PASS`, or exit 1 with one line per reason. |
+| `drift inspect` | List every module, spec, marker, and edge. |
+| `drift inspect :module.spec` | Show one spec: its text, its markers, its citers. |
+| `drift inspect +marker` | Show one marker: its code and its specs. |
+| `drift inspect path:line` | Show the markers that contain a line, and their specs. |
+| `drift coverage` | Read-only spec coverage report: lines covered by marker ranges, spec-enforced vs unenforced, plus the size of the spec layer. Exits 0 on every successful run; exit 1 on error. `--json` for build tools. |
 | `drift coverage --check` | Build gate: with `.drift/coverage.xml` configured, exits 1 while any path group is below its target. The file is optional, committed, hand-written: `<coverage><target lines="80"/><path pattern="cmd/" target="90"/></coverage>`. |
-| `drift diff <hash>` | Show unified diffs for every node in the closure. |
-| `drift diff --all` | Show diffs for all closures. |
 | `drift reset <hash>` | Resolve a closure. |
 | `drift reset --dangerously-override-friction <hash>` | Resolve a closure, bypassing the rate-limit block (see cli.reset_friction_block). Intended for tests and CI. |
 | `drift config theme <name>` | Set theme. |
@@ -227,7 +229,7 @@ Every closure contains one or more events:
 ## Closure properties
 
 - **Identity**: 8-character hash of sorted node IDs + sorted undirected edge keys. Stable across drift-state changes within the same membership; changes only when nodes/edges are added or removed.
-- **Ephemeral**: closures exist for the current `drift todo` run; not stored in state.xml.
+- **Ephemeral**: closures exist for the current `drift status` run; not stored in state.xml.
 - **Per-seed**: each closure has one seed (the citer-side party of the change). Reset syncs only the seed's events. Non-seed citers' state is untouched.
 - **Strictly disjoint**: two seeds produce two closures, even when sharing non-seed citers. Resetting one closure never affects another.
 - **Broken edges persist**: closures with broken-edge events survive reset (the broken edge event is a no-op on reset). The user must fix the scan to clear the broken edge.
@@ -262,7 +264,7 @@ Every command supports three modes:
 - **Color** (default in TTY) — themed ANSI + syntax highlighting.
 - **JSON** (`--json`) — structured output.
 
-JSON guidance for agents: use `--json` where you want structure to parse — `drift todo --json` for closure hashes, `drift list --json` for inventory, `drift coverage --json` for coverage numbers in build tools (raw counts only, no presentation fields). Do NOT default to it for `drift diff`: the human-readable unified diff is the review artifact, and reading it is the review step. Parsing the diff as JSON to skip reading it defeats the point.
+JSON guidance for agents: use `--json` where you want structure to parse — `drift status --json` for closure hashes, `drift inspect --json` for inventory, `drift coverage --json` for coverage numbers in build tools (raw counts only, no presentation fields). Do NOT default to it for `drift status <hash>`: the human-readable unified diff is the review artifact, and reading it is the review step. Parsing the diff as JSON to skip reading it defeats the point.
 
 ## Theming
 
@@ -319,7 +321,7 @@ A runtime rate-limit layer additionally blocks the 4th reset within any 30-secon
 - **Orphan specs/markers**: 1-node closures. Resolved with `drift reset <hash>` like any other closure.
 - **Broken edges**: EDGE_BROKEN events. Closures containing only broken-edge events are refused on reset — fix the scan (add the missing spec or remove the link). When the target matches exactly one known spec, the event line includes a `did you mean "module.localid"?` hint.
 - **`drift reset` semantics**: syncs the closure's seed events to baseline. Prints "Closure HASH resolved. Baseline updated." on success.
-- **Exit codes**: `drift todo` exits 0 clean (all linked + no closures), 1 drift/unlinked markers, 2 error. `drift diff` exits 0 always (read-only). `drift reset` exits 0 on success, 2 on friction block, 3 on dry-run preview. All commands: exit 1 for usage errors.
+- **Exit codes**: `drift status` exits 0 when it can read the project, and 2 on an error. `drift check` exits 0 clean, 1 with one line per reason, and 2 on an error. `drift reset` exits 0 on success, 2 on a friction block, and 3 on a dry-run preview. All commands: exit 1 for usage errors.
 
 ## Examples
 
@@ -331,16 +333,16 @@ drift init
 # and an end declaration below it.
 
 # Check what drifted.
-drift todo
+drift status
 
 # Review a closure.
-drift diff a3f7b2c1
+drift status a3f7b2c1
 
 # Resolve the closure.
 drift reset a3f7b2c1
 
 # Use JSON for programmatic consumption.
-drift todo --json
+drift status --json
 
 # Set theme.
 drift config theme gruvbox
@@ -361,7 +363,7 @@ How-to recipes for common agent tasks. Cookbook entries cover periodic or large-
 
 ### How to run a spec audit
 
-`drift todo` reports hash drift — when a marker's bytes or a spec's canonical hash changed. It does NOT verify that the spec text actually describes the code. To catch semantic drift that hash-based detection can't see, run a periodic spec audit: a parallel pass where each spec is graded against its linked marker (or, for unlinked specs, against its citers).
+`drift status` reports hash drift — when a marker's bytes or a spec's canonical hash changed. It does NOT verify that the spec text actually describes the code. To catch semantic drift that hash-based detection can't see, run a periodic spec audit: a parallel pass where each spec is graded against its linked marker (or, for unlinked specs, against its citers).
 
 The pattern below assumes a coding harness that can spawn subagents in parallel. A single human can run the same phases serially against slices of the spec list. Expected yield for a 150-spec project: ~80% of specs aligned, ~12% misaligned, ~4% violated, ~3% unclear. Partition roughly 15 subagents at ~10 specs each.
 
@@ -371,10 +373,10 @@ The harness builds a compact index so each subagent starts with ground truth in 
 
 ```sh
 # Full inventory of specs, markers, edges.
-drift list --json
+drift inspect --json
 
 # For each spec id in the inventory, get the closure structure (no content bytes).
-drift show <spec-id> --no-content --json
+drift inspect :spec-id --json
 ```
 
 From these two outputs, build an index with one entry per spec. Example entry shape:
@@ -397,7 +399,7 @@ For unlinked specs, set `linked_marker`, `filepath`, and `line_range` to null an
 
 Partition the spec list across ~15 subagents at ~10 specs each. Each subagent receives its slice of the index plus this rubric:
 
-- For each assigned spec, fetch content with `drift show <id> --json` (use `--no-content` first for structure, then the full version for content).
+- For each assigned spec, fetch content with `drift inspect :id --json`.
 - List each requirement R1, R2, … with RFC 2119 keywords (MUST, MUST NOT, SHOULD, MAY).
 - For specs WITH a linked marker: per requirement, read the marker code region and grade `aligned` / `misaligned` / `unclear`. Cite `file:line` for every verdict.
 - For specs WITHOUT a marker (intent/glossary/conceptual): check internal consistency and spot-check that the contract is reflected in citers. Verdict `holds` / `violated` / `unclear`.
@@ -407,7 +409,7 @@ Partition the spec list across ~15 subagents at ~10 specs each. Each subagent re
 
 Efficiency rules for subagents:
 
-- Batch `drift show` calls and file reads — send multiple tool calls in one message.
+- Batch `drift inspect` calls and file reads — send multiple tool calls in one message.
 - Use `--json` for all drift invocations; plain text output is verbose.
 - Don't re-discover ground truth — the index has marker paths, line ranges, and citations.
 
@@ -423,7 +425,7 @@ After all subagents return, the harness runs a synthesis LLM pass over the K JSO
   - Marker placement (marker wraps wrong region) → relocate the marker, and keep its `start` declaration with it.
   - Unclear → flag for human review.
 
-**After fixes land, close the loop with drift's normal workflow.** Each fix to spec text or marker placement is itself a drift event: run `drift todo` to see the new closure(s), `drift diff <hash>` to review the change, `drift reset <hash>` to baseline it. The audit doesn't replace `drift todo`; it runs alongside it to catch semantic drift that hash-based detection can't see.
+**After fixes land, close the loop with drift's normal workflow.** Each fix to spec text or marker placement is itself a drift event: run `drift status` to see the new closure(s), `drift status <hash>` to review the change, `drift reset <hash>` to baseline it. The audit doesn't replace `drift status`; it runs alongside it to catch semantic drift that hash-based detection can't see.
 
 <!-- d~end(+skillaudit) -->
 
@@ -444,13 +446,13 @@ the parallelized spec audit, below.
 ### Pattern: parallelized spec audit
 
 **When to use.** Periodic maintenance on a mature drift project (monthly, or
-after a large change wave). Hash drift was all resolved (`drift todo` clean)
+after a large change wave). Hash drift was all resolved (`drift status` clean)
 but specs may still be semantically stale — text that never changed while the
 code under it moved. Hash comparison cannot see this; only reading can.
 
 **Steps.**
 
-1. **Inventory the closure graph (once, cheap).** `drift list --json` gives
+1. **Inventory the closure graph (once, cheap).** `drift inspect --json` gives
    every spec, marker, and edge. Run union-find over the edges to partition
    specs into citation-closure components (groups of specs that transitively
    cite each other). Expect a power-law: a few big closures, many singletons.
@@ -471,13 +473,13 @@ code under it moved. Hash comparison cannot see this; only reading can.
    other's slices), dedupe, triage by fix direction (fix code / fix spec /
    fix marker placement / human review).
 5. **Close the loop.** Every accepted fix is a normal drift event: `drift
-   todo` → `drift diff <hash>` → `drift reset <hash>`. Findings land in a
+   todo` → `drift status <hash>` → `drift reset <hash>`. Findings land in a
    report file first; nothing is fixed inline.
 
 **Expected yield.** On a 200-spec project: ~9 subagents in one parallel wave;
 typically ~80% aligned, with a handful of misaligned or stale-but-stable
 specs — text whose hash never changed while the code moved. That last class
-is invisible to `drift todo` and is the audit's whole reason to exist.
+is invisible to `drift status` and is the audit's whole reason to exist.
 
 **Pitfalls.**
 

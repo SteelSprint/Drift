@@ -16,7 +16,7 @@ func linkStates() (scannedOnly, baselineOnly core.EvaluatedState) {
 	markers := []core.Marker{{ID: "cval", Hash: "h", Filepath: "a.go", LineNumber: 1, EndLineNumber: 3}}
 	link := core.Edge{From: "cval", To: "m.a"}
 	scannedOnly = core.EvaluatedState{Specs: specs, Markers: markers, LinkEdges: []core.Edge{link}}
-	baselineOnly = core.EvaluatedState{Specs: specs, Markers: markers, Edges: []core.Edge{link}}
+	baselineOnly = core.EvaluatedState{Specs: specs, Markers: markers, Edges: []core.Edge{link}, Orphans: []string{"m.a"}}
 	return
 }
 
@@ -41,22 +41,23 @@ func TestLinkEdges_StatusLines(t *testing.T) {
 	}
 }
 
-// TestLinkEdges_List pins that the list flags in Plain, Color, and JSON use
-// LinkEdges for markers and for specs.
-func TestLinkEdges_List(t *testing.T) {
+// TestLinkEdges_Inspect pins that the inspect tags in Plain, Color, and
+// JSON use LinkEdges: a marker with only a stored link is unlinked, and
+// its spec is an orphan.
+func TestLinkEdges_Inspect(t *testing.T) {
 	scanned, baseline := linkStates()
 	for _, p := range []Presenter{PlainPresenter{}, ColorPresenter{Theme: DefaultTheme}} {
-		if out := stripANSI(Render(p, ListResult{State: scanned})); strings.Contains(out, "[unlinked]") {
+		if out := stripANSI(Render(p, InspectResult{State: scanned})); strings.Contains(out, "[unlinked]") || strings.Contains(out, "[orphan]") {
 			t.Fatalf("%T: scanned link ignored:\n%s", p, out)
 		}
-		if out := stripANSI(Render(p, ListResult{State: baseline})); strings.Count(out, "[unlinked]") != 2 {
-			t.Fatalf("%T: want spec and marker unlinked:\n%s", p, out)
+		if out := stripANSI(Render(p, InspectResult{State: baseline})); !strings.Contains(out, "[unlinked]") || !strings.Contains(out, "[orphan]") {
+			t.Fatalf("%T: want spec orphan and marker unlinked:\n%s", p, out)
 		}
 	}
-	if out := Render(JSONPresenter{}, ListResult{State: scanned}); strings.Contains(out, `"unlinked":true`) {
+	if out := Render(JSONPresenter{}, InspectResult{State: scanned}); strings.Contains(out, `"unlinked":true`) {
 		t.Fatalf("json: scanned link ignored:\n%s", out)
 	}
-	if out := Render(JSONPresenter{}, ListResult{State: baseline}); strings.Count(out, `"unlinked":true`) != 2 {
-		t.Fatalf("json: want spec and marker unlinked:\n%s", out)
+	if out := Render(JSONPresenter{}, InspectResult{State: baseline}); strings.Count(out, `"unlinked":true`) != 1 {
+		t.Fatalf("json: want marker unlinked:\n%s", out)
 	}
 }

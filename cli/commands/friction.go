@@ -16,6 +16,7 @@ const (
 	frictionPruneAge = 60 * time.Second
 	frictionFileName = "friction.json"
 )
+
 // d~end(+fconst)
 
 // d~start(+fover, :cli.friction_override_constants)
@@ -28,6 +29,7 @@ const frictionOverrideSquawk = "WARNING: bypassing friction rate limit at user r
 // `warning` field when a reset proceeded under override, so programmatic
 // consumers can detect the bypass without parsing stderr.
 const frictionWarningField = "bypass-friction"
+
 // d~end(+fover)
 
 // d~start(+fshape, :cli.friction_telemetry_shape)
@@ -37,6 +39,7 @@ const frictionWarningField = "bypass-friction"
 type frictionFile struct {
 	Resets []int64 `json:"resets"`
 }
+
 // d~end(+fshape)
 
 // d~start(+frblk, :cli.reset_friction_block)
@@ -120,4 +123,5 @@ var errFrictionBlocked = simpleError("rate limit: 3 closures resolved in the las
 type simpleError string
 
 func (s simpleError) Error() string { return string(s) }
+
 // d~end(+ferr)

@@ -14,7 +14,7 @@
 //	theme_load.go    — LoadCustomTheme from .drift/theme.xml
 //	user_settings.go — LoadUserSettings / SaveUserSettings (.drift/user-settings.xml)
 //	tokenize.go      — Language-agnostic code tokenizer (for syntax highlighting)
-//	build.go         — Result constructors (BuildListResult, BuildShowResult, etc.)
+//	build.go         — Result constructors (BuildInspectResult, etc.)
 //
 // d~start(+opkg, :output_impl.package_layout)
 package output
@@ -22,6 +22,7 @@ package output
 import (
 	"drift/core"
 	"drift/orchestrator"
+	"drift/ref"
 )
 
 // d~end(+opkg)
@@ -45,7 +46,7 @@ type StatusResult struct {
 }
 
 // DiffEntry is one side of a closure in `status <hash> -vv` and `check -vv`.
-// It is the DiffResult of the diff command, with the diff text resolved.
+// It is the DiffResult of the orchestrator, with the diff text resolved.
 type DiffEntry struct {
 	orchestrator.DiffResult
 	Current  string
@@ -58,6 +59,16 @@ type CheckResult struct {
 	State core.EvaluatedState
 }
 
+// InspectResult carries `drift inspect`. With no reference it is the
+// inventory; with one, it is that module, spec, marker, or file location,
+// and Content holds the text of a spec or a marker (see cli.inspect_command).
+type InspectResult struct {
+	State   core.EvaluatedState
+	Ref     ref.Ref
+	HasRef  bool
+	Content string
+}
+
 // ListResult carries state plus pre-resolved content for verbose previews.
 // When Verbose is false, SpecContents and MarkerPreviews are nil and the
 // presenter skips previews entirely.
@@ -68,36 +79,9 @@ type ListResult struct {
 	MarkerContents map[string]string
 }
 
-// ShowResult carries the full citation closure reachable from a seed spec or
-// marker. Built by BuildShowResult via bidirectional BFS over the spec-spec
-// citation graph; consumed by Plain/Color/JSON presenters.
-//
-// Nodes contains one ShowNode per reached spec or marker, with content
-// pre-resolved. Edges contains every edge among reached nodes, preserving
-// diamond/forking structure (consumers reconstruct topology from edges).
-type ShowResult struct {
-	IsSpec bool        // seed was a spec (true) or marker (false)
-	ID     string      // seed ID
-	Nodes  []ShowNode  // sorted by ID for stable output
-	Edges  []core.Edge // sorted by (From, To) for stable output
-}
-
-// ShowNode is one node in a show closure: a spec or a marker with its content
-// pre-resolved. Kind is "spec" or "marker".
-type ShowNode struct {
-	Kind     string // "spec" or "marker"
-	ID       string
-	Filepath string
-	Hash     string
-	Lines    string // "start-end" for markers, "" for specs
-	Content  string // spec text or marker code; empty when Deleted
-	Deleted  bool
-}
-
-func (ShowResult) isResult() {}
-
-func (StatusResult) isResult() {}
-func (CheckResult) isResult()  {}
+func (StatusResult) isResult()  {}
+func (CheckResult) isResult()   {}
+func (InspectResult) isResult() {}
 
 // ChangeSummaryResult carries a ChangeSummary for dry-run preview or
 // post-apply printing. When Preview is true, presenters render a
@@ -168,7 +152,6 @@ type VersionResult struct {
 	Version string
 }
 
-func (ListResult) isResult()          {}
 func (CoverageResult) isResult()      {}
 func (ChangeSummaryResult) isResult() {}
 func (OkResult) isResult()            {}

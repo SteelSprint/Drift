@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"drift/core"
+	"drift/ref"
 )
 
 // d~start(+oplain, :output_impl.plain_presenter)
@@ -50,20 +51,23 @@ func eventKindLabel(k core.EventKind) string {
 
 // nodeKindFor returns "spec" or "marker" for the kind of a node ID.
 func nodeKindFor(id string) string {
-	if isSpecIDOutput(id) {
+	if isSpecID(id) {
 		return "spec"
 	}
 	return "marker"
 }
 
-// isSpecIDOutput reports whether id has exactly one dot, as a spec ID has.
-func isSpecIDOutput(id string) bool {
+// d~start(+oidpred, :output_impl.id_predicates)
+// isSpecID reports whether id has exactly one dot, as a spec ID has.
+func isSpecID(id string) bool {
 	first := strings.Index(id, ".")
 	if first < 0 {
 		return false
 	}
 	return strings.Index(id[first+1:], ".") < 0
 }
+
+// d~end(+oidpred)
 
 // specIDSuggestions maps unqualified local spec ids to their module-qualified
 // IDs. Ambiguous local ids (same local id in two modules) are omitted —
@@ -162,323 +166,6 @@ func orphanSpecsBlock(state core.EvaluatedState) string {
 }
 
 // d~end(+oplain)
-
-// d~start(+ofmtl, :cli.list_format)
-func (p PlainPresenter) List(r ListResult) string {
-	state := r.State
-	if len(state.Specs) == 0 && len(state.Markers) == 0 {
-		return "No specs or markers registered.\nRun `drift init` to get started, then create spec files (*.drift.md) and mark your code with " + markerSyntax + " comments."
-	}
-
-	driftedNodes := make(map[string]bool)
-	for _, c := range state.Closures {
-		for _, n := range c.Nodes {
-			driftedNodes[n.ID] = true
-		}
-	}
-
-	linkedSpecs := make(map[string]bool)
-	linkedMarkers := make(map[string]bool)
-	for _, e := range state.LinkEdges {
-		linkedMarkers[e.From] = true
-		linkedSpecs[e.To] = true
-	}
-
-	var sb strings.Builder
-
-	sortedSpecs := make([]core.Spec, len(state.Specs))
-	copy(sortedSpecs, state.Specs)
-	sortSpecsByID(sortedSpecs)
-
-	sb.WriteString(fmt.Sprintf("Specs (%d):\n", len(sortedSpecs)))
-	for _, spec := range sortedSpecs {
-		linkFlag := ""
-		if spec.Deleted {
-			linkFlag = " [deleted]"
-		} else if !linkedSpecs[spec.ID] {
-			linkFlag = " [unlinked]"
-		}
-		if driftedNodes[spec.ID] {
-			linkFlag += " [DRIFTED]"
-		}
-		sb.WriteString(fmt.Sprintf("  %-30s %s%s\n", spec.ID, spec.Filepath, linkFlag))
-		if r.Verbose && !spec.Deleted {
-			if content, ok := r.SpecContents[spec.ID]; ok && len(content) > 0 {
-				preview := content
-				if len(preview) > 80 {
-					preview = string([]rune(preview)[:80]) + "..."
-				}
-				sb.WriteString(fmt.Sprintf("    %s\n", preview))
-			}
-		}
-	}
-
-	sortedMarkers := make([]core.Marker, len(state.Markers))
-	copy(sortedMarkers, state.Markers)
-	sortMarkersByID(sortedMarkers)
-
-	sb.WriteString(fmt.Sprintf("\nMarkers (%d):\n", len(sortedMarkers)))
-	for _, marker := range sortedMarkers {
-		linkFlag := ""
-		if marker.Deleted {
-			linkFlag = " [deleted]"
-		} else if !linkedMarkers[marker.ID] {
-			linkFlag = " [unlinked]"
-		}
-		if driftedNodes[marker.ID] {
-			linkFlag += " [DRIFTED]"
-		}
-		sb.WriteString(fmt.Sprintf("  %-30s %s:%d-%d%s\n", marker.ID, marker.Filepath, marker.LineNumber, marker.EndLineNumber, linkFlag))
-		if r.Verbose && !marker.Deleted {
-			if content, ok := r.MarkerContents[marker.ID]; ok && len(content) > 0 {
-				firstLine := strings.Split(content, "\n")[0]
-				if len(firstLine) > 80 {
-					firstLine = string([]rune(firstLine)[:80]) + "..."
-				}
-				if firstLine != "" {
-					sb.WriteString(fmt.Sprintf("    %s\n", firstLine))
-				}
-			}
-		}
-	}
-
-	if len(state.Edges) > 0 {
-		sortedEdges := append([]core.Edge(nil), state.Edges...)
-		sortEdgesByFromTo(sortedEdges)
-		sb.WriteString(fmt.Sprintf("\nEdges (%d):\n", len(sortedEdges)))
-		for _, e := range sortedEdges {
-			status := "[synced]"
-			if driftedNodes[e.From] || driftedNodes[e.To] {
-				status = "[DRIFTED]"
-			}
-			sb.WriteString(fmt.Sprintf("  %-30s → %-30s %s\n", e.From, e.To, status))
-		}
-	}
-
-	// See cli.todo_unimported_warning: informational only, no exit-code effect.
-	if warning := unimportedSpecFilesWarning(state.UnimportedSpecFiles); warning != "" {
-		sb.WriteString("\n")
-		sb.WriteString(warning + "\n")
-	}
-
-	return strings.TrimRight(sb.String(), "\n")
-}
-
-// d~start(+osorth, :output_impl.list_sort_helpers)
-func sortSpecsByID(specs []core.Spec) {
-	for i := 1; i < len(specs); i++ {
-		for j := i; j > 0 && specs[j-1].ID > specs[j].ID; j-- {
-			specs[j], specs[j-1] = specs[j-1], specs[j]
-		}
-	}
-}
-
-func sortMarkersByID(markers []core.Marker) {
-	for i := 1; i < len(markers); i++ {
-		for j := i; j > 0 && markers[j-1].ID > markers[j].ID; j-- {
-			markers[j], markers[j-1] = markers[j-1], markers[j]
-		}
-	}
-}
-
-// d~end(+osorth)
-
-// d~end(+ofmtl)
-
-// d~start(+oshow, :output_impl.show_rendering)
-func (p PlainPresenter) Show(r ShowResult) string {
-	var sb strings.Builder
-
-	// Locate seed node.
-	var seed *ShowNode
-	for i := range r.Nodes {
-		if r.Nodes[i].ID == r.ID {
-			seed = &r.Nodes[i]
-			break
-		}
-	}
-	if seed == nil {
-		return fmt.Sprintf("%s %q not found", map[bool]string{true: "spec", false: "marker"}[r.IsSpec], r.ID)
-	}
-
-	// Classify specs as ancestors (transitively cite the seed), descendants
-	// (transitively cited by the seed), or the seed itself. Markers are
-	// printed in their own section.
-	ancestors, descendants := classifyClosureSpecs(r, r.ID)
-
-	sb.WriteString(fmt.Sprintf("=== Citation closure: %s ===\n", r.ID))
-	sb.WriteString(fmt.Sprintf("Seed: %s (%s)\n", r.ID, seed.Filepath))
-	if seed.Lines != "" {
-		sb.WriteString(fmt.Sprintf("Lines: %s\n", seed.Lines))
-	}
-	sb.WriteString(fmt.Sprintf("Hash: %s\n", seed.Hash))
-	if seed.Deleted {
-		sb.WriteString("Status: deleted from disk\n")
-	}
-
-	// Summary header — mirror JSON's summary block.
-	specCount, markerCount, contentBytes := 0, 0, 0
-	for _, n := range r.Nodes {
-		if n.Kind == "spec" {
-			specCount++
-		} else {
-			markerCount++
-		}
-		contentBytes += len(n.Content)
-	}
-	sb.WriteString(fmt.Sprintf("Closure: %d nodes (%d specs, %d markers), %d edges, %d content bytes\n",
-		len(r.Nodes), specCount, markerCount, len(r.Edges), contentBytes))
-
-	if seed.Content != "" {
-		sb.WriteString("\n--- Seed content ---\n")
-		sb.WriteString(seed.Content)
-	}
-
-	if len(ancestors) > 0 {
-		sb.WriteString(fmt.Sprintf("\n\n=== Ancestors (%d, specs that transitively cite %s) ===\n", len(ancestors), r.ID))
-		for _, n := range ancestors {
-			renderSpecSection(&sb, n)
-		}
-	}
-
-	if len(descendants) > 0 {
-		sb.WriteString(fmt.Sprintf("\n=== Descendants (%d, specs that %s transitively cites) ===\n", len(descendants), r.ID))
-		for _, n := range descendants {
-			renderSpecSection(&sb, n)
-		}
-	}
-
-	// Markers in closure (excluding the seed when seed is itself a marker).
-	var markers []ShowNode
-	for _, n := range r.Nodes {
-		if n.Kind != "marker" {
-			continue
-		}
-		if n.ID == r.ID {
-			continue
-		}
-		markers = append(markers, n)
-	}
-	if len(markers) > 0 {
-		sb.WriteString(fmt.Sprintf("\n=== Markers in closure (%d) ===\n", len(markers)))
-		for _, m := range markers {
-			renderMarkerSection(&sb, m)
-		}
-	}
-
-	if len(r.Edges) > 0 {
-		sb.WriteString(fmt.Sprintf("\n=== Edges (%d total) ===\n", len(r.Edges)))
-		for _, e := range r.Edges {
-			sb.WriteString(fmt.Sprintf("%s → %s\n", e.From, e.To))
-		}
-	}
-
-	return strings.TrimRight(sb.String(), "\n")
-}
-
-// d~end(+oshow)
-
-// d~start(+oclas, :output_impl.closure_classification)
-// classifyClosureSpecs walks the closure edges from the seed in both directions
-// to identify which specs are ancestors (can reach the seed via outgoing edges)
-// and which are descendants (reachable from the seed via outgoing edges).
-// Returns ancestor and descendant node lists, sorted by ID, excluding the seed.
-func classifyClosureSpecs(r ShowResult, seedID string) (ancestors, descendants []ShowNode) {
-	outgoing := map[string]map[string]bool{}
-	incoming := map[string]map[string]bool{}
-	for _, e := range r.Edges {
-		if outgoing[e.From] == nil {
-			outgoing[e.From] = map[string]bool{}
-		}
-		outgoing[e.From][e.To] = true
-		if incoming[e.To] == nil {
-			incoming[e.To] = map[string]bool{}
-		}
-		incoming[e.To][e.From] = true
-	}
-
-	// Descendants: BFS from seed over outgoing edges.
-	desc := map[string]bool{}
-	queue := []string{seedID}
-	for len(queue) > 0 {
-		curr := queue[0]
-		queue = queue[1:]
-		for next := range outgoing[curr] {
-			if !desc[next] && next != seedID {
-				desc[next] = true
-				queue = append(queue, next)
-			}
-		}
-	}
-	// Ancestors: BFS from seed over incoming edges.
-	anc := map[string]bool{}
-	queue = []string{seedID}
-	for len(queue) > 0 {
-		curr := queue[0]
-		queue = queue[1:]
-		for next := range incoming[curr] {
-			if !anc[next] && next != seedID {
-				anc[next] = true
-				queue = append(queue, next)
-			}
-		}
-	}
-
-	nodeByID := map[string]ShowNode{}
-	for _, n := range r.Nodes {
-		if n.Kind == "spec" {
-			nodeByID[n.ID] = n
-		}
-	}
-	for id := range anc {
-		if n, ok := nodeByID[id]; ok {
-			ancestors = append(ancestors, n)
-		}
-	}
-	for id := range desc {
-		if n, ok := nodeByID[id]; ok {
-			descendants = append(descendants, n)
-		}
-	}
-	sort.Slice(ancestors, func(i, j int) bool { return ancestors[i].ID < ancestors[j].ID })
-	sort.Slice(descendants, func(i, j int) bool { return descendants[i].ID < descendants[j].ID })
-	return ancestors, descendants
-}
-
-// d~end(+oclas)
-
-// d~start(+osec, :output_impl.section_rendering)
-func renderSpecSection(sb *strings.Builder, n ShowNode) {
-	sb.WriteString(fmt.Sprintf("\n%s (%s)\n", n.ID, n.Filepath))
-	sb.WriteString(fmt.Sprintf("Hash: %s\n", n.Hash))
-	if n.Deleted {
-		sb.WriteString("Status: deleted from disk\n")
-		return
-	}
-	if n.Content == "" {
-		return
-	}
-	sb.WriteString("--- content ---\n")
-	sb.WriteString(n.Content)
-	sb.WriteString("\n")
-}
-
-func renderMarkerSection(sb *strings.Builder, n ShowNode) {
-	sb.WriteString(fmt.Sprintf("\n%s (%s:%s)\n", n.ID, n.Filepath, n.Lines))
-	sb.WriteString(fmt.Sprintf("Hash: %s\n", n.Hash))
-	if n.Deleted {
-		sb.WriteString("Status: deleted from disk\n")
-		return
-	}
-	if n.Content == "" {
-		return
-	}
-	sb.WriteString("--- content ---\n")
-	sb.WriteString(n.Content)
-	sb.WriteString("\n")
-}
-
-// d~end(+osec)
 
 // d~start(+ocsum, :output.change_summary_format)
 // formatChangeSummary renders a ChangeSummary as a stable text block.
@@ -681,8 +368,8 @@ func brokenTargets(s core.EvaluatedState) []string {
 	return out
 }
 
-// ref formats a node ID as a 2.0 reference: +marker or :module.spec.
-func ref(id string) string {
+// refOf formats a node ID as a 2.0 reference: +marker or :module.spec.
+func refOf(id string) string {
 	if strings.Contains(id, ".") {
 		return ":" + id
 	}
@@ -771,7 +458,7 @@ func (p PlainPresenter) Status(r StatusResult) string {
 	b.WriteString(summaryLine(r.State) + "\n")
 	for _, c := range r.State.Closures {
 		id := seedOf(&c)
-		fmt.Fprintf(&b, "%s  %s %-11s %-20s %d citers, %d markers\n", c.Hash, kindWord(id), eventWord(c.Events[0].Kind), ref(id), len(c.Nodes)-1, countMarkers(c))
+		fmt.Fprintf(&b, "%s  %s %-11s %-20s %d citers, %d markers\n", c.Hash, kindWord(id), eventWord(c.Events[0].Kind), refOf(id), len(c.Nodes)-1, countMarkers(c))
 	}
 	for _, id := range unlinkedMarkerIDs(r.State) {
 		fmt.Fprintf(&b, "          unlinked marker  +%-20s %s\n", id, markerLocation(r.State, id))
@@ -824,7 +511,7 @@ func statusClosure(r StatusResult) string {
 	seed := seedOf(c)
 	kind := eventWord(c.Events[0].Kind)
 	var b strings.Builder
-	fmt.Fprintf(&b, "Closure %s: %s %s %s\n", c.Hash, kindWord(seed), ref(seed), kind)
+	fmt.Fprintf(&b, "Closure %s: %s %s %s\n", c.Hash, kindWord(seed), refOf(seed), kind)
 	seeds := map[string]bool{}
 	for _, id := range c.Seeds {
 		seeds[id] = true
@@ -845,13 +532,13 @@ func statusClosure(r StatusResult) string {
 		} else {
 			loc = markerLocation(s, n.ID)
 		}
-		fmt.Fprintf(&b, "  %-7s %-10s %s\n", word, ref(n.ID), loc)
+		fmt.Fprintf(&b, "  %-7s %-10s %s\n", word, refOf(n.ID), loc)
 	}
 	switch {
 	case isMarkerID(seed):
-		fmt.Fprintf(&b, "Question: does the code in %s still do what %s say?\n", ref(seed), joinRefs(linkedSpecs(s, seed)))
+		fmt.Fprintf(&b, "Question: does the code in %s still do what %s say?\n", refOf(seed), joinRefs(linkedSpecs(s, seed)))
 	default:
-		fmt.Fprintf(&b, "Question: does %s still describe what %s does?\n", ref(seed), joinMarkerRefs(s, seed))
+		fmt.Fprintf(&b, "Question: does %s still describe what %s does?\n", refOf(seed), joinMarkerRefs(s, seed))
 	}
 	fmt.Fprintf(&b, "  yes → drift accept %s\n", c.Hash)
 	fmt.Fprintf(&b, "  no  → fix the code, then drift accept %s\n", c.Hash)
@@ -953,3 +640,325 @@ func brokenHint(s core.EvaluatedState, target string) string {
 	}
 	return ""
 }
+
+// d~start(+opinspect, :cli.inspect_command)
+
+// Inspect renders `drift inspect`: the inventory with no reference, or one
+// module, spec, marker, or file location.
+func (p PlainPresenter) Inspect(r InspectResult) string {
+	if !r.HasRef {
+		return inspectInventory(r.State)
+	}
+	switch r.Ref.Kind {
+	case ref.Spec:
+		return inspectSpec(r.State, r.Ref.Spec, r.Content)
+	case ref.Marker:
+		return inspectMarker(r.State, r.Ref.Marker, r.Content)
+	case ref.Module:
+		return inspectModule(r.State, r.Ref.Module)
+	default:
+		return inspectFileLine(r.State, r.Ref)
+	}
+}
+
+// moduleFile returns the spec file of the first spec of a module.
+func moduleFile(s core.EvaluatedState, module string) string {
+	for _, sp := range s.Specs {
+		if sp.Module == module {
+			return sp.Filepath
+		}
+	}
+	return ""
+}
+
+// sortedModuleNames returns the module names of the specs, sorted.
+func sortedModuleNames(s core.EvaluatedState) []string {
+	seen := map[string]bool{}
+	var out []string
+	for _, sp := range s.Specs {
+		if !seen[sp.Module] {
+			seen[sp.Module] = true
+			out = append(out, sp.Module)
+		}
+	}
+	sort.Strings(out)
+	return out
+}
+
+// sortedSpecIDs returns the spec IDs, sorted.
+func sortedSpecIDs(s core.EvaluatedState) []string {
+	out := make([]string, 0, len(s.Specs))
+	for _, sp := range s.Specs {
+		out = append(out, sp.ID)
+	}
+	sort.Strings(out)
+	return out
+}
+
+// sortedMarkerIDs returns every marker ID, sorted.
+func sortedMarkerIDs(s core.EvaluatedState) []string {
+	out := make([]string, 0, len(s.Markers))
+	for _, m := range s.Markers {
+		out = append(out, m.ID)
+	}
+	sort.Strings(out)
+	return out
+}
+
+// markersOfSpec returns, sorted, the markers that link to spec.
+func markersOfSpec(s core.EvaluatedState, spec string) []string {
+	var ids []string
+	for _, e := range s.LinkEdges {
+		if e.To == spec {
+			ids = append(ids, e.From)
+		}
+	}
+	sort.Strings(ids)
+	return ids
+}
+
+// specsOfMarker returns, sorted, the specs that marker links to.
+func specsOfMarker(s core.EvaluatedState, marker string) []string {
+	var ids []string
+	for _, e := range s.LinkEdges {
+		if e.From == marker {
+			ids = append(ids, e.To)
+		}
+	}
+	sort.Strings(ids)
+	return ids
+}
+
+// specEdges returns the spec-to-spec edges of the state: from → to.
+func specEdges(s core.EvaluatedState) []core.Edge {
+	var out []core.Edge
+	for _, e := range s.Edges {
+		if isSpecID(e.From) && isSpecID(e.To) {
+			out = append(out, e)
+		}
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].From != out[j].From {
+			return out[i].From < out[j].From
+		}
+		return out[i].To < out[j].To
+	})
+	return out
+}
+
+// cites returns, sorted, the specs that spec links to.
+func cites(s core.EvaluatedState, spec string) []string {
+	var ids []string
+	for _, e := range specEdges(s) {
+		if e.From == spec {
+			ids = append(ids, e.To)
+		}
+	}
+	return ids
+}
+
+// citedBy returns, sorted, the specs that link to spec.
+func citedBy(s core.EvaluatedState, spec string) []string {
+	var ids []string
+	for _, e := range specEdges(s) {
+		if e.To == spec {
+			ids = append(ids, e.From)
+		}
+	}
+	return ids
+}
+
+// inspectInventory renders the inventory: counts, modules, specs, markers,
+// and edges.
+func inspectInventory(s core.EvaluatedState) string {
+	var b strings.Builder
+	fmt.Fprintf(&b, "%d specs, %d markers, %d edges\n", len(s.Specs), len(s.Markers), len(s.Edges))
+	b.WriteString("Modules:\n")
+	for _, m := range sortedModuleNames(s) {
+		fmt.Fprintf(&b, "  :%-14s %s\n", m, moduleFile(s, m))
+	}
+	b.WriteString("Specs:\n")
+	orphans := map[string]bool{}
+	for _, id := range s.Orphans {
+		orphans[id] = true
+	}
+	for _, id := range sortedSpecIDs(s) {
+		sp, _ := specByID(s, id)
+		fmt.Fprintf(&b, "  :%-14s %-12s", id, sp.Filepath)
+		for _, m := range markersOfSpec(s, id) {
+			fmt.Fprintf(&b, " +%s", m)
+		}
+		for _, c := range cites(s, id) {
+			fmt.Fprintf(&b, " cites :%s", c)
+		}
+		if orphans[id] {
+			b.WriteString("   [orphan]")
+		}
+		if sp.Deleted {
+			b.WriteString("   [deleted]")
+		}
+		b.WriteString("\n")
+	}
+	b.WriteString("Markers:\n")
+	for _, id := range sortedMarkerIDs(s) {
+		m, _ := markerByID(s, id)
+		fmt.Fprintf(&b, "  +%-14s %s:%d-%d", id, m.Filepath, m.LineNumber+1, m.EndLineNumber)
+		for _, sp := range specsOfMarker(s, id) {
+			fmt.Fprintf(&b, "   :%s", sp)
+		}
+		if len(specsOfMarker(s, id)) == 0 {
+			b.WriteString("   [unlinked]")
+		}
+		if m.Deleted {
+			b.WriteString("   [deleted]")
+		}
+		b.WriteString("\n")
+	}
+	b.WriteString("Edges:\n")
+	edges := append([]core.Edge{}, s.Edges...)
+	sort.Slice(edges, func(i, j int) bool {
+		if edges[i].From != edges[j].From {
+			return edges[i].From < edges[j].From
+		}
+		return edges[i].To < edges[j].To
+	})
+	for _, e := range edges {
+		fmt.Fprintf(&b, "  %s → %s\n", refOf(e.From), refOf(e.To))
+	}
+	if len(s.UnimportedSpecFiles) > 0 {
+		b.WriteString("Unimported spec files:\n")
+		for _, f := range s.UnimportedSpecFiles {
+			b.WriteString("  " + f + "\n")
+		}
+	}
+	b.WriteString("Next: drift inspect :m.a\n")
+	return b.String()
+}
+
+// inspectSpec renders one spec.
+func inspectSpec(s core.EvaluatedState, id, content string) string {
+	sp, _ := specByID(s, id)
+	var b strings.Builder
+	fmt.Fprintf(&b, "Spec :%s   %s\n", id, sp.Filepath)
+	if content != "" {
+		b.WriteString(content)
+		if !strings.HasSuffix(content, "\n") {
+			b.WriteString("\n")
+		}
+	}
+	if ms := markersOfSpec(s, id); len(ms) > 0 {
+		b.WriteString("Markers:  " + joinWith(ms, "+") + "\n")
+	} else {
+		b.WriteString("Markers:  none [orphan]\n")
+	}
+	if cs := cites(s, id); len(cs) > 0 {
+		b.WriteString("Cites:    " + joinWith(cs, ":") + "\n")
+	}
+	if cs := citedBy(s, id); len(cs) > 0 {
+		b.WriteString("Cited by: " + joinWith(cs, ":") + "\n")
+	}
+	next := "drift inspect :" + id
+	if len(markersOfSpec(s, id)) > 0 {
+		next = "drift inspect +" + markersOfSpec(s, id)[0]
+	}
+	b.WriteString("Next: " + next + "\n")
+	return b.String()
+}
+
+// inspectMarker renders one marker.
+func inspectMarker(s core.EvaluatedState, id, content string) string {
+	m, _ := markerByID(s, id)
+	var b strings.Builder
+	fmt.Fprintf(&b, "Marker +%s   %s:%d-%d\n", id, m.Filepath, m.LineNumber+1, m.EndLineNumber)
+	if content != "" {
+		b.WriteString(content)
+		if !strings.HasSuffix(content, "\n") {
+			b.WriteString("\n")
+		}
+	}
+	if ss := specsOfMarker(s, id); len(ss) > 0 {
+		b.WriteString("Specs:  " + joinWith(ss, ":") + "\n")
+	} else {
+		b.WriteString("Specs:  none [unlinked]\n")
+	}
+	next := "drift inspect +" + id
+	if ss := specsOfMarker(s, id); len(ss) > 0 {
+		next = "drift inspect :" + ss[0]
+	}
+	b.WriteString("Next: " + next + "\n")
+	return b.String()
+}
+
+// inspectModule renders one module: its file and its specs.
+func inspectModule(s core.EvaluatedState, module string) string {
+	var b strings.Builder
+	fmt.Fprintf(&b, "Module :%s   %s\n", module, moduleFile(s, module))
+	b.WriteString("Specs:\n")
+	for _, id := range sortedSpecIDs(s) {
+		if sp, _ := specByID(s, id); sp.Module == module {
+			fmt.Fprintf(&b, "  :%-14s", id)
+			for _, m := range markersOfSpec(s, id) {
+				fmt.Fprintf(&b, " +%s", m)
+			}
+			b.WriteString("\n")
+		}
+	}
+	if len(sortedModuleNames(s)) > 0 {
+		b.WriteString("Next: drift inspect :" + module + "." + firstLocal(s, module) + "\n")
+	}
+	return b.String()
+}
+
+// firstLocal returns the local ID of the first spec of a module.
+func firstLocal(s core.EvaluatedState, module string) string {
+	for _, id := range sortedSpecIDs(s) {
+		if strings.HasPrefix(id, module+".") {
+			return id[len(module)+1:]
+		}
+	}
+	return ""
+}
+
+// inspectFileLine renders the markers that contain a line or a range, the
+// specs they implement, and the specs that cite those specs.
+func inspectFileLine(s core.EvaluatedState, r ref.Ref) string {
+	from, to := r.Line, r.Line
+	if r.Kind == ref.FileRange {
+		to = r.End
+	}
+	var b strings.Builder
+	fmt.Fprintf(&b, "%s:%d\n", r.Path, r.Line)
+	if r.Kind == ref.FileRange {
+		fmt.Fprintf(&b, "%s:%d-%d\n", r.Path, r.Line, r.End)
+	}
+	found := false
+	cited := map[string]bool{}
+	for _, id := range sortedMarkerIDs(s) {
+		m, _ := markerByID(s, id)
+		if m.Filepath != r.Path || m.Deleted || m.LineNumber+1 > to || m.EndLineNumber < from {
+			continue
+		}
+		found = true
+		fmt.Fprintf(&b, "  +%-10s %s:%d-%d\n", id, m.Filepath, m.LineNumber+1, m.EndLineNumber)
+		for _, sp := range specsOfMarker(s, id) {
+			fmt.Fprintf(&b, "    :%s", sp)
+			for _, c := range citedBy(s, sp) {
+				fmt.Fprintf(&b, "   cited by :%s", c)
+				cited[c] = true
+			}
+			b.WriteString("\n")
+		}
+	}
+	if !found {
+		fmt.Fprintf(&b, "No marker contains %s:%d", r.Path, r.Line)
+		if r.Kind == ref.FileRange {
+			fmt.Fprintf(&b, "-%d", r.End)
+		}
+		b.WriteString("\nNext: drift inspect\n")
+		return b.String()
+	}
+	b.WriteString("Next: drift inspect\n")
+	return b.String()
+}
+
+// d~end(+opinspect)

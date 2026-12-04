@@ -181,6 +181,8 @@ Each step changes the commands on a repository that is already 2.0. Each step ha
 - `inspect` with no argument (1.x `list`), `inspect <ref>` (1.x `show`), and `inspect <file>:<line>`.
 - Remove `list` and `show`.
 
+**Status: done.** Package `ref` (the argument parser), spec `cli.references`. `cli/commands/inspect.go`, spec `cli.inspect_command`, tests in `cli/inspect_test.go` and `ref/refs_test.go`. The forms `:module`, `:module.spec`, `+marker`, `path:line`, and `path:start-end` are parsed now; step 8 adds the shell tests. `drift list` and `drift show` are removed, with their specs and markers. `drift/ref` is a new package, because the parser must be usable by both the command layer and the output layer. Gate: 260 specs, 193 markers, 405 edges.
+
 ### Step 7. `accept`
 
 - `accept <hash>` replaces `reset`. The rate limit stays. `--dangerously-override-friction` moves to `accept`.

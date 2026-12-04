@@ -66,7 +66,34 @@ func oneX(t *testing.T, files map[string]string, links ...[2]string) project {
 	for name, content := range files {
 		p.write(name, content)
 	}
-	scan, err := scanner.NewFileScanner(p.dir).WithOneX().Scan()
+	oneXState(t, p.dir, links...)
+	return p
+}
+
+// initState creates .drift/ with an empty state, plus the lock file and the
+// gitignore, and no drift.jsonc. Use it to initialize a 1.x fixture: a 2.0
+// init writes drift.jsonc, and the migration refuses such a project.
+func initState(t *testing.T, dir string) {
+	t.Helper()
+	sess, err := fileio.BeginCreate(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer sess.Close()
+	if err := statestore.NewFileStateStore(dir).Save(sess, statestore.State{}); err != nil {
+		t.Fatal(err)
+	}
+	p := project{t: t, dir: dir}
+	p.write(".drift/state.lock", "")
+	p.write(".drift/.gitignore", "# User-specific settings — not committed\nuser-settings.xml\n# Runtime lock file — not committed\nstate.lock\n# Rate-limit telemetry — not committed\nfriction.json\n")
+}
+
+// oneXState writes the state, lock file, and gitignore of an initialized 1.x
+// project into dir, without drift.jsonc. A 2.0 init must not be used on a 1.x
+// fixture: the migration refuses a project that has drift.jsonc.
+func oneXState(t *testing.T, dir string, links ...[2]string) {
+	t.Helper()
+	scan, err := scanner.NewFileScanner(dir).WithOneX().Scan()
 	if err != nil {
 		t.Fatalf("1.x scan: %v", err)
 	}
@@ -74,17 +101,16 @@ func oneX(t *testing.T, files map[string]string, links ...[2]string) project {
 	for _, l := range links {
 		state.Edges = append(state.Edges, core.Edge{From: l[0], To: l[1]})
 	}
-	sess, err := fileio.BeginCreate(p.dir)
+	sess, err := fileio.BeginCreate(dir)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer sess.Close()
-	if err := statestore.NewFileStateStore(p.dir).Save(sess, state); err != nil {
+	if err := statestore.NewFileStateStore(dir).Save(sess, state); err != nil {
 		t.Fatal(err)
 	}
-	p.write(".drift/state.lock", "")
-	p.write(".drift/.gitignore", "# User-specific settings — not committed\nuser-settings.xml\n# Runtime lock file — not committed\nstate.lock\n# Rate-limit telemetry — not committed\nfriction.json\n")
-	return p
+	project{t: t, dir: dir}.write(".drift/state.lock", "")
+	project{t: t, dir: dir}.write(".drift/.gitignore", "# User-specific settings — not committed\nuser-settings.xml\n# Runtime lock file — not committed\nstate.lock\n# Rate-limit telemetry — not committed\nfriction.json\n")
 }
 
 func (p project) migrate(wantCode int, args ...string) string {
@@ -385,9 +411,7 @@ func TestMigrate_DryRun(t *testing.T) {
 func TestMigrate_BrokenRefFails(t *testing.T) {
 	p := project{t: t, dir: t.TempDir()}
 	p.write("main.drift.xml", `<main><spec id="a">A cites <ref spec="main.gone">gone</ref>.</spec></main>`)
-	if out, code := p.run("init"); code != 0 {
-		t.Fatal(out)
-	}
+	initState(t, p.dir)
 	before := p.snapshot()
 	out := p.migrate(2)
 	if !strings.Contains(out, "main.a") || !strings.Contains(out, "main.gone") {

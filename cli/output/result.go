@@ -59,6 +59,7 @@ type DiffEntry struct {
 // CheckResult carries the reasons of `drift check`.
 type CheckResult struct {
 	State     core.EvaluatedState
+	Reasons   []string // the failure reasons, built by the command
 	Verbosity int
 }
 

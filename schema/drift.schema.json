@@ -1,0 +1,57 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://raw.githubusercontent.com/SteelSprint/Drift/v2.0.0/schema/drift.schema.json",
+  "title": "Drift project settings",
+  "description": "The drift.jsonc project settings file. See the Drift documentation.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "The JSON schema for this file. Editors use it for completion and validation."
+    },
+    "version": {
+      "type": "integer",
+      "description": "The version of this file's format. Drift uses it for migrations.",
+      "enum": [1]
+    },
+    "options": {
+      "type": "object",
+      "description": "Command options.",
+      "additionalProperties": false,
+      "properties": {
+        "noColor": {
+          "type": "boolean",
+          "description": "Turn colored output off. The NO_COLOR environment variable overrides this."
+        }
+      }
+    },
+    "coverage": {
+      "type": "object",
+      "description": "Coverage targets for drift check.",
+      "additionalProperties": false,
+      "required": ["target"],
+      "properties": {
+        "target": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "The minimum percentage of lines under linked markers, for the whole project."
+        },
+        "paths": {
+          "type": "array",
+          "description": "Stricter or looser minimums for the files whose path starts with pattern.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["pattern", "target"],
+            "properties": {
+              "pattern": { "type": "string" },
+              "target": { "type": "integer", "minimum": 0, "maximum": 100 }
+            }
+          }
+        }
+      }
+    }
+  }
+}

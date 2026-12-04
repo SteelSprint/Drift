@@ -203,8 +203,7 @@ Closures are strictly disjoint across seeds. Two seeds produce two closures, eve
 | `drift inspect +marker` | Show one marker: its code and its specs. |
 | `drift inspect path:line` | Show the markers that contain a line, and their specs. |
 | `drift coverage` | Read-only spec coverage report: lines covered by marker ranges, spec-enforced vs unenforced, plus the size of the spec layer. Exits 0 on every successful run; exit 1 on error. `--json` for build tools. |
-| `drift coverage --check` | Build gate: with `.drift/coverage.xml` configured, exits 1 while any path group is below its target. The file is optional, committed, hand-written: `<coverage><target lines="80"/><path pattern="cmd/" target="90"/></coverage>`. |
-| `drift accept <hash>` | Resolve a closure. |
+| `drift check` | The build gate: exits 1 while coverage is below the `coverage.target` in `drift.jsonc`, or another reason. See the earlier `drift check` row | `drift accept <hash>` | Resolve a closure. |
 | `drift accept --dangerously-override-friction <hash>` | Resolve a closure, bypassing the rate-limit block (see cli.accept_friction_block). Intended for tests and CI. |
 | `drift config theme <name>` | Set theme. |
 | `drift skill` | Print this guide. |
@@ -297,7 +296,7 @@ drift config theme              # show current theme
 - `state.xml` — baseline (v4). Specs, markers, edges. No resolutions table. Commit to git.
 - `baselines.bin` — gob-encoded packfile of content-addressed baseline snapshots. Commit to git.
 - `theme.xml` — project-level custom theme. Commit to git.
-- `coverage.xml` — optional project coverage policy (global + per-path targets; `drift coverage --check` enforces). Commit to git. In a migrated project the policy is in `drift.jsonc` at the project root.
+- `drift.jsonc` — optional project settings (at the project root, not in `.drift/`): `options.noColor` and the `coverage` policy that `drift check` enforces. Commit to git.
 - `user-settings.xml` — per-user theme preference. Do NOT commit (gitignored).
 - `drift-session.lock` — runtime lock acquired for the duration of each CLI invocation. Do NOT commit (gitignored).
 - `friction.json` — rate-limit telemetry: Unix-second timestamps of recent successful non-dry-run accepts, used to block rapid batch dismissal (see cli.accept_friction_block). Do NOT commit (gitignored).
@@ -362,8 +361,8 @@ drift config theme gruvbox
 drift coverage
 drift coverage --json
 
-# Enforce a coverage target (build-gate; requires .drift/coverage.xml).
-drift coverage --check
+# Enforce a coverage target from drift.jsonc (build gate).
+drift check
 ```
 
 ## Cookbook

@@ -2,8 +2,11 @@ package commands
 
 import (
 	"errors"
+	"fmt"
+	"strings"
 
 	"drift/cli/output"
+	"drift/internal/settings"
 	"drift/orchestrator"
 	"drift/ref"
 )
@@ -82,10 +85,64 @@ func (c CheckCommand) Run(ctx Context) (output.Result, int) {
 	if err != nil {
 		return output.ErrorResult{Command: "check", Message: err.Error(), Exit: 2}, 2
 	}
-	if len(output.CheckReasons(state)) == 0 {
-		return output.CheckResult{State: state, Verbosity: ctx.Verbosity}, 0
+	reasons := output.CheckReasons(state)
+	cfg, err := settings.Load(ctx.Dir)
+	if err != nil {
+		return output.ErrorResult{Command: "check", Message: err.Error(), Exit: 2}, 2
 	}
-	return output.CheckResult{State: state, Verbosity: ctx.Verbosity}, 1
+	if reason := coverageReason(ctx, cfg); reason != "" {
+		reasons = append(reasons, reason)
+	}
+	result := output.CheckResult{State: state, Reasons: reasons, Verbosity: ctx.Verbosity}
+	if len(reasons) > 0 {
+		return result, 1
+	}
+	return result, 0
+}
+
+// coverageReason returns the check reason for an unmet coverage target, or "".
+// The global target applies to the whole project; a path target applies to
+// the files under its pattern. See settings.coverage_policy.
+func coverageReason(ctx Context, cfg settings.Config) string {
+	if cfg.Coverage == nil {
+		return ""
+	}
+	report, err := ctx.Orch.Coverage(ctx.Sess)
+	if err != nil {
+		return "coverage: " + err.Error()
+	}
+	var out []string
+	if cfg.Coverage.Target > 0 {
+		pct := pctCovered(report.Totals.CoveredLinked, report.Totals.TotalLines)
+		if pct < float64(cfg.Coverage.Target) {
+			out = append(out, fmt.Sprintf("%.1f%% < target %d%%", pct, cfg.Coverage.Target))
+		}
+	}
+	for _, p := range cfg.Coverage.Paths {
+		covered, total := 0, 0
+		for _, f := range report.Files {
+			if strings.HasPrefix(f.Path, p.Pattern) {
+				covered += f.CoveredLinked
+				total += f.TotalLines
+			}
+		}
+		pct := pctCovered(covered, total)
+		if pct < float64(p.Target) {
+			out = append(out, fmt.Sprintf("path %s: %.1f%% < target %d%%", p.Pattern, pct, p.Target))
+		}
+	}
+	if len(out) == 0 {
+		return ""
+	}
+	return "coverage target not met: " + strings.Join(out, "; ")
+}
+
+// pctCovered returns covered/total as a percentage, or 100 when total is 0.
+func pctCovered(covered, total int) float64 {
+	if total == 0 {
+		return 100
+	}
+	return float64(covered) / float64(total) * 100
 }
 
 // d~end(+ccheck)

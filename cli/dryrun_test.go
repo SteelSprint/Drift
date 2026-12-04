@@ -46,9 +46,7 @@ func TestDryRun_WritersWriteNothing(t *testing.T) {
 	// A 1.x project for doctor.
 	legacy := t.TempDir()
 	testutil.WriteSpecFile(t, legacy, "main.drift.xml", `<main><spec id="a">A.</spec></main>`)
-	if _, code := cli.RunWithRender([]string{"init"}, legacy, output.PlainPresenter{}); code != 0 {
-		t.Fatal("legacy init")
-	}
+	initState(t, legacy)
 
 	cases := []struct {
 		dir   string

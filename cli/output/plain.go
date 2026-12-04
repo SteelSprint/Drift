@@ -633,7 +633,10 @@ func statusClosure(r StatusResult) string {
 // Check renders `drift check`: PASS, or FAIL with one line per reason and the
 // next command.
 func (p PlainPresenter) Check(r CheckResult) string {
-	reasons := checkReasons(r.State)
+	reasons := r.Reasons
+	if reasons == nil {
+		reasons = checkReasons(r.State)
+	}
 	if len(reasons) == 0 {
 		return "PASS\n"
 	}

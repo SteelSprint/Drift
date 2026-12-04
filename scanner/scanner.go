@@ -540,6 +540,10 @@ func (s *FileScanner) scanMarkers(ignore *driftIgnore) ([]core.Marker, []string,
 			}
 			return nil
 		}
+		// The settings file is not a marker host (see scan2.markers).
+		if filepath.ToSlash(relPath) == "drift.jsonc" {
+			return nil
+		}
 		if !isTextFile(path) {
 			return nil
 		}

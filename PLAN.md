@@ -230,6 +230,8 @@ Each step changes the commands on a repository that is already 2.0. Each step ha
 - `options.noColor` and `coverage`. `check` fails on an unmet coverage target. Remove `.drift/coverage.xml` support and `coverage --check`.
 - Publish the JSON schema at `schema/drift.schema.json`. A test checks that the template, the schema, and the reader accept the same keys.
 
+**Status: done.** Package `drift/internal/settings` with the JSONC reader (`stripJSONC`), `Load`/`Parse`, and `TargetFor`; spec `internal/settings/settings.drift.md`. Unknown keys fail, except `$schema`. `drift check` adds a coverage reason from the `coverage` target; `drift coverage` renders the verdict and exits 0. `.drift/coverage.xml` support and `coverage --check` are removed; `cli/commands/coverage_config.go` is deleted. `schema/drift.schema.json` is published. The scanner skips `drift.jsonc` as a marker host.
+
 This step comes before colors, so `options.noColor` already exists when colors reads it.
 
 ### Step 13. Colors
@@ -242,6 +244,8 @@ This step comes before colors, so `options.noColor` already exists when colors r
 
 - `init` writes `.drift/`, a starter `main.drift.md`, and `drift.jsonc` from the template.
 - Replace `cli/init_main.drift.xml` with the Markdown starter.
+
+**Status: done.** `drift init` writes `drift.jsonc` from `settings.Template()` when none exists (the Markdown starter was replaced in step 4). The config command is removed in step 13.
 
 ### Step 15. `mark` and `rename`
 

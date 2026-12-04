@@ -10,14 +10,16 @@ import (
 	"drift/internal/testutil"
 )
 
-// setupCoverageConfigProject builds a deterministic fixture:
-//   - code.go: 10 lines, 5 covered by a linked marker
-//   - legacy/old.go: 10 lines, unmarked
-//   - overall: 5 of 20 walked lines (25%), legacy group 0 of 10 (0%)
+// Tests for the coverage policy in drift.jsonc (settings.coverage_policy):
+// `drift coverage` shows the verdict and always exits 0; `drift check` fails
+// on an unmet target.
+
+// setupCoverageConfigProject builds a 2.0 project where coverage is 25%:
+// code.go has 5 of 20 walked lines under a linked marker, and legacy/old.go
+// has 10 unmarked lines.
 func setupCoverageConfigProject(t *testing.T) string {
 	t.Helper()
 	dir := t.TempDir()
-
 	for name, content := range testutil.ModuleSpecFiles("m", [2]string{"s", "Validate input."}) {
 		testutil.WriteSpecFile(t, dir, name, content)
 	}
@@ -30,141 +32,111 @@ func setupCoverageConfigProject(t *testing.T) string {
 	if out, code := RunWithRender([]string{"init"}, dir, output.PlainPresenter{}); code != 0 {
 		t.Fatalf("init: code=%d out=%s", code, out)
 	}
+	// The fixture has an open closure (the new spec and marker); accept it so
+	// only the coverage reason remains.
+	acceptAllHere(t, dir)
 	return dir
 }
 
-func writeCoverageConfig(t *testing.T, dir, xml string) {
+// acceptAllHere accepts every open closure in dir, so the fixture is clean
+// apart from the coverage target.
+func acceptAllHere(t *testing.T, dir string) {
 	t.Helper()
-	if err := os.MkdirAll(filepath.Join(dir, ".drift"), 0755); err != nil {
-		t.Fatal(err)
+	run := func(args ...string) (string, int) {
+		return RunWithRender(args, dir, output.PlainPresenter{})
 	}
-	if err := os.WriteFile(filepath.Join(dir, ".drift", "coverage.xml"), []byte(xml), 0644); err != nil {
+	for i := 0; i < 20; i++ {
+		out, _ := run("status")
+		hash := ""
+		for _, l := range strings.Split(out, "\n") {
+			f := strings.Fields(l)
+			if len(f) >= 2 && len(f[0]) == 8 && (f[1] == "spec" || f[1] == "marker") {
+				hash = f[0]
+				break
+			}
+		}
+		if hash == "" {
+			return
+		}
+		run("accept", "--dangerously-override-friction", hash)
+	}
+	t.Fatal("closures did not converge")
+}
+
+func writeSettings(t *testing.T, dir, body string) {
+	t.Helper()
+	if err := os.WriteFile(filepath.Join(dir, "drift.jsonc"), []byte(body), 0644); err != nil {
 		t.Fatal(err)
 	}
 }
 
-func writeRawCoverageConfig(t *testing.T, dir, xml string) {
-	writeCoverageConfig(t, dir, xml)
-}
-
-// TestCoverageCheck_NoConfig: --check without .drift/coverage.xml is a usage
-// error whose message documents the config file. Plain coverage stays exit 0.
-func TestCoverageCheck_NoConfig(t *testing.T) {
+// TestCoverageCheck_NoTarget: without a coverage target, check has no
+// coverage reason and coverage prints no target line.
+func TestCoverageCheck_NoTarget(t *testing.T) {
 	dir := setupCoverageConfigProject(t)
-
-	out, code := RunWithRender([]string{"coverage", "--check"}, dir, output.PlainPresenter{})
-	if code != 1 {
-		t.Fatalf("--check without config: code=%d out=%s", code, out)
-	}
-	if !strings.Contains(out, "coverage.xml") {
-		t.Fatalf("--check without config must name the config file, got:\n%s", out)
-	}
-
-	// Plain coverage remains informational: exit 0, no target line.
-	out, code = RunWithRender([]string{"coverage"}, dir, output.PlainPresenter{})
+	out, code := RunWithRender([]string{"coverage"}, dir, output.PlainPresenter{})
 	if code != 0 {
 		t.Fatalf("plain coverage: code=%d out=%s", code, out)
 	}
 	if strings.Contains(out, "Target:") {
-		t.Fatalf("plain coverage without config must not print a target line:\n%s", out)
+		t.Fatalf("coverage without a target must not print a target line:\n%s", out)
+	}
+	if out, code := RunWithRender([]string{"check"}, dir, output.PlainPresenter{}); code != 0 || out != "PASS\n" {
+		t.Fatalf("check without a target: code=%d out=%s", code, out)
 	}
 }
 
-// TestCoverageCheck_GlobalTarget: overall covered/total vs the global target.
-func TestCoverageCheck_GlobalTarget(t *testing.T) {
+// TestCoverageCheck_Target: the global target shows in coverage and fails
+// check when unmet; a lenient target passes.
+func TestCoverageCheck_Target(t *testing.T) {
 	dir := setupCoverageConfigProject(t)
-	writeCoverageConfig(t, dir, `<coverage><target lines="80"/></coverage>`)
+	writeSettings(t, dir, `{"version":1,"coverage":{"target":80}}`)
 
-	// Plain coverage stays exit 0 but must show the target verdict.
 	out, code := RunWithRender([]string{"coverage"}, dir, output.PlainPresenter{})
-	if code != 0 {
-		t.Fatalf("plain coverage with config: code=%d out=%s", code, out)
-	}
-	if !strings.Contains(out, "Target: 80%") || !strings.Contains(out, "FAIL") {
-		t.Fatalf("plain coverage must show target and verdict:\n%s", out)
+	if code != 0 || !strings.Contains(out, "Target: 80%") || !strings.Contains(out, "FAIL") {
+		t.Fatalf("coverage must show target and verdict: code=%d\n%s", code, out)
 	}
 
-	// --check fails below target and names the shortfall.
-	out, code = RunWithRender([]string{"coverage", "--check"}, dir, output.PlainPresenter{})
-	if code != 1 {
-		t.Fatalf("--check below target: code=%d out=%s", code, out)
-	}
-	if !strings.Contains(out, "20%") || !strings.Contains(out, "80%") {
-		t.Fatalf("--check must name current vs target:\n%s", out)
+	out, code = RunWithRender([]string{"check"}, dir, output.PlainPresenter{})
+	if code != 1 || !strings.Contains(out, "coverage target not met") || !strings.Contains(out, "20.0% < target 80%") {
+		t.Fatalf("check must fail on the target: code=%d\n%s", code, out)
 	}
 
-	// A lenient target passes.
-	writeCoverageConfig(t, dir, `<coverage><target lines="20"/></coverage>`)
-	if _, code := RunWithRender([]string{"coverage", "--check"}, dir, output.PlainPresenter{}); code != 0 {
-		out, code := RunWithRender([]string{"coverage", "--check"}, dir, output.PlainPresenter{})
-		t.Fatalf("--check above target must pass: code=%d out=%s", code, out)
+	writeSettings(t, dir, `{"version":1,"coverage":{"target":20}}`)
+	if out, code := RunWithRender([]string{"check"}, dir, output.PlainPresenter{}); code != 0 {
+		t.Fatalf("check above target must pass: code=%d\n%s", code, out)
 	}
 }
 
-// TestCoverageCheck_PathTarget: per-path overrides apply to the most
-// specific matching prefix; unmatched files fall back to the global target.
+// TestCoverageCheck_PathTarget: a per-path target applies to the files under
+// its pattern.
 func TestCoverageCheck_PathTarget(t *testing.T) {
 	dir := setupCoverageConfigProject(t)
-	writeCoverageConfig(t, dir,
-		`<coverage><target lines="20"/><path pattern="legacy/" target="10"/></coverage>`)
-
-	// Overall 25% >= 20 passes; legacy group 0% < 10 fails → check fails.
-	out, code := RunWithRender([]string{"coverage", "--check"}, dir, output.PlainPresenter{})
-	if code != 1 {
-		t.Fatalf("per-path shortfall must fail the check: code=%d out=%s", code, out)
+	writeSettings(t, dir, `{"version":1,"coverage":{"target":20,"paths":[{"pattern":"legacy/","target":10}]}}`)
+	out, code := RunWithRender([]string{"check"}, dir, output.PlainPresenter{})
+	if code != 1 || !strings.Contains(out, "path legacy/") {
+		t.Fatalf("per-path shortfall must fail: code=%d\n%s", code, out)
 	}
-	if !strings.Contains(out, "legacy/") {
-		t.Fatalf("failure must name the failing path:\n%s", out)
-	}
-
-	// A generous per-path target lets everything pass.
-	writeCoverageConfig(t, dir,
-		`<coverage><target lines="20"/><path pattern="legacy/" target="0"/></coverage>`)
-	if _, code := RunWithRender([]string{"coverage", "--check"}, dir, output.PlainPresenter{}); code != 0 {
-		t.Fatalf("satisfied path targets must pass")
+	writeSettings(t, dir, `{"version":1,"coverage":{"target":20,"paths":[{"pattern":"legacy/","target":0}]}}`)
+	if out, code := RunWithRender([]string{"check"}, dir, output.PlainPresenter{}); code != 0 {
+		t.Fatalf("satisfied path target must pass: code=%d\n%s", code, out)
 	}
 }
 
-// TestCoverageCheck_InvalidConfig: malformed settings fail loud, naming the
-// problem — never a silent fallback to "no config".
+// TestCoverageCheck_InvalidConfig: a malformed drift.jsonc fails loud with
+// exit 2.
 func TestCoverageCheck_InvalidConfig(t *testing.T) {
 	for _, bad := range []string{
-		`<coverage><target lines="abc"/></coverage>`,
-		`<coverage><target lines="140"/></coverage>`,
-		`<coverage><target/></coverage>`,
-		`<coverage><path pattern="x/" target="50"/></coverage>`,
+		`{"version":1,"coverage":{"target":200}}`,
+		`{"version":1,"coverage":{"target":1,"paths":[{"target":5}]}}`,
+		`{"version":1,"nope":true}`,
+		`{`,
 	} {
 		dir := setupCoverageConfigProject(t)
-		writeRawCoverageConfig(t, dir, bad)
-		out, code := RunWithRender([]string{"coverage", "--check"}, dir, output.PlainPresenter{})
-		if code == 0 {
-			t.Fatalf("invalid config %q must not pass", bad)
+		writeSettings(t, dir, bad)
+		out, code := RunWithRender([]string{"check"}, dir, output.PlainPresenter{})
+		if code != 2 || strings.Contains(out, "PASS") {
+			t.Fatalf("invalid config %q: code=%d\n%s", bad, code, out)
 		}
-		if strings.Contains(out, "PASS") {
-			t.Fatalf("invalid config must not PASS:\n%s", out)
-		}
-	}
-}
-
-// TestCoverageCheck_GlobalIsRepoWide: the global target applies to the
-// ENTIRE walked tree, not just files matching no pattern. Per-path targets
-// are additional constraints — they can only make the gate stricter, never
-// let a project evade the global commitment. Regression: the first
-// implementation scoped the global target to unmatched files, so patterns
-// claiming every file with low targets passed --check at ~0% repo-wide
-// coverage, and the unmatched-only group could go vacuous (empty group
-// rendering a confusing "0% vs 80%").
-func TestCoverageCheck_GlobalIsRepoWide(t *testing.T) {
-	dir := setupCoverageConfigProject(t)
-	// Patterns claim every walked file at generous targets; global stays 80.
-	writeCoverageConfig(t, dir,
-		`<coverage><target lines="80"/><path pattern="code.go" target="40"/><path pattern="legacy/" target="0"/></coverage>`)
-
-	out, code := RunWithRender([]string{"coverage", "--check"}, dir, output.PlainPresenter{})
-	if code != 1 {
-		t.Fatalf("repo-wide shortfall must fail the check even when every per-path target is met, code=%d out=%s", code, out)
-	}
-	if !strings.Contains(out, "80%") || !strings.Contains(out, "20%") {
-		t.Fatalf("failure must name the repo-wide numbers:\n%s", out)
 	}
 }

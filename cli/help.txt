@@ -16,8 +16,8 @@ Commands:
   i, inspect <ref>              Show one module, spec, marker, or file location:
                                 :module, :module.spec, +marker, path:line
   coverage                      Report spec coverage: lines covered by markers,
-                                code vs markdown vs spec layer (read-only, exit 0);
-                                --check enforces .drift/coverage.xml targets
+                                code vs markdown vs spec layer (read-only, exit 0).
+                                The coverage.target in drift.jsonc is enforced by check
   a, accept <hash>              Mark a closure as reviewed (exit 0)
   a, accept --dry-run <hash>    Preview the accept change summary without writing (exit 3)
   a, accept --dangerously-override-friction <hash>

@@ -48,7 +48,7 @@ func TestSkill_ContainsReportedClarifications(t *testing.T) {
 		"## Line endings",
 		".gitattributes",
 		"A link is a parameter of the `start` declaration",
-		"one closure per REVIEW",
+		"one closure per review",
 		"Review your own closures",
 	} {
 		if !strings.Contains(cli.SkillContent, want) {
@@ -520,5 +520,23 @@ func TestHelp_ConciseAndPerCommand(t *testing.T) {
 	}
 	if _, code := cli.RunWithRender([]string{"help", "nope"}, dir, output.PlainPresenter{}); code != 2 {
 		t.Fatalf("help nope must exit 2, got %d", code)
+	}
+}
+
+// TestError_HelpIsNotRed pins that the help menu after an error is not
+// colored. Catches the whole ErrorResult.Message being wrapped in red.
+func TestError_HelpIsNotRed(t *testing.T) {
+	dir := t.TempDir()
+	out, code := cli.RunWithRender([]string{"nope"}, dir, output.ColorPresenter{Theme: output.DefaultTheme})
+	if code != 2 {
+		t.Fatalf("code=%d", code)
+	}
+	if !strings.Contains(out, "\x1b[31munknown command: nope") {
+		t.Fatalf("the error line must be red:\n%q", out)
+	}
+	for _, l := range strings.Split(out, "\n") {
+		if strings.Contains(l, "Everyday commands:") && strings.Contains(l, "\x1b[") {
+			t.Fatalf("the help menu must not be colored:\n%q", l)
+		}
 	}
 }

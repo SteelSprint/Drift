@@ -2,105 +2,91 @@
 
 [&larr; How to refactor a module](06-how-to-refactor-a-module.md) | [Index](index.md) | [How to remove a feature &rarr;](08-how-to-remove-a-feature.md)
 
-So far we've been changing code and letting drift catch the mismatch.
-Now let's flip it: we'll change a spec and watch drift propagate the
-change through the citation graph. This is where drift becomes a
-control plane, one spec edit shows you every piece of code that
-depends on it.
+So far the code changed and Drift caught the mismatch. Now we change a spec
+and watch Drift move the change along the link graph. Here Drift becomes a
+control plane: one spec edit shows you every piece of code that depends on
+the spec.
 
 <!-- d~start(+docsteer, :docs.chapter_07_change_spec) -->
 
-## Edit the spec
+## Change the spec
 
-Let's tighten the password rule in our todo app. Suppose we originally
-spec'd:
+Tighten a rule in the todo app. The original spec is:
 
 <!-- d~ignoreStart() -->
-```xml
-<spec id="create_todo">
-  Create a new todo item. The title must not be empty.
-  Returns the new todo with an auto-incremented id.
-</spec>
+```markdown
+## create_todo
+
+Create a new todo item. The title must not be empty. Return the new todo
+with an auto-incremented id.
 ```
 <!-- d~ignoreEnd() -->
 
-Now we want to require a minimum title length. We update the spec:
+Now you want a minimum title length. You change the spec:
 
 <!-- d~ignoreStart() -->
-```xml
-<spec id="create_todo">
-  Create a new todo item. The title must not be empty and must be
-  at least 3 characters. Returns the new todo with an auto-incremented id.
-</spec>
+```markdown
+## create_todo
+
+Create a new todo item. The title must not be empty and must have at
+least three characters. Return the new todo with an auto-incremented id.
 ```
 <!-- d~ignoreEnd() -->
 
-The spec content changed. When the agent runs `drift status`, drift
-reports:
+The spec content changed. The agent runs `drift status`:
 
 ```bash
 $ drift status
-1 closure(s) with drift.
-
-Closure d5e6f7a8  ...
-  Events:
-    [NODE-CHANGED] spec "app.create_todo"  baseline: ... → scan: ...
+1 open closure
+d5e6f7a8  spec changed     :app.create_todo     1 citers, 1 markers
 ```
 
-Drift detected the spec change.
+Drift found the spec change.
 
-## Drift propagates
+## Drift moves the change along the graph
 
-Now here's where it gets powerful. If other specs cite
-`app.create_todo` via a `<ref>` tag, those specs also appear in the
-closure. This is the **citer chain**: when a spec changes, every spec
-that transitively cites it is suspect.
+If other specs link to `app.create_todo`, those specs also appear in the
+closure. This is the **citer chain**: when a spec changes, every spec that
+links to it, directly or through another spec, is suspect.
 
-Suppose `app.delete_todo` cites `app.create_todo` (both deal with
-todo items, and `delete_todo` references the creation contract). The
-citation graph looks like:
+Suppose `app.delete_todo` cites `app.create_todo`, because both work with
+todo items. The link graph is:
 
 ```
 app.create_todo  (changed)
-  ← cited by app.delete_todo
-    ← cited by app.api_handler
+  <- cited by app.delete_todo
+    <- cited by app.api_handler
 ```
 
-All three specs land in the closure. Every marker linked to those specs
-also appears. The closure is the complete set of code affected by this
-spec change.
+All three specs are in the closure. Every marker that links to those specs
+is in the closure too. The closure is the full set of code that the spec
+change affects.
 
-## The agent reads the closure as a work order
+## The agent uses the closure as a list of work
 
-The closure tells the agent: "here's everything affected by this
-change." The agent:
+The closure tells the agent what the change affects. The agent:
 
-1. Reads the closure membership: which specs and markers are in it.
+1. Reads the closure members: the specs and markers.
 2. Reads the diff: what changed in the spec.
 3. Updates the code inside each marker to match the new spec.
-4. Resolves the closure.
+4. Accepts the closure.
 
-For our title-length change, the agent checks the `create_todo` marker.
-If the code already enforces the 3-character minimum (maybe the agent
-added it in chapter 5), the spec and code agree. Just resolve. If not,
-the agent adds the check and resolves.
+For the title-length change, the agent checks the `create_todo` marker. If
+the code already enforces the three-character minimum (the agent may have
+added it in chapter 5), the spec and the code agree, and the agent accepts.
+If not, the agent adds the check and accepts.
 
-If `delete_todo` or `api_handler` need updates too, the agent sees them
-in the closure and fixes them before resolving. No hunting through the
-codebase for "what else uses this rule." The citation graph already
-knows.
+If `delete_todo` or `api_handler` need changes too, the agent sees them in
+the closure and fixes them before the accept. You do not search the code for
+other users of the rule. The link graph already knows.
 
-## The control plane in action
+## The control plane
 
-This is specs as a control plane. One edit to a spec shows you all
-downstream impact. The agent updates the affected code. You review
-the result.
+This is specs as a control plane. One spec edit shows the full downstream
+effect. The agent updates the affected code. You review the result.
 
-You don't need to search the codebase for dependencies. Drift surfaces
-them automatically through the citation graph. We'll cover how to set
-up `<ref>` citations between specs in more detail in a future chapter.
-For now, the key takeaway: editing a spec is how you steer the project.
-
+You do not search the codebase for dependencies. Drift shows them through
+the link graph. The key point: you steer the project by editing a spec.
 
 <!-- d~end(+docsteer) -->
 
@@ -108,13 +94,12 @@ For now, the key takeaway: editing a spec is how you steer the project.
 
 <!-- d~start(+docsteer_ex, :docs.chapter_07_change_spec) -->
 
-**Goal:** Edit a spec in your project. Tighten or loosen a
-requirement. Then have the agent run `drift status` and look at the
-closure membership. If you have `<ref>` citations set up, the closure
-should include transitively dependent specs.
+**Goal:** Edit a spec in your project. Make a requirement stricter or
+looser. Then tell the agent to run `drift status` and read the closure. If
+you have links between specs, the closure holds the dependent specs.
 
-**Verify:** Read the closure output. Have the agent update any affected
-code, then resolve the closure.
+**Check:** Read the closure output. Tell the agent to update the affected
+code, then accept the closure.
 
 <!-- d~end(+docsteer_ex) -->
 

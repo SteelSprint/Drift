@@ -1,41 +1,70 @@
-# Drift Skill — LLM Agent Guide
+# Drift skill — guide for LLM agents
 
-Drift is a spec-drift detection tool. Specs describe behavior in plain English. Markers wrap the code that implements each spec. When the code, the spec, or the citation graph changes, drift derives **closures** so the agent can verify alignment before resolving.
+Drift finds spec drift. A spec describes behavior in plain English. A marker
+wraps the code that implements one spec. When the code, the spec, or the
+link graph changes, Drift derives **closures**. The agent checks the
+alignment before it accepts the closure.
 
-## Mental model
+## The model
 
-- **Specs** — Markdown files (`*.drift.md`) with a level-one heading for the module name and one level-two section per spec. Only files reachable from `main.drift.md` through its `## Imports` section are scanned — see "Imports" below.
-- **Markers** — declarations in code comments on the line above and below the code. The start declaration has the form that the "Placing markers" section shows, and it links the specs of the marker.
-- **Edges** — `marker → spec` (a link in the `start` declaration of the marker) or `spec → spec` (a spec link in the spec text).
-- **Closures** — per-seed drift sets. The unit of review. Each closure has an 8-character hash.
+- **Specs** — Markdown files (`*.drift.md`). The level-one heading is the
+  module name. Each level-two section is one spec. Drift scans only the
+  files that `main.drift.md` reaches through its `## Imports` section. See
+  "Imports" below.
+- **Markers** — declarations in code comments, one line above the code and
+  one line below it. The start declaration has the form in the "Place
+  markers" section. It links the specs of the marker.
+- **Edges** — `marker → spec` (a link in the `start` declaration) or
+  `spec → spec` (a spec link in the spec text).
+- **Closures** — drift sets, one per seed. The unit of review. Each closure
+  has an 8-character hash.
 
-Specs and markers are symmetric nodes in a directed citation graph. Both can drift. Drift propagates along the citer chain (cited → citer), transitive to fixpoint. Markers cannot be cited, so drift through a marker stops there — the single retained asymmetry.
+A spec and a marker are symmetric nodes in a directed graph. Both can drift.
+Drift moves along the citer chain (cited → citer) to a fixed point. A marker
+cannot be cited, so drift through a marker stops there. This is the one
+difference between specs and markers.
 
-## The workflow (always follow this)
+## The workflow (always follow it)
 
-1. **`drift status`** — see which closures drifted (each with an 8-character hash), one line each.
-2. **`drift status <hash>`** — review one closure: its members and the question.
-3. **For each closure:** decide whether the *code* is wrong (fix the code), the *spec* is wrong (update the spec), or the *citation* is wrong (fix the link target).
-4. **`drift accept <hash>`** — resolve ONE closure at a time, only after reviewing it.
+1. **`drift status`** — see which closures drifted, one line each. Each
+   closure has an 8-character hash.
+2. **`drift status <hash>`** — review one closure: the members and the
+   question.
+3. **For each closure:** decide whether the *code* is wrong (fix the code),
+   the *spec* is wrong (change the spec), or the *link* is wrong (fix the
+   link target).
+4. **`drift accept <hash>`** — accept ONE closure at a time, only after the
+   review.
 
-**NEVER batch-accept — the rule is one closure per REVIEW, not one invocation per command.** There is no `drift accept --all`, but there is also no scripted way to accept. Do not loop, script, or pipe `drift accept`. Do not collect closure hashes up front and resolve them in sequence. Each closure must be individually reviewed (read the diff) before its accept. What this looks like when done wrong:
+**Never batch-accept. The rule is one closure per review, not one command
+per closure.** There is no `drift accept --all`, and there is no scripted
+way to accept. Do not loop, script, or pipe `drift accept`. Do not collect
+the hashes first and accept them in a row. Review each closure (read the
+diff) before you accept it. A wrong example:
 
 ```powershell
-# WRONG — every invocation accepts exactly one closure, no --all exists,
-# and yet not one closure was reviewed:
+# WRONG — each call accepts one closure, no --all exists,
+# and no closure was reviewed:
 for ($i=0; $i -lt 8; $i++) {
   $h = (drift status | Select-String 'Closure (\w{8})').Matches.Groups[1].Value
   drift accept $h
 }
 ```
 
-A rate limit blocks the 4th accept within any 30-second window. That limit exists because agents have tried the above; treat hitting it as a signal to stop and actually review.
+A rate limit blocks the 4th accept in a 30-second window. The limit exists
+because agents try the loop above. If you hit the limit, stop and review.
 
-**Review your own closures.** A closure raised by your own edit in this same session still requires reading the diff before accept. The question is not "did I intend this change" but "are the code, the tests, and the spec still consistent with each other after it". Reviewing self-created closures is what catches deleted link targets, contradicted counts, and spec-vs-marker disagreements that hash comparison alone cannot see.
+**Review your own closures.** A closure from your own edit in this session
+still needs a review of the diff before the accept. The question is not "did
+I want this change". The question is "do the code, the tests, and the spec
+still agree after it". A review of your own closures finds deleted link
+targets, wrong counts, and spec-marker disagreements that a hash comparison
+cannot see.
 
-**`drift check` is the gate.** Exit 1 means unfinished work. Exit 0 requires both (a) all markers linked and (b) no closures derived.
+**`drift check` is the gate.** Exit 1 means unfinished work. Exit 0 needs
+two things: every marker is linked, and no closure remains.
 
-## Writing specs
+## Write specs
 
 A spec is a level-two section of a Markdown spec file:
 
@@ -44,16 +73,23 @@ A spec is a level-two section of a Markdown spec file:
 
 ## login
 
-The login endpoint must reject empty username or password with HTTP 400.
+The login endpoint must reject an empty username or password with HTTP 400.
 ```
 
-- The level-one heading is the module name. The entry file `main.drift.md` has the heading `main`.
-- Spec IDs are module-qualified: `auth.login`. The local ID (the section heading) must not contain a dot.
-- Specs can be any length, any language, any notation. The scanner hashes the section text. A spec link contributes only its label text to the hash, so renaming a linked spec ID does not change the linker's hash.
+- The level-one heading is the module name. The entry file `main.drift.md`
+  has the heading `main`.
+- A spec ID is module-qualified: `auth.login`. The local ID (the section
+  heading) has no dot.
+- A spec can have any length, any language, and any notation. The scanner
+  hashes the section text. A spec link adds only its label text to the hash,
+  so a renamed link target does not change the hash of the linker.
 
-### Imports: only reachable files are scanned
+### Imports: Drift scans only the reachable files
 
-The scanner starts at `main.drift.md` and follows the links in its `## Imports` section. A spec file that is not reachable from `main.drift.md` is **not scanned at all** — its specs are invisible to `drift status`, `drift inspect`, and `drift coverage`.
+The scanner starts at `main.drift.md` and follows the links in its
+`## Imports` section. Drift does **not scan** a spec file that
+`main.drift.md` cannot reach. Its specs are invisible to `drift status`,
+`drift inspect`, and `drift coverage`.
 
 ```markdown
 # main
@@ -65,19 +101,24 @@ The scanner starts at `main.drift.md` and follows the links in its `## Imports` 
 
 ## overview
 
-Top-level spec, lives in module "main".
+A top-level spec in the "main" module.
 ```
 
 Rules:
 
-- Paths are relative to the importing file. Imports nest (an imported module file may import further files). Diamond imports are deduplicated; import cycles are errors.
-- Each module name must be unique across the whole import graph.
-- `drift status` lists each unimported spec file, and `drift check` fails on it.
-- If you create a new module spec file, add its link to the `## Imports` section of `main.drift.md` in the same change. A baseline taken before the import will not contain the file's specs — after importing, review and accept the resulting `NODE_ADDED` closures.
+- A path is relative to the importing file. An import can nest. Drift
+  removes a diamond import twice. An import cycle is an error.
+- Each module name is unique in the import graph.
+- `drift status` lists each unimported spec file, and `drift check` fails
+  on it.
+- When you add a module spec file, add its link to the `## Imports` section
+  of `main.drift.md` in the same change. A baseline from before the import
+  does not hold the specs of the new file. After the import, review and
+  accept the `NODE_ADDED` closures.
 
-## Placing markers
+## Place markers
 
-Markers wrap the code that implements a spec:
+A marker wraps the code that implements a spec:
 
 ```go
 // d~start(+auth_login, :cli.marker_example)
@@ -93,9 +134,11 @@ func login(w http.ResponseWriter, r *http.Request) {
 // d~end(+auth_login)
 ```
 
-- Marker IDs contain NO dot and are lowercase: letters, digits, `_`, and `-`.
-- A `start` declaration links one or more specs. A marker with no spec is an unlinked marker, so `drift check` fails until you link it.
-- Commas separate the parameters. Whitespace has no meaning. A declaration with many parameters can span lines, and then every line has the sigil:
+- A marker ID has no dot and uses lowercase: letters, digits, `_`, and `-`.
+- A `start` declaration links one or more specs. A marker with no spec is an
+  unlinked marker, so `drift check` fails until you link it.
+- A comma separates the parameters. Whitespace has no meaning. A declaration
+  with many parameters can span lines. Then every line has the sigil:
 
 <!-- d~ignoreStart() -->
 ```go
@@ -107,32 +150,52 @@ func login() { ... }
 ```
 <!-- d~ignoreEnd() -->
 
-- Markers can be nested and overlapping. On every line that holds a declaration inside a region, the scanner drops the text from the sigil to the end of the line before hashing, so the inner declarations do not interfere.
-- The comment style (`//`, `#`, `--`, `<!-- -->`, etc.) is yours. Drift reads the declaration in any text file.
-- The text after the `)` of a declaration is ignored, so you can add a note on the same line.
+- Markers can nest and overlap. On each line of a declaration inside a
+  region, the scanner removes the text from the sigil to the end of the
+  line. The inner declarations do not interfere.
+- The comment style (`//`, `#`, `--`, `<!-- -->`, and others) is your
+  choice. Drift reads the declaration in any text file.
+- The text after the `)` of a declaration is ignored, so you can add a note
+  on the same line.
 
 ### Ignore spans
 
-Documentation about drift (tutorials, reference docs, this very guide) often shows example declarations. Without protection, the scanner treats an example as a real marker — producing duplicates or false positives. An ignore span suppresses declaration detection for a contiguous region:
+Documentation about Drift (tutorials, reference pages, and this guide) shows
+example declarations. Without protection, the scanner reads an example as a
+real marker and makes a duplicate or a false marker. An ignore span stops
+declaration detection in a region.
 
-The example declarations in this guide are inside an ignore span, so Drift does not read them as real markers. Open the span with `ignoreStart()` and close it with `ignoreEnd()`, each with the sigil in front, in the comment style of the file.
+The example declarations in this guide are inside an ignore span, so Drift
+does not read them as real markers. Open the span with `ignoreStart()` and
+close it with `ignoreEnd()`, each with the sigil in front, in the comment
+style of the file.
 
-Lines between `ignoreStart()` and its matching `ignoreEnd()` are not scanned for declarations. The two must be paired in the same file, and nesting is not allowed. See lines.ignore_spans.
+Drift does not scan the lines between `ignoreStart()` and its `ignoreEnd()`
+for declarations. The two must be paired in one file, and nesting is not
+allowed. See lines.ignore_spans.
 
 ### Marker placement (refactors)
 
 <!-- d~start(+skillmp, :cli.skill_marker_placement) -->
 
-When you extract helpers or move code across a marker boundary:
+When you move code or extract a helper:
 
-- **Keep the marker on the public entry-point function** that the spec describes. If a spec describes what `Validate` does, the marker wraps `Validate` — not the helpers it now calls.
-- Helpers stay outside the marked range unless they warrant their own spec + marker.
-- Nested markers are supported but produce noisier diffs and are not preferred — prefer one marker per spec.
-- Drift is content-addressed. A marker reports changes to the bytes inside its range. Refactors that move code across a marker boundary without changing behavior still produce NODE_CHANGED events (intentional). There is no "this was just a refactor" annotation — the reviewer's job is to confirm the move didn't change semantics, then accept.
+- **Keep the marker on the public entry-point function** that the spec
+  describes. If a spec describes `Validate`, the marker wraps `Validate`,
+  not the helper that it calls.
+- A helper stays outside the marker, unless the helper has its own spec and
+  its own marker.
+- A nested marker is possible, but it makes a noisy diff. Use one marker per
+  spec.
+- Drift is content-addressed. A marker reports a change to the bytes inside
+  its range. A refactor that moves code across a marker boundary makes a
+  NODE_CHANGED event, even when the behavior does not change. There is no
+  "this was only a refactor" mark. The reviewer confirms that the move did
+  not change the behavior, then accepts.
 
 <!-- d~end(+skillmp) -->
 
-## Linking
+## Link a marker to a spec
 
 A link is a parameter of the `start` declaration:
 
@@ -143,239 +206,352 @@ A link is a parameter of the `start` declaration:
 <!-- d~ignoreEnd() -->
 
 - To link a marker to a second spec, add a `:module.spec` parameter.
-- To remove a link, remove the parameter. `drift status` then shows an `EDGE_REMOVED` closure. Review and accept it.
-- A new marker and a new spec appear as `NODE_ADDED` closures. Review and accept them to establish the baseline.
+- To remove a link, remove the parameter. `drift status` then shows an
+  `EDGE_REMOVED` closure. Review it and accept it.
+- A new marker and a new spec make `NODE_ADDED` closures. Review and accept
+  them to set the baseline.
 
-## Citing other specs
+## Cite another spec
 
-Inside the spec text, add a link to another spec to declare a spec-spec edge:
+In the spec text, add a link to another spec:
 
 ```markdown
 ## login
 
 The login endpoint must reject empty credentials.
-See [hash_password](./auth.drift.md#hash_password) for the canonical hashing rule.
+See [hash_password](./auth.drift.md#hash_password) for the hashing rule.
 ```
 
-- The link target is a relative path to the spec file and the local spec ID: `./auth.drift.md#hash_password`. A spec in the same file is `#hash_password`.
-- Spec links are replaced by their label text before hashing. Only the label text contributes to the hash.
-- First time you add a link, `drift status` derives a closure with an `EDGE_ADDED` event. Review and `drift accept <hash>` to baseline it.
-- Future changes to the *cited* spec propagate along the citer chain: every transitively-citing spec appears in the closure, plus every marker linked to those specs.
+- The link target is a relative path to the spec file and the local spec ID:
+  `./auth.drift.md#hash_password`. A spec in the same file is
+  `#hash_password`.
+- Drift replaces a spec link with its label text before hashing. Only the
+  label text counts.
+- The first time you add a link, `drift status` derives a closure with an
+  `EDGE_ADDED` event. Review it and run `drift accept <hash>`.
+- A later change to the *cited* spec moves along the citer chain. Every
+  transitively citing spec appears in the closure, plus every marker that
+  links to those specs.
 
 ### No directed cycles
 
-The spec-spec ref graph must stay acyclic. If A cites B and B cites A (directly or through a chain), the baseline edge graph becomes invalid. Behavior:
+The spec link graph must stay acyclic. If A cites B and B cites A, directly
+or through a chain, the baseline graph is invalid. Behavior:
 
-- While the cycle exists only in the SCAN (edge not yet baselined), `drift status` still derives the `EDGE_ADDED` closure normally. But `drift accept <hash>` REFUSES to write it: the post-accept baseline graph must stay acyclic. The refusal reads:
+- While the cycle is only in the SCAN (the edge is not in the baseline),
+  `drift status` still derives the `EDGE_ADDED` closure. But
+  `drift accept <hash>` refuses to write it, because the baseline graph must
+  stay acyclic. The refusal reads:
 
 ```
 accept refused: syncing this closure would create a directed cycle in the baseline (edge graph contains a directed cycle: m.a → m.b → m.a). Fix the scan instead: remove the spec link from the spec text, then re-run drift status.
 ```
 
-  This guard exists because a cycle in the baseline graph deadlocks every mutating command (status, accept, and inspect all validate the baseline before acting, and closures are derived from it).
-- Cross-referencing two related specs in both directions reads like good technical writing but creates exactly this failure, and LLM agents do it by default. Discipline that works:
-- Assign specs to layers and let refs point in one direction only (implementation cites requirement cites intent).
-- For a genuine back-reference, name the other spec in **plain text** instead of a link — readability is preserved and the graph stays acyclic.
-- When the accept refusal appears, remove one ref from the cycle in the spec text, then re-run `drift status`. The tree returns to sync without any state surgery. A baseline cycle can only exist through legacy corruption or hand-editing of state.xml; the recovery is to delete the offending `<edge .../>` line from `.drift/state.xml` by hand, then run the normal status → inspect → accept workflow.
+  The guard exists because a cycle in the baseline deadlocks every command
+  that writes (status, accept, and inspect all read the baseline first, and
+  Drift derives the closures from it).
+- Two specs that cite each other in both directions read well, but they make
+  this failure. LLM agents do it by default. This discipline works:
+- Put the specs in layers. Let a link point in one direction only
+  (implementation cites requirement, requirement cites intent).
+- For a real back-reference, name the other spec in **plain text** in place
+  of a link. The text stays readable and the graph stays acyclic.
+- When the refusal appears, remove one link from the cycle in the spec text,
+  then run `drift status` again. The tree is in sync again, with no work on
+  the state. A baseline cycle comes only from old damage or from a hand
+  edit of state.xml. To repair it, delete the bad `<edge .../>` line from
+  `.drift/state.xml` by hand, then run the normal status → inspect → accept
+  workflow.
 
 ## Closure derivation
 
-When something drifts, the closure algorithm runs:
+When a node drifts, the closure algorithm runs:
 
-1. **Seeds** — register drift events (NODE_CHANGED, NODE_ADDED, NODE_REMOVED, EDGE_ADDED, EDGE_REMOVED, EDGE_BROKEN). Each event has a seed = the citer-side party of the change.
-2. **Closure per seed** — BFS from the seed over incoming edges (citer walk). Closure membership = seed + transitive citers. Marker seeds additionally include their outgoing-edge targets (the specs they link to).
-3. **Hash** — first 8 hex chars of SHA1(sorted node IDs + sorted undirected edge keys). Stable across drift-state changes.
-4. **Merge same-hash closures** — rare; produces one closure with combined events.
+1. **Seeds** — register the drift events (NODE_CHANGED, NODE_ADDED,
+   NODE_REMOVED, EDGE_ADDED, EDGE_REMOVED, EDGE_BROKEN). Each event has a
+   seed: the citer-side party of the change.
+2. **One closure per seed** — walk from the seed over the incoming edges
+   (the citer walk). The members are the seed and the transitive citers. A
+   marker seed also includes its outgoing targets (the specs that it links
+   to).
+3. **Hash** — the first 8 hexadecimal characters of SHA1(sorted node IDs +
+   sorted undirected edge keys). The hash is stable while the members do not
+   change.
+4. **Merge closures with the same hash** — rare. It makes one closure with
+   the combined events.
 
-Closures are strictly disjoint across seeds. Two seeds produce two closures, even if they share non-seed citers.
+Closures are strictly disjoint per seed. Two seeds make two closures, even
+when they share non-seed citers.
 
 ## CLI command reference
 
 | Command | Description |
 |---|---|
-| `drift init` | Initialize `.drift/`, a starter `main.drift.md`, and `drift.jsonc`. A fresh project passes `drift check`. |
-| `drift status` | Show open closures, unlinked markers, orphan specs, and structural problems, one line each. Exit 0 when the project is read. |
-| `drift status <hash>` | Show one closure: members, the question, and the next command. Add `-vv` for the diff, `-vvv` for the content. |
+| `drift init` | Create `.drift/`, a starter `main.drift.md`, and `drift.jsonc`. A new project passes `drift check`. |
+| `drift status` | Show open closures, unlinked markers, orphan specs, and structural problems, one line each. Exit 0 when Drift can read the project. |
+| `drift status <hash>` | Show one closure: members, the question, and the next command. Add `-vv` for the diff and `-vvv` for the content. |
 | `drift status --json` | JSON output (counts, closure nodes, edges, and events). |
 | `drift check` | The gate. Exit 0 with `PASS`, or exit 1 with one line per reason. It also fails while coverage is below `coverage.target` in `drift.jsonc`. |
 | `drift inspect` | List every module, spec, marker, and edge. |
-| `drift inspect :module.spec` | Show one spec: its text, its markers, its citers. |
+| `drift inspect :module.spec` | Show one spec: its text, its markers, and its citers. |
 | `drift inspect +marker` | Show one marker: its code and its specs. |
-| `drift inspect path:line` | Show the markers that span a line — the start declaration, the region, or the end declaration — and their specs. |
-| `drift coverage` | Read-only spec coverage report: lines covered by marker ranges, spec-enforced vs unenforced, plus the size of the spec layer. Exits 0 on every successful run; exit 1 on error. `--json` for build tools. |
+| `drift inspect path:line` | Show the markers that span a line (the start declaration, the region, or the end declaration), and their specs. |
+| `drift coverage` | Read-only spec coverage report: the lines covered by marker ranges, the spec-enforced and unenforced counts, and the size of the spec layer. Exit 0 on a good run and 1 on an error. `--json` for build tools. |
 | `drift mark +marker :spec... file:start-end` | Write the marker lines, with their links, around a range. The comment style comes from the file extension. |
 | `drift rename <old> <new>` | Rename a module, a spec, or a marker. No content hash changes. |
 | `drift accept <hash>` | Mark a closure as reviewed (the 1.x `reset`). |
-| `drift accept --dangerously-override-friction <hash>` | Accept a closure, bypassing the rate-limit block (see cli.accept_friction_block). Intended for tests and CI. |
+| `drift accept --dangerously-override-friction <hash>` | Accept a closure and bypass the rate limit (see cli.accept_friction_block). For tests and CI. |
 | `drift skill` | Print this guide. |
-| `drift docs [section]` | Print the user documentation, by section. `drift skill` is this guide; `drift docs` is deeper. |
-| `drift help` | Print command reference. |
-| `drift version` | Show version. |
+| `drift docs [section]` | Print the user documentation, by section. `drift skill` is this guide; `drift docs` has more depth. |
+| `drift help [command]` | Print the command reference, or one command. |
+| `drift version` | Show the version. |
 
-Global flags: `--json`, `--help`. Color is off when `NO_COLOR` is set, `options.noColor` is true, `TERM` is `dumb`, or the output is not a terminal. There are no color flags.
+Global flags: `--json`, `--help`. Color is off when `NO_COLOR` is set, when
+`options.noColor` is true, when `TERM` is `dumb`, or when the output is not a
+terminal. There are no color flags.
 
 ## Drift events
 
-Every closure contains one or more events:
+Every closure holds one or more events:
 
 | Event | Trigger |
 |---|---|
-| `NODE_CHANGED` | baseline node's hash differs from scan hash |
-| `NODE_ADDED` | new node in scan, not in baseline |
-| `NODE_REMOVED` | baseline node not in scan |
-| `EDGE_ADDED` | new edge in scan (a spec link, or a link in a `start` declaration) |
-| `EDGE_REMOVED` | edge in baseline but not in the scan (a spec link or a marker link was removed) |
-| `EDGE_BROKEN` | scan edge whose To endpoint doesn't exist (typo, or target was deleted) |
+| `NODE_CHANGED` | the baseline hash of a node differs from the scan hash |
+| `NODE_ADDED` | a new node in the scan, not in the baseline |
+| `NODE_REMOVED` | a baseline node is not in the scan |
+| `EDGE_ADDED` | a new edge in the scan (a spec link, or a link in a `start` declaration) |
+| `EDGE_REMOVED` | an edge in the baseline, not in the scan (a spec link or a marker link was removed) |
+| `EDGE_BROKEN` | a scan edge whose target does not exist (a typo, or a deleted target) |
 
 ## Closure properties
 
-- **Identity**: 8-character hash of sorted node IDs + sorted undirected edge keys. Stable across drift-state changes within the same membership; changes only when nodes/edges are added or removed.
-- **Ephemeral**: closures exist for the current `drift status` run; not stored in state.xml.
-- **Per-seed**: each closure has one seed (the citer-side party of the change). Accept syncs only the seed's events. Non-seed citers' state is untouched.
-- **Strictly disjoint**: two seeds produce two closures, even when sharing non-seed citers. Accepting one closure never affects another.
-- **Broken edges persist**: closures with broken-edge events survive accept (the broken edge event is a no-op on accept). The user must fix the scan to clear the broken edge.
+- **Identity**: an 8-character hash of the sorted node IDs plus the sorted
+  undirected edge keys. It is stable while the members do not change. It
+  changes only when a node or an edge is added or removed.
+- **Ephemeral**: a closure exists for one `drift status` run. Drift does not
+  store it in state.xml.
+- **One seed**: each closure has one seed (the citer-side party of the
+  change). An accept syncs only the events of the seed. The state of a
+  non-seed citer does not change.
+- **Disjoint**: two seeds make two closures, even when they share non-seed
+  citers. An accept of one closure never changes another.
+- **A broken edge stays**: a closure with a broken-edge event survives an
+  accept, because the event is a no-op. The user must fix the scan to clear
+  the broken edge.
 
 ## Decision tree
 
 <!-- d~start(+skilldt, :cli.skill_decision_tree) -->
 
-Drift is a deterministic signal — it reports that a hash changed but does not judge whether the change is semantically consistent with the spec. The decision tree is the rubric you (human or LLM) apply to decide what to fix before accepting.
+Drift is a deterministic signal. It reports that a hash changed. It does not
+judge whether the change agrees with the spec. Use this table to decide what
+to fix before an accept.
 
-For each event in the closure, ask the question in the right column and act:
+For each event in the closure, ask the question and act:
 
-| Event kind                | Question to ask                                                       | If yes                                   | If no                                              |
-| ------------------------- | -------------------------------------------------------------------- | ---------------------------------------- | -------------------------------------------------- |
-| `NODE_CHANGED` on marker  | Does the code still implement the spec?                              | Accept the closure                        | Fix the code so it does, then accept              |
-| `NODE_CHANGED` on spec    | Does the spec still describe what the code does?                      | Accept the closure                        | Fix the spec text (or the code, whichever is wrong), then accept |
-| `NODE_ADDED`              | Is this node supposed to be tracked here?                             | Accept the closure                        | Delete or relink the file/entity, then accept      |
-| `NODE_REMOVED`            | Was this deletion intentional?                                       | Accept the closure                        | Restore the file, then accept                      |
-| `EDGE_ADDED`              | Is the new ref intentional?                                          | Accept the closure                        | Remove the ref from the spec text, then accept     |
-| `EDGE_REMOVED`            | Was the removal intentional?                                         | Accept the closure                        | Restore the ref in the spec text, then accept      |
-| `EDGE_BROKEN`             | (always — drift can't auto-fix)                                       | Fix the scan: add the missing spec, or remove the ref | — |
+| Event | Question | If yes | If no |
+|---|---|---|---|
+| `NODE_CHANGED` on a marker | Does the code still implement the spec? | Accept the closure. | Fix the code, then accept. |
+| `NODE_CHANGED` on a spec | Does the spec still describe the code? | Accept the closure. | Fix the spec or the code, then accept. |
+| `NODE_ADDED` | Must Drift track this node? | Accept the closure. | Delete the file or node, or link it, then accept. |
+| `NODE_REMOVED` | Is the deletion intended? | Accept the closure. | Restore the file, then accept. |
+| `EDGE_ADDED` | Is the new link intended? | Accept the closure. | Remove the link, then accept. |
+| `EDGE_REMOVED` | Is the removal intended? | Accept the closure. | Restore the link, then accept. |
+| `EDGE_BROKEN` | (always) | Fix the scan: add the spec, or remove the link. | — |
 
-When two events live in the same closure (e.g. spec text changed AND the linked marker hash changed), the closure's hash stays the same; accept syncs the seed's events, which includes both.
+When two events share one closure (for example, the spec text changed and
+the linked marker hash changed), the closure hash does not change. An accept
+syncs the events of the seed, which includes both.
 
 <!-- d~end(+skilldt) -->
 
 ## Verbosity and dry-run
 
-Three verbosity levels: `-v` (the default), `-vv`, and `-vvv`. A higher level adds detail, in text and in JSON.
+Three verbosity levels: `-v` (the default), `-vv`, and `-vvv`. A higher level
+adds detail, in text and in JSON.
 
-- `drift status -v`: one line per item. `-vv`: the events of each closure. `-vvv`: the diff of every closure.
-- `drift status <hash> -v`: the members and the question. `-vv`: the diff of each changed node. `-vvv`: the content of each member.
-- `drift inspect <ref> -v`: the graph, without content. `-vv`: the content of the item. `-vvv`: the content of its neighbors.
+- `drift status -v`: one line per item. `-vv`: the events of each closure.
+  `-vvv`: the diff of every closure.
+- `drift status <hash> -v`: the members and the question. `-vv`: the diff of
+  each changed node. `-vvv`: the content of each member.
+- `drift inspect <ref> -v`: the graph, without content. `-vv`: the content of
+  the item. `-vvv`: the content of its neighbors.
 - `drift check -v`: one line per reason. `-vv`: the items behind each reason.
 
-Every command accepts `--dry-run`. A command that reads (`status`, `check`, `inspect`, `coverage`, `help`, `skill`, `version`) ignores the flag and keeps its normal exit code, so `drift check --dry-run` still fails on a dirty tree. A command that writes (`init`, `accept`, `mark`, `rename`, `doctor version-migrate`) prints what it would change, writes nothing, and exits 3.
+Every command accepts `--dry-run`. A command that reads (`status`, `check`,
+`inspect`, `coverage`, `docs`, `help`, `skill`, `version`) ignores the flag
+and keeps its normal exit code. So `drift check --dry-run` still fails on a
+dirty tree. A command that writes (`init`, `accept`, `mark`, `rename`,
+`doctor version-migrate`) prints what it would change, writes nothing, and
+exits 3.
 
 ## Output modes
 
-Every command supports three modes:
+Every command has three modes:
 
-- **Plain** (default when piped) — stable text, no ANSI.
-- **Color** (default in TTY) — one fixed palette and syntax highlighting.
+- **Plain** (the default in a pipe) — stable text, no ANSI.
+- **Color** (the default in a terminal) — one fixed palette and syntax
+  highlighting.
 - **JSON** (`--json`) — structured output.
 
-JSON guidance for agents: use `--json` where you want structure to parse — `drift status --json` for closure hashes, `drift inspect --json` for inventory, `drift coverage --json` for coverage numbers in build tools (raw counts only, no presentation fields). Do NOT default to it for `drift status <hash>`: the human-readable unified diff is the review artifact, and reading it is the review step. Parsing the diff as JSON to skip reading it defeats the point.
+Use `--json` where you need structure to parse: `drift status --json` for
+closure hashes, `drift inspect --json` for the inventory, and
+`drift coverage --json` for coverage numbers in a build tool (raw counts
+only). Do NOT use it by default for `drift status <hash>`. The
+human-readable diff is the review artifact, and reading it is the review
+step. If you parse the diff as JSON to skip the reading, you skip the review.
 
 ## Color
 
-Drift has one fixed palette, readable on white and black terminals. It uses only the standard ANSI colors: red for removed, broken, and failed; green for added, clean, and passed; magenta for changed; bold for references and the next command. Color never carries meaning alone. Color is off when `NO_COLOR` is set, when `options.noColor` is true in `drift.jsonc`, when `TERM` is `dumb`, or when the output is not a terminal. There are no themes and no color flags.
-
+Drift has one fixed palette, readable on a white or a black terminal. It uses
+only the standard ANSI colors: red for removed, broken, and failed; green for
+added, clean, and passed; magenta for changed; and bold for references and
+the next command. Color never carries meaning alone. Color is off when
+`NO_COLOR` is set, when `options.noColor` is true in `drift.jsonc`, when
+`TERM` is `dumb`, or when the output is not a terminal. There are no themes
+and no color flags.
 
 ## The `.drift/` directory
 
-- `state.xml` — baseline (v4). Specs, markers, edges. No resolutions table. Commit to git.
-- `baselines.bin` — gob-encoded packfile of content-addressed baseline snapshots. Commit to git.
-- `drift.jsonc` — optional project settings (at the project root, not in `.drift/`): `options.noColor` and the `coverage` policy that `drift check` enforces. Commit to git.
-- `drift-session.lock` — runtime lock acquired for the duration of each CLI invocation. Do NOT commit (gitignored).
-- `friction.json` — rate-limit telemetry: Unix-second timestamps of recent successful non-dry-run accepts, used to block rapid batch dismissal (see cli.accept_friction_block). Do NOT commit (gitignored).
+- `state.xml` — the baseline (v4). The specs, markers, and edges. No
+  resolutions table. Commit it to git.
+- `baselines.bin` — a gob packfile of content snapshots. Commit it to git.
+- `drift.jsonc` — the optional project settings, at the project root and not
+  in `.drift/`: `options.noColor` and the `coverage` policy that
+  `drift check` enforces. Commit it to git.
+- `drift-session.lock` — the runtime lock for one CLI call. Do NOT commit it
+  (gitignored).
+- `friction.json` — the rate-limit telemetry: Unix-second timestamps of the
+  recent good accepts, used to block a rapid batch. Do NOT commit it
+  (gitignored).
 
-## Ignoring files
+## Ignore files
 
-The scanner auto-detects text files and scans them for markers. To exclude files from scanning (e.g. generated code, vendored dependencies), create a `drift.ignore` file at the project root with one pattern per line. Patterns use `.gitignore` syntax.
+The scanner finds text files and scans them for markers. To keep a file out
+of the scan (for example generated code or a vendored dependency), create a
+`drift.ignore` file at the project root. Write one pattern per line. The
+patterns use the `.gitignore` syntax.
 
 ## Line endings
 
-All hashing is content-addressed — the exact bytes matter. A CRLF↔LF conversion rewrites many hashes at once and produces phantom `NODE_CHANGED` closures with no semantic change behind them (~20 phantom events from one bad checkout is typical). Pin line endings for drift-tracked files in `.gitattributes` at the project root:
+Drift hashes the exact bytes. A CRLF-to-LF change rewrites many hashes at
+once and makes `NODE_CHANGED` closures with no real change behind them. One
+bad checkout usually makes about 20 such events. Pin the line endings of the
+Drift-tracked files in `.gitattributes` at the project root:
 
 ```
 *.drift.md text eol=lf
 ```
 
-Apply the same pinning to marker-bearing source files per your language's convention. This matters most on mixed teams — a tool developed on Linux and consumed on Windows will otherwise churn.
+Pin the marker-bearing source files in the same way, by the rule of your
+language. This matters most on a mixed team. A tool that a developer writes
+on Linux and a second developer uses on Windows will churn without the pin.
 
 ## Why no bulk accept?
 
-`drift accept <hash>` accepts exactly ONE closure per invocation. There is no `--all`, no glob, no multi-arg form. This friction is the point: a bulk accept would let an LLM blindly mark everything as reviewed without actually reviewing the changes. The intended workflow is todo → diff --all → accept one closure at a time.
+`drift accept <hash>` accepts exactly one closure per call. There is no
+`--all`, no glob, and no multi-argument form. This friction is on purpose. A
+bulk accept would let an LLM mark everything as reviewed without a review.
+The workflow is `drift status` → `drift status <hash>` → `drift accept
+<hash>`, one closure at a time.
 
-A runtime rate-limit layer additionally blocks the 4th accept within any 30-second window. The block enforces per-closure review pacing on top of the one-at-a-time structural rule. `--dangerously-override-friction` bypasses the block (emits a stderr squawk and a `warning` field in JSON output); the flag exists for tests and CI but is not advertised in the block's error message.
+A rate-limit layer also blocks the 4th accept in a 30-second window. The
+block adds a review pace on top of the one-at-a-time rule.
+`--dangerously-override-friction` bypasses the block (it prints a warning on
+stderr and adds a `warning` field to the JSON output). The flag is for tests
+and CI, and it is not in the block error message.
 
 ## Edge cases
 
-- **A 1.x project**: a `*.drift.xml` spec file or a `D! id=` marker line is not read. The scan fails on an XML spec file and names `drift doctor version-migrate`. Run that command to convert the project.
-- **Unpaired declarations**: a `start` without a matching `end` (or vice versa) is an error. The error names the file and the line.
-- **Nested/overlapping markers**: supported. Declaration lines inside a region are cut at the sigil before hashing.
-- **Deleted specs/markers**: kept in baseline with empty scan hash → NODE_REMOVED event. Accept removes from baseline.
-- **Orphan specs/markers**: 1-node closures. Accepted with `drift accept <hash>` like any other closure.
-- **Broken edges**: EDGE_BROKEN events. Closures containing only broken-edge events are refused on accept — fix the scan (add the missing spec or remove the link). When the target matches exactly one known spec, the event line includes a `did you mean "module.localid"?` hint.
-- **`drift accept` semantics**: syncs the closure's seed events to baseline. Prints "Closure HASH resolved. Baseline updated." on success.
-- **Exit codes**: `drift status` exits 0 when it can read the project, and 2 on an error. `drift check` exits 0 clean, 1 with one line per reason, and 2 on an error. `drift accept` exits 0 on success, 2 on a friction block, and 3 on a dry-run preview. Exit 1 is for `drift check` only (not clean). Every usage or argument error is exit 2.
+- **A 1.x project**: Drift does not read a `*.drift.xml` spec file or a
+  `D! id=` marker line. The scan fails on an XML spec file and names
+  `drift doctor version-migrate`. Run that command to convert the project.
+- **Unpaired declarations**: a `start` with no matching `end` (or the other
+  way around) is an error. The error names the file and the line.
+- **Nested and overlapping markers**: allowed. Drift cuts each declaration
+  line inside a region at the sigil before it hashes.
+- **Deleted specs and markers**: Drift keeps them in the baseline with an
+  empty scan hash and makes a NODE_REMOVED event. An accept removes them from
+  the baseline.
+- **Orphan specs and markers**: one-node closures. Accept them with
+  `drift accept <hash>` like any other closure.
+- **Broken edges**: EDGE_BROKEN events. Drift refuses a closure with only
+  broken-edge events. Fix the scan: add the missing spec or remove the link.
+  When the target matches exactly one known spec, the event line adds a
+  `did you mean "module.localid"?` hint.
+- **`drift accept` semantics**: it syncs the seed events of the closure into
+  the baseline. On success it prints "Closure HASH resolved."
+- **Exit codes**: `drift status` exits 0 when it can read the project, and 2
+  on an error. `drift check` exits 0 when clean, 1 with one line per reason,
+  and 2 on an error. `drift accept` exits 0 on success, 2 on a friction
+  block, and 3 on a dry-run preview. Exit 1 is for `drift check` only. Every
+  usage or argument error is exit 2.
 
 ## Examples
 
 ```sh
-# Initialize a new project.
+# Start a new project.
 drift init
 
-# Place markers in code: a start declaration with the specs above the code,
+# Mark the code: a start declaration with the specs above the code,
 # and an end declaration below it.
 
-# Check what drifted.
+# See what drifted.
 drift status
 
-# Review a closure.
+# Review one closure.
 drift status a3f7b2c1
 
-# Resolve the closure.
+# Accept the closure.
 drift accept a3f7b2c1
 
-# Use JSON for programmatic consumption.
+# Use JSON for a program.
 drift status --json
 
-# Check spec coverage (read-only, exit 0 without a policy file).
+# See the spec coverage (read-only, exit 0 with no target).
 drift coverage
 drift coverage --json
 
-# Enforce a coverage target from drift.jsonc (build gate).
+# Enforce the coverage target from drift.jsonc (the build gate).
 drift check
 ```
 
 ## Cookbook
 
-How-to recipes for common agent tasks. Cookbook entries cover periodic or large-scale operations; the main workflow sections above cover daily per-closure work.
+Recipes for common agent tasks. A cookbook entry covers a periodic or a
+large operation. The workflow sections above cover the daily per-closure
+work.
 
 <!-- d~start(+skillaudit, :cli.spec_audit_pattern) -->
 
 ### How to run a spec audit
 
-`drift status` reports hash drift — when a marker's bytes or a spec's canonical hash changed. It does NOT verify that the spec text actually describes the code. To catch semantic drift that hash-based detection can't see, run a periodic spec audit: a parallel pass where each spec is graded against its linked marker (or, for unlinked specs, against its citers).
+`drift status` reports hash drift: a changed marker byte or a changed spec
+hash. It does NOT check that the spec text still describes the code. To find
+semantic drift that a hash cannot see, run a spec audit. An audit grades each
+spec against its marker (or, for an intent spec, against its citers). Run an
+audit now and then.
 
-The pattern below assumes a coding harness that can spawn subagents in parallel. A single human can run the same phases serially against slices of the spec list. Expected yield for a 150-spec project: ~80% of specs aligned, ~12% misaligned, ~4% violated, ~3% unclear. Partition roughly 15 subagents at ~10 specs each.
+The pattern below needs a harness that can run subagents together. A person
+can run the same phases one after another on parts of the spec list. For a
+150-spec project, expect about 80% aligned, about 12% misaligned, about 4%
+violated, and about 3% unclear. Use about 15 subagents with about 10 specs
+each.
 
-**Phase 0 — Build the audit index (once).**
+**Phase 0 — Build the audit index (one time).**
 
-The harness builds a compact index so each subagent starts with ground truth in hand, instead of re-discovering the citation graph.
+The harness builds a small index, so each subagent starts with the facts
+instead of finding the link graph again.
 
 ```sh
-# Full inventory of specs, markers, edges.
+# The full inventory of specs, markers, and edges.
 drift inspect --json
 
-# For each spec id in the inventory, get the closure structure (no content bytes).
+# For each spec ID in the inventory, the closure structure (no content).
 drift inspect :spec-id --json
 ```
 
-From these two outputs, build an index with one entry per spec. Example entry shape:
+From these two outputs, build an index with one entry per spec:
 
 ```json
 {
@@ -389,100 +565,126 @@ From these two outputs, build an index with one entry per spec. Example entry sh
 }
 ```
 
-For unlinked specs, set `linked_marker`, `filepath`, and `line_range` to null and `group_id` to the spec_id itself. Specs sharing a marker share a `group_id` (the marker id) — audit the code region once, split the verdict across the specs. Pass each subagent only the slice of the index covering their assigned specs.
+For an unlinked spec, set `linked_marker`, `filepath`, and `line_range` to
+null and set `group_id` to the spec ID. Specs that share a marker share a
+`group_id` (the marker ID): read the code region one time and divide the
+verdict across the specs. Give each subagent only the part of the index for
+its specs.
 
-**Phase 1 — Spawn subagents (parallel).**
+**Phase 1 — Start the subagents (together).**
 
-Partition the spec list across ~15 subagents at ~10 specs each. Each subagent receives its slice of the index plus this rubric:
+Divide the spec list across about 15 subagents with about 10 specs each. Give
+each subagent its part of the index and this rubric:
 
-- For each assigned spec, fetch content with `drift inspect :id --json`.
-- List each requirement R1, R2, … with RFC 2119 keywords (MUST, MUST NOT, SHOULD, MAY).
-- For specs WITH a linked marker: per requirement, read the marker code region and grade `aligned` / `misaligned` / `unclear`. Cite `file:line` for every verdict.
-- For specs WITHOUT a marker (intent/glossary/conceptual): check internal consistency and spot-check that the contract is reflected in citers. Verdict `holds` / `violated` / `unclear`.
-- For specs sharing a marker (same `group_id` in the index): audit the code region ONCE, then split the verdict across the specs.
-- Return a structured JSON table (not prose). Each finding has: `spec_id`, `overall`, `requirements` (map of R-id to `{verdict, evidence}`), `notes`.
-- Do NOT propose fixes. Diagnose only. The separation is deliberate — a human reviews the audit before any code changes, and the audit pass itself MUST NOT auto-resolve the drift closures it may open by editing spec text or relocating markers.
+- For each spec, get the content with `drift inspect :id --json`.
+- List each requirement R1, R2, and so on with the RFC 2119 keywords (MUST,
+  MUST NOT, SHOULD, MAY).
+- For a spec WITH a marker: for each requirement, read the marker code and
+  grade `aligned`, `misaligned`, or `unclear`. Cite `file:line` for each
+  verdict.
+- For a spec WITHOUT a marker (intent, glossary, or conceptual): check the
+  internal consistency and spot-check that the citers hold the contract.
+  Verdict `holds`, `violated`, or `unclear`.
+- For specs that share a marker (the same `group_id`): read the code region
+  ONCE, then divide the verdict across the specs.
+- Return a JSON table (not prose). Each finding has `spec_id`, `overall`,
+  `requirements` (a map from the R ID to `{verdict, evidence}`), and `notes`.
+- Do NOT propose a fix. Diagnose only. A person reads the audit before any
+  code change. The audit MUST NOT accept the closures that it opens by a
+  spec-text edit or a marker move.
 
-Efficiency rules for subagents:
+Rules for a subagent:
 
-- Batch `drift inspect` calls and file reads — send multiple tool calls in one message.
-- Use `--json` for all drift invocations; plain text output is verbose.
-- Don't re-discover ground truth — the index has marker paths, line ranges, and citations.
+- Batch the `drift inspect` calls and the file reads: send several tool
+  calls in one message.
+- Use `--json` for every Drift call. The plain output is long.
+- Do not find the facts again. The index holds the marker paths, the line
+  ranges, and the links.
 
-**Phase 2 — Synthesize (once).**
+**Phase 2 — Combine the results (one time).**
 
-After all subagents return, the harness runs a synthesis LLM pass over the K JSON verdict tables. The synthesis does four things:
+After the subagents return, the harness runs one LLM pass over the JSON
+verdict tables. The pass does four things:
 
-- **Cross-spec contradictions**: scan every spec's R-text against every other spec's R-text. The parallel agents only catch contradictions that happen to fall within one agent's slice; the synthesis pass catches cross-slice contradictions (e.g. one spec says "14 elements", a cited spec says "18 elements").
-- **Deduplicate**: cluster findings that point at the same code region or the same contradiction.
+- **Cross-spec contradictions**: compare the requirement text of each spec
+  with the requirement text of every other spec. A subagent sees only its
+  own part. The pass finds a contradiction across two parts (for example,
+  one spec says "14 elements" and a cited spec says "18 elements").
+- **Deduplicate**: group the findings that name the same code region or the
+  same contradiction.
 - **Triage by fix direction**:
-  - Hard MUST violation → fix the code (or update the spec if the spec is wrong and code is right).
-  - Spec-text staleness (spec behind code, no hash drift) → update the spec text.
-  - Marker placement (marker wraps wrong region) → relocate the marker, and keep its `start` declaration with it.
-  - Unclear → flag for human review.
+  - A hard MUST violation → fix the code (or the spec, if the spec is wrong
+    and the code is right).
+  - Stale spec text (the spec is behind the code, with no hash drift) →
+    update the spec text.
+  - Marker placement (the marker wraps the wrong region) → move the marker,
+    and keep its `start` declaration with it.
+  - Unclear → set it for a person to read.
 
-**After fixes land, close the loop with drift's normal workflow.** Each fix to spec text or marker placement is itself a drift event: run `drift status` to see the new closure(s), `drift status <hash>` to review the change, `drift accept <hash>` to baseline it. The audit doesn't replace `drift status`; it runs alongside it to catch semantic drift that hash-based detection can't see.
+**After the fixes land, close the loop with the normal workflow.** Each fix
+to the spec text or to the marker placement is a drift event: run
+`drift status` for the new closures, `drift status <hash>` for a review, and
+`drift accept <hash>` for the baseline. An audit does not replace
+`drift status`. It runs next to it to find the semantic drift that a hash
+cannot see.
 
 <!-- d~end(+skillaudit) -->
 
+## Patterns
 
-## Design patterns
+Repeatable workflows for a project that uses Drift. Each pattern gives the
+case, the numbered steps, the expected result, and the traps. Do not delete a
+pattern when you add a new one.
 
-Repeatable workflows for building with drift and using drift with LLM coding
-agents. This section is the interim home for patterns; they graduate to the
-drift book later. Each pattern: when to use, numbered steps, expected yield,
-pitfalls. Do not delete existing patterns when adding new ones.
+**Capture rule.** When a session finds a general Drift workflow (an audit, a
+migration, a setup, or a review loop), record it here. Name it, write it in
+the pattern shape, and keep it short. The first pattern is the parallel spec
+audit.
 
-**Capture rule.** When a session discovers or successfully applies a
-generalized drift workflow (an audit, a migration, an onboarding, a review
-loop), record it here: name it, write it in the pattern shape above, keep it
-short and procedural, one pattern per section. The first recorded pattern is
-the parallelized spec audit, below.
+### Pattern: parallel spec audit
 
-### Pattern: parallelized spec audit
-
-**When to use.** Periodic maintenance on a mature drift project (monthly, or
-after a large change wave). Hash drift was all resolved (`drift status` clean)
-but specs may still be semantically stale — text that never changed while the
-code under it moved. Hash comparison cannot see this; only reading can.
+**When to use.** Periodic work on a mature Drift project (each month, or
+after a large change). The hash drift is gone (`drift status` is clean), but
+a spec may be stale: the text did not change while the code moved. A hash
+comparison cannot see this. Only a reading can.
 
 **Steps.**
 
-1. **Inventory the closure graph (once, cheap).** `drift inspect --json` gives
-   every spec, marker, and edge. Run union-find over the edges to partition
-   specs into citation-closure components (groups of specs that transitively
-   cite each other). Expect a power-law: a few big closures, many singletons.
-   Never split a closure across agents; a walker must see its whole closure.
-2. **Build the audit index (once).** One entry per spec: spec id, spec file,
-   linked marker with file:line region, cited-by/cites lists. Specs sharing a
-   marker share the region — audit it once, split the verdicts. Pass each
-   subagent only its slice of the index.
-3. **Walk closures in parallel.** One subagent per bundle (target ~10-25
-   specs, singletons bundled by code area so marker regions are read once).
-   Each walker: extracts RFC 2119 requirements per spec, grades against the
-   marker region (`aligned` / `misaligned` / `unclear` with file:line
-   evidence) or, for no-marker conceptual specs, checks internal consistency
-   and citers (`holds` / `violated` / `unclear`). Diagnose only — no fixes,
-   no drift mutations.
-4. **Synthesize across closures (once).** One pass over all verdict tables:
-   cross-closure contradictions (the parallel walkers cannot see each
-   other's slices), dedupe, triage by fix direction (fix code / fix spec /
-   fix marker placement / human review).
-5. **Close the loop.** Every accepted fix is a normal drift event: `drift
-   todo` → `drift status <hash>` → `drift accept <hash>`. Findings land in a
-   report file first; nothing is fixed inline.
+1. **Inventory the closure graph (one time, cheap).** `drift inspect --json`
+   gives every spec, marker, and edge. Group the specs into link components
+   (specs that cite each other). Expect a few large groups and many single
+   specs. Never divide a group across agents: a reader must see the whole
+   group.
+2. **Build the audit index (one time).** One entry per spec: the spec ID, the
+   spec file, the linked marker with its `file:line` region, and the cites
+   and cited-by lists. Specs that share a marker share the region: read it
+   once and divide the verdicts. Give each subagent only its part.
+3. **Read the groups together.** One subagent per group (about 10 to 25
+   specs; group the single specs by code area, so a marker region is read one
+   time). Each reader takes the RFC 2119 requirements of each spec and grades
+   them against the marker region (`aligned`, `misaligned`, `unclear`, with
+   `file:line` evidence). For a spec with no marker, the reader checks the
+   internal consistency and the citers (`holds`, `violated`, `unclear`).
+   Diagnose only. No fix and no Drift change.
+4. **Combine the groups (one time).** One pass over the verdict tables:
+   contradictions across groups (a reader cannot see another part), group the
+   same findings, and set the fix direction (fix the code, the spec, the
+   marker, or a person reads it).
+5. **Close the loop.** Each accepted fix is a normal drift event:
+   `drift status` → `drift status <hash>` → `drift accept <hash>`. Write the
+   findings to a report file first. Fix nothing in line.
 
-**Expected yield.** On a 200-spec project: ~9 subagents in one parallel wave;
-typically ~80% aligned, with a handful of misaligned or stale-but-stable
-specs — text whose hash never changed while the code moved. That last class
-is invisible to `drift status` and is the audit's whole reason to exist.
+**Expected result.** On a 200-spec project: about 9 subagents in one wave,
+about 80% aligned, and a few misaligned or stale specs. The stale class has a
+hash that did not change while the code moved. `drift status` cannot see it.
+It is the reason for the audit.
 
-**Pitfalls.**
+**Traps.**
 
-- Splitting a closure across walkers loses cross-references; keep closures
-  whole, or split only the giant closure by file area and rely on synthesis
-  for cross-slice contradictions.
-- Letting walkers "just fix it" destroys the review trail; findings only,
+- A group that is split across readers loses a cross-reference. Keep a group
+  together, or split only a very large group by file area and let the combine
+  pass find the cross-part contradiction.
+- A reader that "just fixes it" loses the review trail. Write the findings,
   then fix through the normal per-closure workflow.
-- Partitioning by spec count instead of closures spreads a closure's specs
-  across agents, so nobody reads the whole citation context.
+- A split by spec count in place of groups puts the specs of one group on
+  different agents, so nobody reads the whole link context.

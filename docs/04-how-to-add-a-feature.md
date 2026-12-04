@@ -2,52 +2,50 @@
 
 [&larr; How to add drift to a project](03-how-to-add-drift-to-a-project.md) | [Index](index.md) | [How to fix a bug &rarr;](05-how-to-fix-a-bug.md)
 
-Now let's add a new feature to our todo app and watch the agent handle
-it end-to-end. We'll add a "delete todo" feature. The agent will
-write the spec, write the code, place the marker, link it, and verify
-everything is clean. This is the workflow you'll use every time the
-agent adds something new.
+This chapter adds a feature to the todo app and shows the full agent
+workflow. The feature is "delete todo". The agent writes the spec, writes
+the code, places the marker, links it, and checks the result. You use this
+workflow every time the agent adds something.
 
 <!-- d~start(+docfeat, :docs.chapter_04_add_feature) -->
 
 ## Prompt the agent
 
-You prompt; the agent writes specs and code. Here's a typical prompt:
+You prompt. The agent writes the specs and the code. A typical prompt:
 
 ```
-Add a feature to let users delete their own todos. Only the todo
-owner can delete, return an error if another user tries.
+Add a feature that lets users delete their own todos. Only the todo
+owner can delete. Return an error if another user tries.
 ```
 
-The agent translates this into a spec, compressed intent that the
-scanner can verify against the code.
+The agent turns the prompt into a spec that the scanner can check against
+the code.
 
 ## Write the spec
 
 The agent adds the spec to `app.drift.md`:
 
 <!-- d~ignoreStart() -->
-```xml
-<spec id="delete_todo">
-  Delete a todo item. Only the owner can delete their own todo.
-  Returns an error if the requester is not the owner.
-</spec>
+```markdown
+## delete_todo
+
+Delete a todo item. Only the owner can delete the todo. Return an error
+if the requester is not the owner.
 ```
 <!-- d~ignoreEnd() -->
 
-You might wonder: what makes a good spec? The answer is specificity
-without brittleness. "Only the owner can delete" is verifiable and
-stable across refactors. "Check ownership using the user_id field"
-is too specific. It breaks if the field is renamed. "Handle errors
-properly" is too vague to verify at all.
+What makes a good spec? The answer is specificity without rigidity. "Only
+the owner can delete" is checkable and stable across refactors. "Check the
+owner with the user_id field" is too specific. It breaks if the field is
+renamed. "Handle errors correctly" is too vague to check.
 
 ## Write the code and place the marker
 
-The agent writes the implementing code and wraps it with a marker:
+The agent writes the code and wraps it with a marker:
 
 <!-- d~ignoreStart() -->
 ```python
-# `d~start(+dtodo)`
+# d~start(+dtodo, :app.delete_todo)
 def delete_todo(todo_id, requester_id):
     todo = next((t for t in todos if t["id"] == todo_id), None)
     if todo is None:
@@ -55,31 +53,27 @@ def delete_todo(todo_id, requester_id):
     if todo["owner"] != requester_id:
         raise PermissionError("not the owner")
     todos.remove(todo)
-# `d~end(+dtodo)`
+# d~end(+dtodo)
 ```
 <!-- d~ignoreEnd() -->
 
-The marker wraps the entire implementation region. The shortcode
-`dtodo` contains no dot. The scanner hashes the lines between the
-markers, excluding the declarations.
+The marker wraps the whole function. The marker ID `dtodo` contains no dot.
+The scanner hashes the lines between the declarations. It leaves out the
+declaration lines.
 
-## Link and verify
+## Check the result
 
-The agent links the marker to the spec and checks for drift:
+The agent runs `drift status`, accepts the new nodes, and runs `drift
+check`:
 
 ```bash
-<!-- d~ignoreStart() -->
-// d~start(+dtodo, :app.delete_todo)
-<!-- d~ignoreEnd() -->
-
-$ drift status
-No changes detected. 3 specs, 3 markers, 3 edges in sync.
+$ drift check
+PASS
 ```
 
-The feature is tracked. Any future change to the spec or the code
-inside the marker will produce a closure for the agent to review.
-That's it. The agent handled the entire feature, from prompt to
-tracked implementation.
+The feature is tracked. A later change to the spec or to the code inside
+the marker makes a closure for the agent to review. The agent did the whole
+feature, from the prompt to the tracked code.
 
 <!-- d~end(+docfeat) -->
 
@@ -87,12 +81,12 @@ tracked implementation.
 
 <!-- d~start(+docfeat_ex, :docs.chapter_04_add_feature) -->
 
-**Goal:** Prompt your agent to add another feature to the todo app -
-maybe "mark a todo as complete" or "edit the todo title." Watch it
+**Goal:** Prompt your agent to add another feature to the todo app, such
+as "mark a todo as complete" or "edit the todo title". Watch the agent
 write the spec, place the marker, link them, and run `drift status`.
 
-**Verify:** The agent's `drift status` reports "No changes detected" with
-the spec and marker counts incremented.
+**Check:** The agent's `drift check` prints `PASS`. The spec and marker
+counts are larger.
 
 <!-- d~end(+docfeat_ex) -->
 

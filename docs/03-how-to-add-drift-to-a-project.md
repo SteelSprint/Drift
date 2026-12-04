@@ -2,14 +2,13 @@
 
 [&larr; Getting started](02-getting-started.md) | [Index](index.md) | [How to add a feature &rarr;](04-how-to-add-a-feature.md)
 
-In this chapter, we'll walk through adding drift to an existing
-codebase. A small Python todo app. You'll see exactly what the agent
-does during bootstrap: surveying code, writing retroactive specs,
-placing markers, and resolving the initial closures. This is the
-workflow every new drift user goes through.
+This chapter adds Drift to an existing codebase. The example is a small
+Python todo app. You see what the agent does during setup: reads the code,
+writes specs for it, places markers, and accepts the first closures. Every
+new Drift user does this.
 
-If you don't have a project handy, create a simple `app.py` with a few
-functions. We'll use this todo app throughout the rest of the book:
+If you have no project, create a simple `app.py` with a few functions. We
+use this todo app in the rest of the book:
 
 ```python
 todos = []
@@ -27,129 +26,110 @@ def list_todos(user_id):
 
 <!-- d~start(+docaddp, :docs.chapter_03_add_drift_to_project) -->
 
-## Survey existing code
+## Read the existing code
 
-Tell the agent to survey the codebase and identify rules worth specing:
+Tell the agent to read the code and find the rules:
 
 ```
-Run drift skill, then survey this codebase. Identify the key rules
-and behaviors this project enforces. Write a spec for each rule and
-place markers around the code that implements it.
+Run drift skill, then read this codebase. Find the main rules and
+behaviors. Write one spec for each rule. Place markers around the code
+that implements each rule.
 ```
 
-The agent reads `drift skill`, walks the codebase, and identifies
-behaviors that are rules, not just implementation details. In our
-todo app, good spec candidates include:
+The agent reads `drift skill`, reads the code, and finds the behaviors that
+are rules, not details. In the todo app, two good specs are:
 
-- "The title must not be empty" (validation in `create_todo`)
-- "Todos are scoped per user" (filtering in `list_todos`)
+- "The title must not be empty" (the check in `create_todo`)
+- "Todos are scoped per user" (the filter in `list_todos`)
 
-These are rules the project enforces. If the agent later changes the
-code in a way that breaks one of these rules, drift will catch it.
+These are rules that the project enforces. If the agent later breaks one,
+Drift catches it.
 
-## Write specs
+## Write the specs
 
-The agent writes each rule as a spec, compressed intent in a
-`*.drift.md` file:
+The agent writes each rule as a spec in a `*.drift.md` file:
 
 <!-- d~ignoreStart() -->
-```xml
-<module name="app">
-  <spec id="create_todo">
-  Create a new todo item. The title must not be empty.
-  Returns the new todo with an auto-incremented id.
-  </spec>
+```markdown
+# app
 
-  <spec id="list_todos">
-  List all todos belonging to the requesting user.
-  Does not return todos owned by other users.
-  </spec>
-</module>
+## create_todo
+
+Create a new todo item. The title must not be empty. Return the new todo
+with an auto-incremented id.
+
+## list_todos
+
+List all todos that belong to the requesting user. Do not return todos
+owned by other users.
 ```
 <!-- d~ignoreEnd() -->
 
-You might notice these specs are short. That's the point. A good spec
-captures the rule in one or two sentences. It doesn't dictate
-implementation. "The title must not be empty" is verifiable. "Check
-if len(title) == 0 on line 4" is too brittle. It breaks on refactor.
+The specs are short. That is the point. A good spec holds the rule in one
+or two sentences. It does not force an implementation. "The title must not
+be empty" is checkable. "Call len(title) == 0 on line 4" is too rigid. It
+breaks on a refactor.
 
-## Place markers
+## Place the markers
 
-Next, the agent wraps the implementing code with markers:
+Next, the agent wraps the code with markers:
 
 <!-- d~ignoreStart() -->
 ```python
-# `d~start(+ctodo)`
+# d~start(+ctodo, :app.create_todo)
 def create_todo(title, user_id):
     if not title:
         raise ValueError("title must not be empty")
     todo = {"id": len(todos) + 1, "title": title, "owner": user_id}
     todos.append(todo)
     return todo
-# `d~end(+ctodo)`
+# d~end(+ctodo)
 ```
 <!-- d~ignoreEnd() -->
 
-The shortcode `ctodo` contains no dot. Any text file is a valid marker
-host, Python, Go, JavaScript, YAML, you name it. The scanner hashes
-the lines between the markers, excluding the declarations themselves.
+The marker ID `ctodo` contains no dot. Any text file can hold a marker:
+Python, Go, JavaScript, YAML, and more. The scanner hashes the lines
+between the declarations. It leaves out the declaration lines.
 
-## Link and resolve
+## Review and accept
 
-The agent links each marker to its spec:
-
-```
-<!-- d~ignoreStart() -->
-// d~start(+ctodo, :app.create_todo)
-<!-- d~ignoreEnd() -->
-```
-
-Then it runs `drift status`:
+The agent runs `drift status`:
 
 ```bash
 $ drift status
-2 closure(s) with drift.
-
-Closure a1b2c3d4  (2 nodes: 1 specs, 1 markers; 1 edge)
-  Events:
-    [NODE-ADDED] spec "app.create_todo"
-    [NODE-ADDED] marker "ctodo"
-  ...
-
-Closure b2c3d4e5  (2 nodes: 1 specs, 1 markers; 1 edge)
-  Events:
-    [NODE-ADDED] spec "app.list_todos"
-    ...
+4 open closures
+a1b2c3d4  spec added       :app.create_todo     1 citers, 1 markers
+b2c3d4e5  marker added     +ctodo               1 citers, 1 markers
+...
 ```
 
-The new specs and markers produce closures. They exist in the scan
-but aren't in the baseline yet. The agent reviews each closure via
-`drift status <hash>`, confirms the spec matches the code, and runs
-`drift accept <hash>` to establish the baseline.
+The new specs and markers make closures. They are in the scan but not in
+the baseline. The agent reviews each closure with `drift status <hash>`,
+checks that the spec matches the code, and runs `drift accept <hash>` to
+set the baseline.
 
-After resolving all closures, the agent runs `drift status` again to
-confirm everything is clean:
+After the agent accepts all the closures, it runs `drift check` again:
 
 ```bash
-$ drift status
-No changes detected. 2 specs, 2 markers, 2 edges in sync.
+$ drift check
+PASS
 ```
 
-Your todo app is now drift-tracked! Any future change to a spec or its
-implementing code will produce a closure for the agent to review.
+Your todo app is now tracked. A later change to a spec or its code makes a
+closure for the agent to review.
 
 ## What to commit to git
 
-Commit these to git. They're shared baselines:
+Commit these files to git. They are shared baselines:
 
-- `.drift/state.xml`: The baseline state
-- `.drift/baselines.bin`: content snapshots
-- `*.drift.md`: spec files
+- `.drift/state.xml`: the baseline state
+- `.drift/baselines.bin`: the content snapshots
+- `*.drift.md`: the spec files
+- `drift.jsonc`: the project settings (optional)
 
-The `.drift/.gitignore` file (created by `drift init`) automatically
-excludes local-only files like `drift-session.lock` and
-`friction.json`. You don't need to manage this manually.
-
+The `.drift/.gitignore` file (written by `drift init`) already excludes the
+local files, such as `drift-session.lock` and `friction.json`. You do not
+need to manage it.
 
 <!-- d~end(+docaddp) -->
 
@@ -157,14 +137,13 @@ excludes local-only files like `drift-session.lock` and
 
 <!-- d~start(+docaddp_ex, :docs.chapter_03_add_drift_to_project) -->
 
-**Goal:** Take the todo app above (or a small project of your own).
-Give drift to your agent and tell it to survey the code, write specs,
-place markers, link them, and resolve the closures.
+**Goal:** Take the todo app above (or a small project of your own). Give
+Drift to your agent. Tell the agent to read the code, write the specs,
+place the markers, link them, and accept the closures.
 
-**Verify:** The agent's `drift status` reports "No changes detected." Then
-tell the agent to edit one function inside a marker and run
-`drift status` again. You should see a closure appear containing the
-changed marker and its linked spec.
+**Check:** The agent's `drift check` prints `PASS`. Then tell the agent to
+edit one function inside a marker and run `drift status` again. A closure
+appears with the changed marker and its spec.
 
 <!-- d~end(+docaddp_ex) -->
 

@@ -2,77 +2,70 @@
 
 [&larr; Index](index.md) | [Getting started &rarr;](02-getting-started.md)
 
-Every project has rules. "The title must not be empty." "Rate limits
-apply per user, not per IP." "All API responses include a request ID."
-Some rules are written in documentation. Others live in code comments.
-Many live only in the maintainers' heads.
+Every project has rules. "The title must not be empty." "Rate limits apply
+per user, not per IP." "All API responses include a request ID." Some rules
+are in the documentation. Others are in code comments. Many are only in the
+heads of the maintainers.
 
-When a human engineer writes code, they carry these rules in working
-memory. They might forget one occasionally, but code review catches the
-miss. At human writing speed, the system works.
+A human engineer keeps these rules in mind while writing code. The engineer
+sometimes forgets a rule, but code review finds the miss. At human writing
+speed, the system works.
 
-LLM coding agents changed the equation. An agent generates code at a
-volume and velocity that overwhelms human review. An agent does not
-carry your project's implicit rules. It carries the patterns it
-learned during training, which may or may not match what your project
-actually requires. When an agent adds a feature, it also adds
-assumptions, side effects, and new rules you never asked for.
+LLM coding agents changed the equation. An agent writes code in a volume
+and at a speed that human review cannot match. An agent does not know your
+project's implicit rules. It uses the patterns from its training. Those
+patterns may not match your project. When an agent adds a feature, it also
+adds assumptions, side effects, and new rules that you did not ask for.
 
 <!-- d~start(+docwhy, :docs.chapter_01_why_drift_exists) -->
 
 ## The problem: spec drift
 
-Every line of agent-generated code is a hypothesis about what your
-project should do. Most hypotheses are correct. Some are not. The
-incorrect ones are the problem, not because they are bugs (tests catch
-bugs), but because they encode a different understanding of the
-project's rules than you hold.
+Every line of agent-written code is a guess about what your project must
+do. Most guesses are correct. Some are not. The wrong guesses are the
+problem. They are not bugs (tests find bugs). They encode a different
+understanding of the project's rules than you have.
 
-This gap, between what the rules say and what the code does, is
-**spec drift**: It accumulates silently. Each agent edit introduces a
-small drift. Over hundreds of edits, the codebase drifts far from the
-original intent. You discover the drift weeks later, if at all.
+This gap between the rules and the code is **spec drift**. Spec drift grows
+in silence. Each agent edit adds a small drift. After hundreds of edits, the
+code is far from the intent. You find the drift weeks later, or never.
 
-## Why traditional review fails
+## Why normal review fails
 
-Three mechanisms are supposed to catch drift, but each one struggles at
-agent volume:
+Three methods should catch drift. Each method struggles at agent volume.
 
-**Code review** works when a human can read every diff. At hundreds of
-files per pull request, the reviewer skims. Drift slips through.
+**Code review** works when a human reads every diff. At hundreds of files
+per pull request, the reviewer skims. The drift passes.
 
-**Testing** verifies behavior, not intent. A test confirms the code
-does X. It does not confirm X is the correct rule. An agent adding a
-minimum-length check to a title field produces passing tests, but the
-rule was "must not be empty," not "must be at least three characters."
-The test passes. The drift is real.
+**Testing** checks behavior, not intent. A test confirms that the code does
+X. It does not confirm that X is the correct rule. An agent that adds a
+minimum length of three characters to a title field writes passing tests.
+But the rule was "must not be empty". The test passes. The drift is real.
 
-**Documentation** is where the rules live. But documentation does not
-enforce itself. An agent does not read the documentation before editing
-code unless explicitly told to, and even then, it applies its own
-interpretation.
+**Documentation** holds the rules. But documentation does not enforce
+itself. An agent does not read the documentation before it edits code, unless
+you tell it to. Even then, the agent uses its own reading.
 
 ## Drift: a sync layer between specs and code
 
-Here's the idea. Drift is a sync layer between your specs and your
-code. Your agent writes both. Drift keeps them aligned.
+The idea is simple. Drift is a sync layer between your specs and your code.
+Your agent writes both. Drift keeps them aligned.
 
-Specs are compressed intent: short, plain-English rules stored in XML
-files. Markers are comment lines that wrap the code implementing each
-spec. When either side changes, drift derives a **closure** (the set
-of specs and markers affected by the change) and surfaces it for the
-agent to review.
+A spec is compressed intent: a short rule in plain English, in a Markdown
+file. A marker is a comment that wraps the code for one spec. When one side
+changes, Drift derives a **closure** (the set of specs and markers that the
+change touches) and shows it for review.
 
-The agent reads the closure, checks whether the code still matches the
-spec, and fixes whichever side is wrong. You prompt; the agent writes
-specs and code; drift keeps them in sync.
+The agent reads the closure. It checks whether the code still matches the
+spec, then fixes the side that is wrong. You prompt. The agent writes the
+specs and the code. Drift keeps them in sync.
 
-This sync makes the agent more accurate (it checks its own work against
-the specs before reporting done) and more agile (it moves fast, knowing
-drift catches misalignment). Drift doesn't slow the agent down. It
-amplifies what the agent can do.
+This sync makes the agent more accurate (it checks its work against the
+specs before it reports done) and more agile (it moves fast, because Drift
+catches misalignment). Drift does not slow the agent down. It makes the
+agent stronger.
 
-We'll see all of this in practice over the next few chapters.
+The next chapters show this in practice.
 
 <!-- d~end(+docwhy) -->
 
@@ -80,13 +73,12 @@ We'll see all of this in practice over the next few chapters.
 
 <!-- d~start(+docwhy_ex, :docs.chapter_01_why_drift_exists) -->
 
-**Goal:** Think of a recent pull request where an LLM agent added code
-that violated an implicit rule in your project. Name the rule and write
-down what spec text would have caught the violation.
+**Goal:** Think of a recent pull request where an LLM agent added code that
+broke an implicit rule in your project. Name the rule. Write the spec text
+that would have caught the break.
 
-**Verify:** The spec should be one or two sentences, specific enough
-that a scanner comparing it to the agent's code would have flagged the
-drift.
+**Check:** The spec is one or two sentences. It is specific enough that a
+scanner that compares it to the agent's code would flag the drift.
 
 <!-- d~end(+docwhy_ex) -->
 

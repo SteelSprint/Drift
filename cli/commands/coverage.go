@@ -10,7 +10,7 @@ import (
 
 // CoverageCommand implements `drift coverage` — a read-only report of how
 // many lines marker ranges cover. It never signals drift via exit code
-// (always 0 on success); drift status remains `drift todo`'s job.
+// (always 0 on success); drift status is `drift status`'s job.
 type CoverageCommand struct{}
 
 // d~start(+ccov, :cli.coverage_command)
@@ -69,6 +69,6 @@ func (c CoverageCommand) Meta() Meta {
 		Name:  "coverage",
 		Short: "Report spec coverage (lines covered by markers)",
 		Flags: []string{"--check"},
-		Usage: "Usage: drift coverage [--check]\n\nRead-only report of how many lines marker ranges cover.\nFiles with markers are listed individually; marker-free subtrees are\ncollapsed to one row. Totals split code vs markdown, plus the size of\nthe spec layer itself. Informational runs always exit 0.\n\nCoverage policy: if .drift/coverage.xml exists (committed), a verdict\nline shows the target and pass/fail on every run. --check exits 1\nwhile coverage is below target — a build gate alongside drift todo.\n\nSettings file (optional, committed):\n  <coverage>\n    <target lines=\"80\"/>\n    <path pattern=\"cmd/\" target=\"90\"/>\n  </coverage>\n\nPer-path targets apply to files under the pattern prefix; the most\nspecific pattern wins; unmatched files use the global target.\n\nExamples:\n  drift coverage\n  drift coverage --check\n  drift coverage --json",
+		Usage: "Usage: drift coverage [--check]\n\nRead-only report of how many lines marker ranges cover.\nFiles with markers are listed individually; marker-free subtrees are\ncollapsed to one row. Totals split code vs markdown, plus the size of\nthe spec layer itself. Informational runs always exit 0.\n\nCoverage policy: if .drift/coverage.xml exists (committed), a verdict\nline shows the target and pass/fail on every run. --check exits 1\nwhile coverage is below target — a build gate alongside drift check.\n\nSettings file (optional, committed):\n  <coverage>\n    <target lines=\"80\"/>\n    <path pattern=\"cmd/\" target=\"90\"/>\n  </coverage>\n\nPer-path targets apply to files under the pattern prefix; the most\nspecific pattern wins; unmatched files use the global target.\n\nExamples:\n  drift coverage\n  drift coverage --check\n  drift coverage --json",
 	}
 }

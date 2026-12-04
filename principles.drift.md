@@ -2,7 +2,7 @@
 
 ## friction
 
-Drift intentionally provides no bulk reset. Every drifted edge must be individually reviewed and explicitly resolved. This friction is the core mechanism, not a limitation. A bulk reset would let an LLM blindly mark everything as reviewed without reviewing. The intended workflow (todo, diff --all, reset one edge at a time) forces attention at each edge. Removing this friction would make drift useless as a spec-code sync tool. See cli.no_bulk_reset for the CLI structural enforcement (one closure per invocation, no --all flag) and cli.reset_friction_block for the runtime rate-limit layer (blocks the 4th reset within any 30-second window unless `--dangerously-override-friction` is passed).
+Drift intentionally provides no bulk accept. Every drifted edge must be individually reviewed and explicitly resolved. This friction is the core mechanism, not a limitation. A bulk accept would let an LLM blindly mark everything as reviewed without reviewing. The intended workflow (status, inspect, accept one edge at a time) forces attention at each edge. Removing this friction would make drift useless as a spec-code sync tool. See cli.no_bulk_accept for the CLI structural enforcement (one closure per invocation, no --all flag) and cli.accept_friction_block for the runtime rate-limit layer (blocks the 4th accept within any 30-second window unless `--dangerously-override-friction` is passed).
 
 ## specs_are_truth
 

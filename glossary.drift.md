@@ -14,7 +14,7 @@ Session: an opaque value of type *fileio.Session returned by fileio.Begin (state
 
 ## baseline
 
-Baseline: the last-reviewed state of the drift citation graph, persisted in .drift/state.xml. Concretely: the set of specs (with hashes), markers (with hashes), and edges at the time of the most recent drift reset. Baseline content snapshots are stored separately in .drift/baselines.bin. A baseline hash that matches the current scan hash means "this node has not changed since last review."
+Baseline: the last-reviewed state of the drift citation graph, persisted in .drift/state.xml. Concretely: the set of specs (with hashes), markers (with hashes), and edges at the time of the most recent drift accept. Baseline content snapshots are stored separately in .drift/baselines.bin. A baseline hash that matches the current scan hash means "this node has not changed since last review."
 
 ## scan
 
@@ -34,7 +34,7 @@ Closure: a per-seed drift set computed by core.DeriveClosures. Each closure cont
 
 ## seed
 
-Seed: the node where a drift event originates. For NODE_CHANGED / NODE_ADDED / NODE_REMOVED on node N, the seed is N itself (the changed node). For EDGE_ADDED or EDGE_REMOVED on edge (F, T), the seed is F (the From endpoint). The seed is the starting point for closure BFS: the closure walks the citer chain (incoming edges) from the seed to fixpoint. Reset operates per-seed; non-seed citers in the same closure are not modified by reset (see model.provenance RESOLUTION).
+Seed: the node where a drift event originates. For NODE_CHANGED / NODE_ADDED / NODE_REMOVED on node N, the seed is N itself (the changed node). For EDGE_ADDED or EDGE_REMOVED on edge (F, T), the seed is F (the From endpoint). The seed is the starting point for closure BFS: the closure walks the citer chain (incoming edges) from the seed to fixpoint. Reset operates per-seed; non-seed citers in the same closure are not modified by accept (see model.provenance RESOLUTION).
 
 ## citer
 

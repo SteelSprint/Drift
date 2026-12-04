@@ -20,7 +20,7 @@ func (c InitCommand) Run(ctx Context) (output.Result, int) {
 		if errors.Is(err, orchestrator.ErrAlreadyInitialized) {
 			return output.OkResult{
 				Command: "init",
-				Message: "Already initialized. Run `drift todo` to check state.",
+				Message: "Already initialized. Run `drift status` to check state.",
 			}, 0
 		}
 		return output.ErrorResult{Command: "init", Message: err.Error(), Exit: 1}, 1

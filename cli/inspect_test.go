@@ -29,7 +29,7 @@ func inspectProject(t *testing.T) string {
 	if out, code := runInspect(t, dir, "status"); code != 0 {
 		t.Fatal(out)
 	} else {
-		resetAll(t, func(args ...string) (string, int) { return runInspect(t, dir, args...) }, out)
+		acceptLoop(t, func(args ...string) (string, int) { return runInspect(t, dir, args...) }, out)
 	}
 	if out, code := runInspect(t, dir, "check"); code != 0 {
 		t.Fatalf("fixture not clean: %s", out)

@@ -80,7 +80,7 @@ func TestCLI_ClosureWorkflow(t *testing.T) {
 	if code != 1 {
 		t.Fatalf("new-node todo: code=%d out=%s", code, out)
 	}
-	resetAll(t, run, out)
+	acceptLoop(t, run, out)
 
 	// Baseline should be clean.
 	out, code = run("check")
@@ -104,7 +104,7 @@ func TestCLI_ClosureWorkflow(t *testing.T) {
 	}
 
 	// Reset by hash.
-	out, code = run("reset", firstClosureHash(t, out))
+	out, code = run("accept", firstClosureHash(t, out))
 	if code != 0 {
 		t.Fatalf("reset: code=%d out=%s", code, out)
 	}
@@ -276,7 +276,7 @@ func TestCLI_ResetDryRun(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	out, code = run("reset", "--dry-run", hash)
+	out, code = run("accept", "--dry-run", hash)
 	if code != 3 {
 		t.Fatalf("dry-run reset: expected exit 3, got %d\n%s", code, out)
 	}
@@ -325,7 +325,7 @@ func TestCLI_ResetSummary(t *testing.T) {
 	out, _ := run("check")
 	hash := firstClosureHash(t, out)
 
-	out, code := run("reset", hash)
+	out, code := run("accept", hash)
 	if code != 0 {
 		t.Fatalf("reset: code=%d\n%s", code, out)
 	}
@@ -366,7 +366,7 @@ func acceptAll(t *testing.T, dir string) {
 		return cli.RunWithRender(args, dir, output.PlainPresenter{})
 	}
 	out, _ := run("check")
-	resetAll(t, run, out)
+	acceptLoop(t, run, out)
 	if out, code := run("check"); code != 0 {
 		t.Fatalf("project not clean: code=%d\n%s", code, out)
 	}
@@ -457,5 +457,37 @@ func TestCLI_MissingEntryFile(t *testing.T) {
 	out, code := cli.RunWithRender([]string{"check"}, dir, output.PlainPresenter{})
 	if code != 2 || !strings.Contains(out, "main.drift.md not found") || strings.Contains(out, "drift.xml") {
 		t.Fatalf("code=%d out=%s", code, out)
+	}
+}
+
+// TestCLI_AcceptReplacesReset pins step 7: `drift accept <hash>` resolves a
+// closure, and `drift reset` is an unknown command. The rate limit and the
+// override flag are on accept.
+func TestCLI_AcceptReplacesReset(t *testing.T) {
+	dir := t.TempDir()
+	for name, content := range testutil.ModuleSpecFiles("m", [2]string{"a", "A."}) {
+		testutil.WriteSpecFile(t, dir, name, content)
+	}
+	testutil.WriteCodeFile(t, dir, "code.go", "// d~start(+ca, :m.a)\npackage main\n// d~end(+ca)\n")
+	run := func(args ...string) (string, int) {
+		return cli.RunWithRender(args, dir, output.PlainPresenter{})
+	}
+	if out, code := run("init"); code != 0 {
+		t.Fatalf("init: %d %s", code, out)
+	}
+	out, _ := run("status")
+	hash := firstClosureHash(t, out)
+	out, code := run("accept", hash)
+	if code != 0 || !strings.Contains(out, "Closure "+hash+" resolved") {
+		t.Fatalf("accept: code=%d\n%s", code, out)
+	}
+	if out, code := run("reset", hash); code != 1 || !strings.Contains(out, "unknown command: reset") {
+		t.Fatalf("reset must be removed: code=%d\n%s", code, out)
+	}
+	if out, code := run("accept", "--dangerously-override-friction", hash); code != 1 {
+		t.Fatalf("accept with an unknown hash: code=%d\n%s", code, out)
+	}
+	if help, _ := run("help"); strings.Contains(help, "  reset ") || !strings.Contains(help, "  accept ") {
+		t.Fatalf("help must list accept, not reset:\n%s", help)
 	}
 }

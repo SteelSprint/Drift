@@ -36,7 +36,7 @@ func runStatus(t *testing.T, dir string, args ...string) (string, int) {
 func acceptAllStatus(t *testing.T, dir string) {
 	t.Helper()
 	out, _ := runStatus(t, dir, "status")
-	resetAll(t, func(args ...string) (string, int) { return runStatus(t, dir, args...) }, out)
+	acceptLoop(t, func(args ...string) (string, int) { return runStatus(t, dir, args...) }, out)
 	// m.c has no marker, so the gate fails on the orphan spec.
 	if out, code := runStatus(t, dir, "check"); code != 1 || !strings.Contains(out, "1 orphan spec: :m.c") {
 		t.Fatalf("fixture state wrong: code=%d\n%s", code, out)

@@ -39,7 +39,7 @@ func TestNoReadSideEffects_UnknownCommand(t *testing.T) {
 // TestDispatchLockModes_NotInitialized: every LockRequire command fails loud
 // with exit 2, a prescriptive message, and no .drift/ directory created.
 func TestDispatchLockModes_NotInitialized(t *testing.T) {
-	for _, cmd := range []string{"status", "inspect", "coverage", "reset", "config", "doctor"} {
+	for _, cmd := range []string{"status", "inspect", "coverage", "accept", "config", "doctor"} {
 		dir := t.TempDir()
 		out, code := RunWithRender([]string{cmd}, dir, output.PlainPresenter{})
 		if code != 2 {

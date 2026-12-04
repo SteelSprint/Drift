@@ -67,7 +67,7 @@ type DiffResult struct {
 
 // ChangeSummary describes the mutations a state-changing operation would
 // apply (or did apply, in dry-run vs post-apply modes). Returned by
-// ResetClosure in both preview and post-apply forms. See cli.reset_format.
+// ResetClosure in both preview and post-apply forms. See cli.accept_format.
 type ChangeSummary struct {
 	Operation   string // human-readable: "resolve closure a3f7b2c1"
 	NodeChanges []NodeChange
@@ -189,13 +189,13 @@ func (o *Orchestrator) ResetClosure(sess *fileio.Session, hash string) (core.Eva
 
 // ResetClosureWithSummary does the same work as ResetClosure and additionally
 // returns a ChangeSummary describing what mutated. Used by the CLI to print
-// the per-event change summary after applying (see cli.reset_format).
+// the per-event change summary after applying (see cli.accept_format).
 func (o *Orchestrator) ResetClosureWithSummary(sess *fileio.Session, hash string) (core.EvaluatedState, ChangeSummary, error) {
 	return o.resetClosureInner(sess, hash, true)
 }
 
 // PreviewResetClosure computes the ChangeSummary that ResetClosure would
-// apply, WITHOUT saving state. Used by --dry-run. See cli.reset_format.
+// apply, WITHOUT saving state. Used by --dry-run. See cli.accept_format.
 func (o *Orchestrator) PreviewResetClosure(sess *fileio.Session, hash string) (ChangeSummary, error) {
 	_, summary, err := o.resetClosureInner(sess, hash, false)
 	return summary, err
@@ -267,7 +267,7 @@ func (o *Orchestrator) resetClosureInner(sess *fileio.Session, hash string, save
 	// principles.red_before_green.
 	if err := core.DetectEdgeCycle(afterState.Edges); err != nil {
 		return core.EvaluatedState{}, ChangeSummary{}, fmt.Errorf(
-			"reset refused: syncing this closure would create a directed cycle in the baseline (%w). Fix the scan instead: remove the spec link from the spec text, then re-run drift todo.", err)
+			"accept refused: syncing this closure would create a directed cycle in the baseline (%w). Fix the scan instead: remove the spec link from the spec text, then re-run drift todo.", err)
 	}
 
 	if save {

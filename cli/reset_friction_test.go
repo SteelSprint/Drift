@@ -114,12 +114,12 @@ func TestResetFrictionBlock_BlocksFourthReset(t *testing.T) {
 	}
 	// 3 rapid resets: all succeed.
 	for i := 0; i < 3; i++ {
-		if out, code := run("reset", hashes[i]); code != 0 {
+		if out, code := run("accept", hashes[i]); code != 0 {
 			t.Fatalf("reset %d (hash=%s) expected code 0, got %d\n%s", i, hashes[i], code, out)
 		}
 	}
 	// 4th rapid reset: blocked with exit 2.
-	out, code := run("reset", hashes[3])
+	out, code := run("accept", hashes[3])
 	if code != 2 {
 		t.Fatalf("expected 4th reset to block with exit 2, got %d\n%s", code, out)
 	}
@@ -144,13 +144,13 @@ func TestResetFrictionBlock_OverrideBypassesAndSquawks(t *testing.T) {
 	}
 	// Trip the rate limit with 3 resets.
 	for i := 0; i < 3; i++ {
-		run("reset", hashes[i])
+		run("accept", hashes[i])
 	}
 	// Capture stderr — RunWithRender routes stderr from the override path
 	// through the harness; we read it from the rendered output's Warning
 	// field via JSON mode instead.
 	out, code := cli.RunWithRender(
-		[]string{"reset", "--dangerously-override-friction", hashes[3]},
+		[]string{"accept", "--dangerously-override-friction", hashes[3]},
 		dir, output.JSONPresenter{})
 	if code != 0 {
 		t.Fatalf("override reset expected exit 0, got %d\n%s", code, out)
@@ -175,7 +175,7 @@ func TestResetFrictionBlock_DryRunDoesNotCount(t *testing.T) {
 	}
 	// 3 dry-run resets: should not count.
 	for i := 0; i < 3; i++ {
-		if out, code := run("reset", "--dry-run", hashes[i]); code != 3 {
+		if out, code := run("accept", "--dry-run", hashes[i]); code != 3 {
 			t.Fatalf("dry-run reset %d expected exit 3, got %d\n%s", i, code, out)
 		}
 	}
@@ -185,7 +185,7 @@ func TestResetFrictionBlock_DryRunDoesNotCount(t *testing.T) {
 		t.Errorf("dry-run resets must not write friction.json")
 	}
 	// First real reset (4th invocation but 0 recorded) should succeed.
-	if out, code := run("reset", hashes[0]); code != 0 {
+	if out, code := run("accept", hashes[0]); code != 0 {
 		t.Fatalf("first real reset expected exit 0, got %d\n%s", code, out)
 	}
 }
@@ -199,10 +199,10 @@ func TestResetFrictionBlock_AfterWindowExpires(t *testing.T) {
 	}
 	// 3 rapid resets to trip the limit.
 	for i := 0; i < 3; i++ {
-		run("reset", hashes[i])
+		run("accept", hashes[i])
 	}
 	// 4th blocked.
-	if _, code := run("reset", hashes[3]); code != 2 {
+	if _, code := run("accept", hashes[3]); code != 2 {
 		t.Fatalf("expected block on 4th, got %d", code)
 	}
 	// Age out: rewrite friction.json with old timestamps.
@@ -212,7 +212,7 @@ func TestResetFrictionBlock_AfterWindowExpires(t *testing.T) {
 		t.Fatal(err)
 	}
 	// Now should succeed.
-	if out, code := run("reset", hashes[3]); code != 0 {
+	if out, code := run("accept", hashes[3]); code != 0 {
 		t.Fatalf("expected exit 0 after aging out, got %d\n%s", code, out)
 	}
 }
@@ -228,7 +228,7 @@ func TestResetFrictionBlock_RapidResetsUnderLockConcurrent(t *testing.T) {
 		wg.Add(1)
 		go func(idx int, hash string) {
 			defer wg.Done()
-			_, code := cli.RunWithRender([]string{"reset", "--dangerously-override-friction", hash}, dir, output.PlainPresenter{})
+			_, code := cli.RunWithRender([]string{"accept", "--dangerously-override-friction", hash}, dir, output.PlainPresenter{})
 			results[idx] = code
 		}(i, h)
 	}

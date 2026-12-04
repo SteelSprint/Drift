@@ -9,7 +9,7 @@ import (
 )
 
 // d~start(+fconst, :cli.friction_constants)
-// Friction rate-limit constants (see cli.reset_friction_block).
+// Friction rate-limit constants (see cli.accept_friction_block).
 const (
 	frictionWindow   = 30 * time.Second
 	frictionBurst    = 3
@@ -42,7 +42,7 @@ type frictionFile struct {
 
 // d~end(+fshape)
 
-// d~start(+frblk, :cli.reset_friction_block)
+// d~start(+frblk, :cli.accept_friction_block)
 // checkFriction loads the friction telemetry file via the Session and returns
 // nil if the rate limit is not exceeded. If ≥ frictionBurst resets have
 // occurred within frictionWindow, it returns a non-nil error whose message
@@ -82,7 +82,7 @@ func checkFriction(sess *fileio.Session) error {
 
 // d~end(+frblk)
 
-// d~start(+frrec, :cli.reset_friction_block)
+// d~start(+frrec, :cli.accept_friction_block)
 // recordReset appends the current Unix-second timestamp to the friction
 // telemetry file via the Session, pruning entries older than frictionPruneAge.
 // Called only after a successful non-dry-run reset.

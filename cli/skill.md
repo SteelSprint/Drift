@@ -16,22 +16,22 @@ Specs and markers are symmetric nodes in a directed citation graph. Both can dri
 1. **`drift status`** — see which closures drifted (each with an 8-character hash), one line each.
 2. **`drift status <hash>`** — review one closure: its members and the question.
 3. **For each closure:** decide whether the *code* is wrong (fix the code), the *spec* is wrong (update the spec), or the *citation* is wrong (fix the link target).
-4. **`drift reset <hash>`** — resolve ONE closure at a time, only after reviewing it.
+4. **`drift accept <hash>`** — resolve ONE closure at a time, only after reviewing it.
 
-**NEVER batch-reset — the rule is one closure per REVIEW, not one invocation per command.** There is no `drift reset --all`, but there is also no scripted way to reset. Do not loop, script, or pipe `drift reset`. Do not collect closure hashes up front and resolve them in sequence. Each closure must be individually reviewed (read the diff) before its reset. What this looks like when done wrong:
+**NEVER batch-accept — the rule is one closure per REVIEW, not one invocation per command.** There is no `drift accept --all`, but there is also no scripted way to accept. Do not loop, script, or pipe `drift accept`. Do not collect closure hashes up front and resolve them in sequence. Each closure must be individually reviewed (read the diff) before its accept. What this looks like when done wrong:
 
 ```powershell
-# WRONG — every invocation resets exactly one closure, no --all exists,
+# WRONG — every invocation accepts exactly one closure, no --all exists,
 # and yet not one closure was reviewed:
 for ($i=0; $i -lt 8; $i++) {
   $h = (drift status | Select-String 'Closure (\w{8})').Matches.Groups[1].Value
-  drift reset $h
+  drift accept $h
 }
 ```
 
-A rate limit blocks the 4th reset within any 30-second window. That limit exists because agents have tried the above; treat hitting it as a signal to stop and actually review.
+A rate limit blocks the 4th accept within any 30-second window. That limit exists because agents have tried the above; treat hitting it as a signal to stop and actually review.
 
-**Review your own closures.** A closure raised by your own edit in this same session still requires reading the diff before reset. The question is not "did I intend this change" but "are the code, the tests, and the spec still consistent with each other after it". Reviewing self-created closures is what catches deleted link targets, contradicted counts, and spec-vs-marker disagreements that hash comparison alone cannot see.
+**Review your own closures.** A closure raised by your own edit in this same session still requires reading the diff before accept. The question is not "did I intend this change" but "are the code, the tests, and the spec still consistent with each other after it". Reviewing self-created closures is what catches deleted link targets, contradicted counts, and spec-vs-marker disagreements that hash comparison alone cannot see.
 
 **`drift check` is the gate.** Exit 1 means unfinished work. Exit 0 requires both (a) all markers linked and (b) no closures derived.
 
@@ -73,7 +73,7 @@ Rules:
 - Paths are relative to the importing file. Imports nest (an imported module file may import further files). Diamond imports are deduplicated; import cycles are errors.
 - Each module name must be unique across the whole import graph.
 - `drift status` lists each unimported spec file, and `drift check` fails on it.
-- If you create a new module spec file, add its link to the `## Imports` section of `main.drift.md` in the same change. A baseline taken before the import will not contain the file's specs — after importing, review and reset the resulting `NODE_ADDED` closures.
+- If you create a new module spec file, add its link to the `## Imports` section of `main.drift.md` in the same change. A baseline taken before the import will not contain the file's specs — after importing, review and accept the resulting `NODE_ADDED` closures.
 
 ## Placing markers
 
@@ -128,7 +128,7 @@ When you extract helpers or move code across a marker boundary:
 - **Keep the marker on the public entry-point function** that the spec describes. If a spec describes what `Validate` does, the marker wraps `Validate` — not the helpers it now calls.
 - Helpers stay outside the marked range unless they warrant their own spec + marker.
 - Nested markers are supported but produce noisier diffs and are not preferred — prefer one marker per spec.
-- Drift is content-addressed. A marker reports changes to the bytes inside its range. Refactors that move code across a marker boundary without changing behavior still produce NODE_CHANGED events (intentional). There is no "this was just a refactor" annotation — the reviewer's job is to confirm the move didn't change semantics, then reset.
+- Drift is content-addressed. A marker reports changes to the bytes inside its range. Refactors that move code across a marker boundary without changing behavior still produce NODE_CHANGED events (intentional). There is no "this was just a refactor" annotation — the reviewer's job is to confirm the move didn't change semantics, then accept.
 
 <!-- d~end(+skillmp) -->
 
@@ -143,8 +143,8 @@ A link is a parameter of the `start` declaration:
 <!-- d~ignoreEnd() -->
 
 - To link a marker to a second spec, add a `:module.spec` parameter.
-- To remove a link, remove the parameter. `drift status` then shows an `EDGE_REMOVED` closure. Review and reset it.
-- A new marker and a new spec appear as `NODE_ADDED` closures. Review and reset them to establish the baseline.
+- To remove a link, remove the parameter. `drift status` then shows an `EDGE_REMOVED` closure. Review and accept it.
+- A new marker and a new spec appear as `NODE_ADDED` closures. Review and accept them to establish the baseline.
 
 ## Citing other specs
 
@@ -159,24 +159,24 @@ See [hash_password](./auth.drift.md#hash_password) for the canonical hashing rul
 
 - The link target is a relative path to the spec file and the local spec ID: `./auth.drift.md#hash_password`. A spec in the same file is `#hash_password`.
 - Spec links are replaced by their label text before hashing. Only the label text contributes to the hash.
-- First time you add a link, `drift status` derives a closure with an `EDGE_ADDED` event. Review and `drift reset <hash>` to baseline it.
+- First time you add a link, `drift status` derives a closure with an `EDGE_ADDED` event. Review and `drift accept <hash>` to baseline it.
 - Future changes to the *cited* spec propagate along the citer chain: every transitively-citing spec appears in the closure, plus every marker linked to those specs.
 
 ### No directed cycles
 
 The spec-spec ref graph must stay acyclic. If A cites B and B cites A (directly or through a chain), the baseline edge graph becomes invalid. Behavior:
 
-- While the cycle exists only in the SCAN (edge not yet baselined), `drift status` still derives the `EDGE_ADDED` closure normally. But `drift reset <hash>` REFUSES to write it: the post-reset baseline graph must stay acyclic. The refusal reads:
+- While the cycle exists only in the SCAN (edge not yet baselined), `drift status` still derives the `EDGE_ADDED` closure normally. But `drift accept <hash>` REFUSES to write it: the post-accept baseline graph must stay acyclic. The refusal reads:
 
 ```
-reset refused: syncing this closure would create a directed cycle in the baseline (edge graph contains a directed cycle: m.a → m.b → m.a). Fix the scan instead: remove the spec link from the spec text, then re-run drift status.
+accept refused: syncing this closure would create a directed cycle in the baseline (edge graph contains a directed cycle: m.a → m.b → m.a). Fix the scan instead: remove the spec link from the spec text, then re-run drift status.
 ```
 
-  This guard exists because a cycle in the baseline graph deadlocks every mutating command (todo, reset, and list all validate the baseline before acting, and closures are derived from it).
+  This guard exists because a cycle in the baseline graph deadlocks every mutating command (status, accept, and inspect all validate the baseline before acting, and closures are derived from it).
 - Cross-referencing two related specs in both directions reads like good technical writing but creates exactly this failure, and LLM agents do it by default. Discipline that works:
 - Assign specs to layers and let refs point in one direction only (implementation cites requirement cites intent).
 - For a genuine back-reference, name the other spec in **plain text** instead of a link — readability is preserved and the graph stays acyclic.
-- When the reset refusal appears, remove one ref from the cycle in the spec text, then re-run `drift status`. The tree returns to sync without any state surgery. A baseline cycle can only exist through legacy corruption or hand-editing of state.xml; the recovery is to delete the offending `<edge .../>` line from `.drift/state.xml` by hand, then run the normal todo → diff → reset workflow.
+- When the accept refusal appears, remove one ref from the cycle in the spec text, then re-run `drift status`. The tree returns to sync without any state surgery. A baseline cycle can only exist through legacy corruption or hand-editing of state.xml; the recovery is to delete the offending `<edge .../>` line from `.drift/state.xml` by hand, then run the normal status → inspect → accept workflow.
 
 ## Closure derivation
 
@@ -204,8 +204,8 @@ Closures are strictly disjoint across seeds. Two seeds produce two closures, eve
 | `drift inspect path:line` | Show the markers that contain a line, and their specs. |
 | `drift coverage` | Read-only spec coverage report: lines covered by marker ranges, spec-enforced vs unenforced, plus the size of the spec layer. Exits 0 on every successful run; exit 1 on error. `--json` for build tools. |
 | `drift coverage --check` | Build gate: with `.drift/coverage.xml` configured, exits 1 while any path group is below its target. The file is optional, committed, hand-written: `<coverage><target lines="80"/><path pattern="cmd/" target="90"/></coverage>`. |
-| `drift reset <hash>` | Resolve a closure. |
-| `drift reset --dangerously-override-friction <hash>` | Resolve a closure, bypassing the rate-limit block (see cli.reset_friction_block). Intended for tests and CI. |
+| `drift accept <hash>` | Resolve a closure. |
+| `drift accept --dangerously-override-friction <hash>` | Resolve a closure, bypassing the rate-limit block (see cli.accept_friction_block). Intended for tests and CI. |
 | `drift config theme <name>` | Set theme. |
 | `drift skill` | Print this guide. |
 | `drift help` | Print command reference. |
@@ -230,29 +230,29 @@ Every closure contains one or more events:
 
 - **Identity**: 8-character hash of sorted node IDs + sorted undirected edge keys. Stable across drift-state changes within the same membership; changes only when nodes/edges are added or removed.
 - **Ephemeral**: closures exist for the current `drift status` run; not stored in state.xml.
-- **Per-seed**: each closure has one seed (the citer-side party of the change). Reset syncs only the seed's events. Non-seed citers' state is untouched.
-- **Strictly disjoint**: two seeds produce two closures, even when sharing non-seed citers. Resetting one closure never affects another.
-- **Broken edges persist**: closures with broken-edge events survive reset (the broken edge event is a no-op on reset). The user must fix the scan to clear the broken edge.
+- **Per-seed**: each closure has one seed (the citer-side party of the change). Accept syncs only the seed's events. Non-seed citers' state is untouched.
+- **Strictly disjoint**: two seeds produce two closures, even when sharing non-seed citers. Accepting one closure never affects another.
+- **Broken edges persist**: closures with broken-edge events survive accept (the broken edge event is a no-op on accept). The user must fix the scan to clear the broken edge.
 
 ## Decision tree
 
 <!-- d~start(+skilldt, :cli.skill_decision_tree) -->
 
-Drift is a deterministic signal — it reports that a hash changed but does not judge whether the change is semantically consistent with the spec. The decision tree is the rubric you (human or LLM) apply to decide what to fix before resetting.
+Drift is a deterministic signal — it reports that a hash changed but does not judge whether the change is semantically consistent with the spec. The decision tree is the rubric you (human or LLM) apply to decide what to fix before accepting.
 
 For each event in the closure, ask the question in the right column and act:
 
 | Event kind                | Question to ask                                                       | If yes                                   | If no                                              |
 | ------------------------- | -------------------------------------------------------------------- | ---------------------------------------- | -------------------------------------------------- |
-| `NODE_CHANGED` on marker  | Does the code still implement the spec?                              | Reset the closure                        | Fix the code so it does, then reset              |
-| `NODE_CHANGED` on spec    | Does the spec still describe what the code does?                      | Reset the closure                        | Fix the spec text (or the code, whichever is wrong), then reset |
-| `NODE_ADDED`              | Is this node supposed to be tracked here?                             | Reset the closure                        | Delete or relink the file/entity, then reset      |
-| `NODE_REMOVED`            | Was this deletion intentional?                                       | Reset the closure                        | Restore the file, then reset                      |
-| `EDGE_ADDED`              | Is the new ref intentional?                                          | Reset the closure                        | Remove the ref from the spec text, then reset     |
-| `EDGE_REMOVED`            | Was the removal intentional?                                         | Reset the closure                        | Restore the ref in the spec text, then reset      |
+| `NODE_CHANGED` on marker  | Does the code still implement the spec?                              | Accept the closure                        | Fix the code so it does, then accept              |
+| `NODE_CHANGED` on spec    | Does the spec still describe what the code does?                      | Accept the closure                        | Fix the spec text (or the code, whichever is wrong), then accept |
+| `NODE_ADDED`              | Is this node supposed to be tracked here?                             | Accept the closure                        | Delete or relink the file/entity, then accept      |
+| `NODE_REMOVED`            | Was this deletion intentional?                                       | Accept the closure                        | Restore the file, then accept                      |
+| `EDGE_ADDED`              | Is the new ref intentional?                                          | Accept the closure                        | Remove the ref from the spec text, then accept     |
+| `EDGE_REMOVED`            | Was the removal intentional?                                         | Accept the closure                        | Restore the ref in the spec text, then accept      |
 | `EDGE_BROKEN`             | (always — drift can't auto-fix)                                       | Fix the scan: add the missing spec, or remove the ref | — |
 
-When two events live in the same closure (e.g. spec text changed AND the linked marker hash changed), the closure's hash stays the same; reset syncs the seed's events, which includes both.
+When two events live in the same closure (e.g. spec text changed AND the linked marker hash changed), the closure's hash stays the same; accept syncs the seed's events, which includes both.
 
 <!-- d~end(+skilldt) -->
 
@@ -289,7 +289,7 @@ drift config theme              # show current theme
 - `coverage.xml` — optional project coverage policy (global + per-path targets; `drift coverage --check` enforces). Commit to git. In a migrated project the policy is in `drift.jsonc` at the project root.
 - `user-settings.xml` — per-user theme preference. Do NOT commit (gitignored).
 - `drift-session.lock` — runtime lock acquired for the duration of each CLI invocation. Do NOT commit (gitignored).
-- `friction.json` — rate-limit telemetry: Unix-second timestamps of recent successful non-dry-run resets, used to block rapid batch dismissal (see cli.reset_friction_block). Do NOT commit (gitignored).
+- `friction.json` — rate-limit telemetry: Unix-second timestamps of recent successful non-dry-run accepts, used to block rapid batch dismissal (see cli.accept_friction_block). Do NOT commit (gitignored).
 
 ## Ignoring files
 
@@ -305,11 +305,11 @@ All hashing is content-addressed — the exact bytes matter. A CRLF↔LF convers
 
 Apply the same pinning to marker-bearing source files per your language's convention. This matters most on mixed teams — a tool developed on Linux and consumed on Windows will otherwise churn.
 
-## Why no bulk reset?
+## Why no bulk accept?
 
-`drift reset <hash>` accepts exactly ONE closure per invocation. There is no `--all`, no glob, no multi-arg form. This friction is the point: a bulk reset would let an LLM blindly mark everything as reviewed without actually reviewing the changes. The intended workflow is todo → diff --all → reset one closure at a time.
+`drift accept <hash>` accepts exactly ONE closure per invocation. There is no `--all`, no glob, no multi-arg form. This friction is the point: a bulk accept would let an LLM blindly mark everything as reviewed without actually reviewing the changes. The intended workflow is todo → diff --all → accept one closure at a time.
 
-A runtime rate-limit layer additionally blocks the 4th reset within any 30-second window. The block enforces per-closure review pacing on top of the one-at-a-time structural rule. `--dangerously-override-friction` bypasses the block (emits a stderr squawk and a `warning` field in JSON output); the flag exists for tests and CI but is not advertised in the block's error message.
+A runtime rate-limit layer additionally blocks the 4th accept within any 30-second window. The block enforces per-closure review pacing on top of the one-at-a-time structural rule. `--dangerously-override-friction` bypasses the block (emits a stderr squawk and a `warning` field in JSON output); the flag exists for tests and CI but is not advertised in the block's error message.
 
 ## Edge cases
 
@@ -317,11 +317,11 @@ A runtime rate-limit layer additionally blocks the 4th reset within any 30-secon
 - **A 1.x project**: a `*.drift.xml` spec file or a `D! id=` marker line is not read. The scan fails on an XML spec file and names `drift doctor version-migrate`. Run that command to convert the project.
 - **Unpaired declarations**: a `start` without a matching `end` (or vice versa) is an error. The error names the file and the line.
 - **Nested/overlapping markers**: supported. Declaration lines inside a region are cut at the sigil before hashing.
-- **Deleted specs/markers**: kept in baseline with empty scan hash → NODE_REMOVED event. Reset removes from baseline.
-- **Orphan specs/markers**: 1-node closures. Resolved with `drift reset <hash>` like any other closure.
-- **Broken edges**: EDGE_BROKEN events. Closures containing only broken-edge events are refused on reset — fix the scan (add the missing spec or remove the link). When the target matches exactly one known spec, the event line includes a `did you mean "module.localid"?` hint.
-- **`drift reset` semantics**: syncs the closure's seed events to baseline. Prints "Closure HASH resolved. Baseline updated." on success.
-- **Exit codes**: `drift status` exits 0 when it can read the project, and 2 on an error. `drift check` exits 0 clean, 1 with one line per reason, and 2 on an error. `drift reset` exits 0 on success, 2 on a friction block, and 3 on a dry-run preview. All commands: exit 1 for usage errors.
+- **Deleted specs/markers**: kept in baseline with empty scan hash → NODE_REMOVED event. Accept removes from baseline.
+- **Orphan specs/markers**: 1-node closures. Accepted with `drift accept <hash>` like any other closure.
+- **Broken edges**: EDGE_BROKEN events. Closures containing only broken-edge events are refused on accept — fix the scan (add the missing spec or remove the link). When the target matches exactly one known spec, the event line includes a `did you mean "module.localid"?` hint.
+- **`drift accept` semantics**: syncs the closure's seed events to baseline. Prints "Closure HASH resolved. Baseline updated." on success.
+- **Exit codes**: `drift status` exits 0 when it can read the project, and 2 on an error. `drift check` exits 0 clean, 1 with one line per reason, and 2 on an error. `drift accept` exits 0 on success, 2 on a friction block, and 3 on a dry-run preview. All commands: exit 1 for usage errors.
 
 ## Examples
 
@@ -339,7 +339,7 @@ drift status
 drift status a3f7b2c1
 
 # Resolve the closure.
-drift reset a3f7b2c1
+drift accept a3f7b2c1
 
 # Use JSON for programmatic consumption.
 drift status --json
@@ -425,7 +425,7 @@ After all subagents return, the harness runs a synthesis LLM pass over the K JSO
   - Marker placement (marker wraps wrong region) → relocate the marker, and keep its `start` declaration with it.
   - Unclear → flag for human review.
 
-**After fixes land, close the loop with drift's normal workflow.** Each fix to spec text or marker placement is itself a drift event: run `drift status` to see the new closure(s), `drift status <hash>` to review the change, `drift reset <hash>` to baseline it. The audit doesn't replace `drift status`; it runs alongside it to catch semantic drift that hash-based detection can't see.
+**After fixes land, close the loop with drift's normal workflow.** Each fix to spec text or marker placement is itself a drift event: run `drift status` to see the new closure(s), `drift status <hash>` to review the change, `drift accept <hash>` to baseline it. The audit doesn't replace `drift status`; it runs alongside it to catch semantic drift that hash-based detection can't see.
 
 <!-- d~end(+skillaudit) -->
 
@@ -473,7 +473,7 @@ code under it moved. Hash comparison cannot see this; only reading can.
    other's slices), dedupe, triage by fix direction (fix code / fix spec /
    fix marker placement / human review).
 5. **Close the loop.** Every accepted fix is a normal drift event: `drift
-   todo` → `drift status <hash>` → `drift reset <hash>`. Findings land in a
+   todo` → `drift status <hash>` → `drift accept <hash>`. Findings land in a
    report file first; nothing is fixed inline.
 
 **Expected yield.** On a 200-spec project: ~9 subagents in one parallel wave;

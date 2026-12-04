@@ -188,6 +188,8 @@ Each step changes the commands on a repository that is already 2.0. Each step ha
 - `accept <hash>` replaces `reset`. The rate limit stays. `--dangerously-override-friction` moves to `accept`.
 - Remove `reset`.
 
+**Status: done.** `cli/commands/accept.go` replaces `reset.go`. Spec `cli.accept_format` replaces `cli.reset_format`, `cli.accept_friction_block` replaces `cli.reset_friction_block`, and `cli.no_bulk_accept` replaces `cli.no_bulk_reset`. `drift reset` is removed. The spec IDs, the help text, skill.md, and the tests use `accept`. The internal orchestrator method stays `ResetClosure`, because it syncs the closure; the command is the accepted action. The gate on Drift: 260 specs, 193 markers, 405 edges.
+
 ### Step 8. References in arguments and output
 
 - Parse `:module`, `:module.spec`, `+marker`, `path:line`, `path:start-end`, and closure hashes, with the table in DESIGN.md section 4.6.

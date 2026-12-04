@@ -85,7 +85,7 @@ func TestConcurrentResetClosureRace(t *testing.T) {
 		wg.Add(1)
 		go func(hash string) {
 			defer wg.Done()
-			run("reset", "--dangerously-override-friction", hash)
+			run("accept", "--dangerously-override-friction", hash)
 		}(h)
 	}
 	wg.Wait()

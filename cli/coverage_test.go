@@ -57,7 +57,7 @@ func setupCoverageProject(t *testing.T) string {
 	// it exists to exercise the unlinked-spec stats — so exit 1 remains.
 	// Every closure is reviewed, until only the orphan spec remains.
 	out, _ = run("status")
-	resetAll(t, run, out)
+	acceptLoop(t, run, out)
 	// The fixture keeps one orphan spec on purpose (m.orphan), so the gate
 	// fails on it and on nothing else.
 	out, code = run("check")

@@ -10,7 +10,7 @@ STUB. The methodology drift implements and demonstrates: specifications live as 
 
 ## developer_persona
 
-STUB. The interactive human developer using drift at a terminal: writes specs, places markers, runs `drift status`, reads `drift status <hash>` output, resolves edges one at a time with `drift reset`. Needs legible, scannable terminal output — color-coded status, clear diff presentation, low-friction review. See [drift's purpose](#purpose).
+STUB. The interactive human developer using drift at a terminal: writes specs, places markers, runs `drift status`, reads `drift status <hash>` output, resolves edges one at a time with `drift accept`. Needs legible, scannable terminal output — color-coded status, clear diff presentation, low-friction review. See [drift's purpose](#purpose).
 
 ## ci_persona
 

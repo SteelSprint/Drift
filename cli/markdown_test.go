@@ -39,7 +39,7 @@ func TestCLI_MarkdownSpecWorkflow(t *testing.T) {
 	if code != 1 {
 		t.Fatalf("pending todo: code=%d out=%s", code, out)
 	}
-	resetAll(t, run, out)
+	acceptLoop(t, run, out)
 
 	if out, code := run("check"); code != 0 {
 		t.Fatalf("clean todo: code=%d out=%s", code, out)
@@ -72,7 +72,7 @@ func TestCLI_MarkdownSpecWorkflow(t *testing.T) {
 	if !strings.Contains(closure, ":drinks.soda") {
 		t.Fatalf("closure missing the citer drinks.soda:\n%s", closure)
 	}
-	resetAll(t, run, out)
+	acceptLoop(t, run, out)
 
 	if out, code := run("check"); code != 0 {
 		t.Fatalf("final todo: code=%d out=%s", code, out)
@@ -101,11 +101,11 @@ func TestCLI_XMLEntryRejected(t *testing.T) {
 	}
 }
 
-// resetAll resolves every closure in out, one review at a time. Tests bypass
+// acceptLoop resolves every closure in out, one review at a time. Tests bypass
 // the reset rate limit; production keeps it.
-// resetAll resolves every closure in the status output out, one review at a
+// acceptLoop resolves every closure in the status output out, one review at a
 // time. Tests bypass the reset rate limit; production keeps it.
-func resetAll(t *testing.T, run func(...string) (string, int), out string) {
+func acceptLoop(t *testing.T, run func(...string) (string, int), out string) {
 	t.Helper()
 	for i := 0; i < 20; i++ {
 		hash := firstClosureHashOrEmpty(out)
@@ -113,7 +113,7 @@ func resetAll(t *testing.T, run func(...string) (string, int), out string) {
 			return
 		}
 		var code int
-		if out, code = run("reset", "--dangerously-override-friction", hash); code != 0 {
+		if out, code = run("accept", "--dangerously-override-friction", hash); code != 0 {
 			t.Fatalf("reset %s: code=%d out=%s", hash, code, out)
 		}
 		if out, _ = run("status"); firstClosureHashOrEmpty(out) == "" {
@@ -163,7 +163,7 @@ func TestCLI_MarkdownShowAndDiff(t *testing.T) {
 	if code != 1 {
 		t.Fatalf("pending todo: code=%d out=%s", code, out)
 	}
-	resetAll(t, run, out)
+	acceptLoop(t, run, out)
 
 	out, code = run("inspect", ":m.a")
 	if code != 0 {
@@ -190,7 +190,7 @@ func TestCLI_MarkdownShowAndDiff(t *testing.T) {
 	if code != 1 {
 		t.Fatalf("todo before reset: code=%d out=%s", code, out)
 	}
-	resetAll(t, run, out)
+	acceptLoop(t, run, out)
 	if out, code := run("check"); code != 0 {
 		t.Fatalf("final todo: code=%d out=%s", code, out)
 	}
@@ -262,7 +262,7 @@ func TestCLI_MarkdownJSONStatus(t *testing.T) {
 	if code != 1 {
 		t.Fatalf("pending todo: code=%d out=%s", code, out)
 	}
-	resetAll(t, runPlain, out)
+	acceptLoop(t, runPlain, out)
 
 	testutil.WriteSpecFile(t, dir, "m.drift.md", "# m\n\n## a\n\nTwo.\n")
 
@@ -278,7 +278,7 @@ func TestCLI_MarkdownJSONStatus(t *testing.T) {
 	if code != 1 {
 		t.Fatalf("todo before reset: code=%d out=%s", code, out)
 	}
-	resetAll(t, runPlain, out)
+	acceptLoop(t, runPlain, out)
 	if out, code := runPlain("check"); code != 0 {
 		t.Fatalf("final todo: code=%d out=%s", code, out)
 	}

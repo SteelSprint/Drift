@@ -55,11 +55,11 @@ CLOSURE PROPERTIES.
   - Per-seed events: a closure's events are those whose seed is the closure's seed. Reset syncs only the closure's events; non-seed citers' state is unchanged.
   - Overlap on non-seed citers: a non-seed citer can be a member of multiple closures; resetting one closure does not affect another.
 
-RESOLUTION. Each closure resolves with `drift reset &lt;hash&gt;`:
+RESOLUTION. Each closure resolves with `drift accept &lt;hash&gt;`:
   - NODE_CHANGED on N  → baseline hash of N set to scan hash.
   - EDGE_ADDED(X, Y)   → edge added to baseline.
   - EDGE_REMOVED(X, Y) → edge removed from baseline.
-  - NODE_ADDED on N    → N is already in the reconciled baseline with empty hash; reset establishes the baseline.
+  - NODE_ADDED on N    → N is already in the reconciled baseline with empty hash; accept establishes the baseline.
   - NODE_REMOVED on N  → N removed from baseline; its edges filtered out.
   - EDGE_BROKEN(X, Y)  → no-op (user must fix the scan: add the missing spec or remove the ref).
 Closures containing ONLY broken-edge events are refused — the user must fix the scan first.

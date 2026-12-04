@@ -18,10 +18,10 @@ Commands:
   coverage                      Report spec coverage: lines covered by markers,
                                 code vs markdown vs spec layer (read-only, exit 0);
                                 --check enforces .drift/coverage.xml targets
-  reset <hash>                  Resolve a closure by syncing its seed events to baseline
-  reset --dry-run <hash>        Preview the reset change summary without writing (exit 3)
-  reset --dangerously-override-friction <hash>
-                                Bypass the reset rate-limit block (see cli.reset_friction_block)
+  accept <hash>                 Mark a closure as reviewed (exit 0)
+  accept --dry-run <hash>       Preview the accept change summary without writing (exit 3)
+  accept --dangerously-override-friction <hash>
+                                Bypass the accept rate-limit block (see cli.accept_friction_block)
   config theme <name>           Set theme preference (default, gruvbox, nord, dracula, etc.)
   config theme                  Show current theme preference
   doctor version-migrate        Migrate a 1.x project to the Drift 2.0 format
@@ -65,8 +65,8 @@ Spec files:
 Closure-driven workflow:
   drift status                  List open items (closures have an 8-character hash)
   drift status <hash>           Review one closure: members and the question
-  drift reset <hash>            Resolve one closure after reviewing it
-                                (rate limit: 3 resets per 30s window; 4th is
+  drift accept <hash>           Mark one closure as reviewed, after reviewing it
+                                (rate limit: 3 accepts per 30s window; the 4th is
                                 blocked unless --dangerously-override-friction)
 
 Closures are derived per-seed (the node that drifted). Drift propagates
@@ -84,6 +84,6 @@ Examples:
   drift status
   drift status --json             # JSON output for LLM consumption
   drift status a3f7b2c1            # show one closure by hash
-  drift reset a3f7b2c1            # resolve closure by hash
+  drift accept a3f7b2c1           # mark closure as reviewed
   drift coverage                  # how much of the tree is spec-covered
   drift config theme gruvbox      # set theme preference

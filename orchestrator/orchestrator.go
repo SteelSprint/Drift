@@ -34,6 +34,16 @@ type Orchestrator struct {
 	scanner    scanner.Scanner
 	core       *core.CoreAlgorithm
 	baselines  *statestore.BaselineStore
+	// scannedLinks makes the scan the only source of marker-to-spec
+	// links (Drift 2.0). When false (1.x), the stored links are added to
+	// the scan. See links.scanned_links.
+	scannedLinks bool
+}
+
+// WithScannedLinks makes the scan the only source of marker-to-spec links.
+func (o *Orchestrator) WithScannedLinks() *Orchestrator {
+	o.scannedLinks = true
+	return o
 }
 
 func NewOrchestrator(stateStore statestore.StateStore, scanner scanner.Scanner, baselines *statestore.BaselineStore) *Orchestrator {
@@ -164,7 +174,7 @@ func (o *Orchestrator) Todo(sess *fileio.Session) (core.EvaluatedState, error) {
 		return core.EvaluatedState{}, err
 	}
 
-	scan := buildScan(scanResult, reconciledSpecs, reconciledMarkers)
+	scan := o.buildScan(scanResult, reconciledSpecs, reconciledMarkers, state.Edges)
 
 	ctx := core.CoreAlgorithmContext{
 		Specs:   reconciledSpecs,
@@ -229,7 +239,7 @@ func (o *Orchestrator) resetClosureInner(sess *fileio.Session, hash string, save
 		return core.EvaluatedState{}, ChangeSummary{}, err
 	}
 
-	scan := buildScan(scanResult, reconciledSpecs, reconciledMarkers)
+	scan := o.buildScan(scanResult, reconciledSpecs, reconciledMarkers, beforeState.Edges)
 
 	ctx := core.CoreAlgorithmContext{
 		Specs:   reconciledSpecs,
@@ -734,7 +744,7 @@ func (o *Orchestrator) DiffClosure(sess *fileio.Session, hash string) ([]DiffRes
 		return nil, err
 	}
 
-	scan := buildScan(scanResult, reconciledSpecs, reconciledMarkers)
+	scan := o.buildScan(scanResult, reconciledSpecs, reconciledMarkers, state.Edges)
 	closures := core.DeriveClosures(reconciledSpecs, reconciledMarkers, state.Edges, scan)
 
 	var target *core.Closure
@@ -802,14 +812,15 @@ func (o *Orchestrator) DiffAll(sess *fileio.Session) ([]ClosureDiff, core.Evalua
 		return nil, core.EvaluatedState{}, err
 	}
 
-	scan := buildScan(scanResult, reconciledSpecs, reconciledMarkers)
+	scan := o.buildScan(scanResult, reconciledSpecs, reconciledMarkers, state.Edges)
 	closures := core.DeriveClosures(reconciledSpecs, reconciledMarkers, state.Edges, scan)
 
 	evaluated := core.EvaluatedState{
-		Specs:    reconciledSpecs,
-		Markers:  reconciledMarkers,
-		Edges:    state.Edges,
-		Closures: closures,
+		Specs:     reconciledSpecs,
+		Markers:   reconciledMarkers,
+		Edges:     state.Edges,
+		Closures:  closures,
+		LinkEdges: core.LinkEdges(scan.Edges),
 	}
 
 	out := make([]ClosureDiff, 0, len(closures))
@@ -931,7 +942,7 @@ func scanHashForMarker(scanResult scanner.ScanResult, id string) string {
 // D! id=odiff range-end
 
 // D! id=oscan range-start
-func buildScan(scanResult scanner.ScanResult, reconciledSpecs []core.Spec, reconciledMarkers []core.Marker) core.Scan {
+func (o *Orchestrator) buildScan(scanResult scanner.ScanResult, reconciledSpecs []core.Spec, reconciledMarkers []core.Marker, storedEdges []core.Edge) core.Scan {
 	specHashes := make(map[string]string, len(scanResult.Specs))
 	for _, s := range scanResult.Specs {
 		specHashes[s.ID] = s.Hash
@@ -963,8 +974,29 @@ func buildScan(scanResult scanner.ScanResult, reconciledSpecs []core.Spec, recon
 	return core.Scan{
 		SpecHashes:   specHashes,
 		MarkerHashes: markerHashes,
-		Edges:        scanResult.Edges,
+		Edges:        o.scanEdges(scanResult, storedEdges),
 	}
+}
+
+// scanEdges returns the edges of the scan. With scanned links (2.0) they are
+// the scanner's edges. In 1.x mode the stored marker-to-spec links are added,
+// as if the scanner had found them, so 1.x behaviour does not change.
+func (o *Orchestrator) scanEdges(scanResult scanner.ScanResult, storedEdges []core.Edge) []core.Edge {
+	if o.scannedLinks {
+		return scanResult.Edges
+	}
+	edges := append([]core.Edge(nil), scanResult.Edges...)
+	seen := make(map[core.Edge]bool, len(edges))
+	for _, e := range edges {
+		seen[e] = true
+	}
+	for _, e := range core.LinkEdges(storedEdges) {
+		if !seen[e] {
+			seen[e] = true
+			edges = append(edges, e)
+		}
+	}
+	return edges
 }
 
 // D! id=oscan range-end

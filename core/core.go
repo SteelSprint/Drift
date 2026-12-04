@@ -129,6 +129,9 @@ type EvaluatedState struct {
 	Edges    []Edge
 	Closures []Closure
 	Orphans  []string
+	// LinkEdges are the current marker-to-spec edges from the scan. The
+	// unlinked and orphan checks use them. See links.link_edges.
+	LinkEdges []Edge
 	// UnimportedSpecFiles: *.drift.xml files found on disk but not reachable
 	// from main.drift.xml via <import> (see scanner.unimported_spec_files).
 	// Informational only — they do not affect exit codes.
@@ -363,13 +366,14 @@ func (algorithm *CoreAlgorithm) evaluateTodoAction(ctx CoreAlgorithmContext, act
 		return EvaluatedState{}, err
 	}
 	closures := DeriveClosures(ctx.Specs, ctx.Markers, ctx.Edges, action.Scan)
-	orphans := DeriveOrphans(ctx.Specs, ctx.Edges, action.Scan.Edges)
+	orphans := DeriveOrphans(ctx.Specs, action.Scan.Edges)
 	return EvaluatedState{
-		Specs:    ctx.Specs,
-		Markers:  ctx.Markers,
-		Edges:    ctx.Edges,
-		Closures: closures,
-		Orphans:  orphans,
+		Specs:     ctx.Specs,
+		Markers:   ctx.Markers,
+		Edges:     ctx.Edges,
+		Closures:  closures,
+		Orphans:   orphans,
+		LinkEdges: LinkEdges(action.Scan.Edges),
 	}, nil
 }
 
@@ -379,28 +383,25 @@ func (algorithm *CoreAlgorithm) evaluateTodoAction(ctx CoreAlgorithmContext, act
 
 // DeriveOrphans returns the IDs of specs that have no path from any marker,
 // sorted ascending. A spec is reachable iff some marker links to it directly
-// (a marker→spec edge in baselineEdges), or a chain of spec→spec ref edges
-// (from scanEdges) connects it to a marker-linked spec.
+// (a marker→spec edge in scanEdges), or a chain of spec→spec ref edges (also
+// from scanEdges) connects it to a marker-linked spec.
 //
-// baselineEdges supplies the marker→spec link edges (user-curated, current via
-// link/unlink). scanEdges supplies the current spec→spec ref edges, walked
-// forward from the marker-linked seeds. Spec→spec edges inside baselineEdges
-// are ignored: reachability reflects the LIVE spec graph (the current scan),
-// not a stale baseline snapshot. Deleted specs (baseline-only, awaiting a
-// NODE_REMOVED reset) are excluded from the orphan universe.
+// Both kinds of edge come from the current scan, so reachability reflects
+// the LIVE graph, not a stale baseline snapshot. In 1.x mode the
+// orchestrator adds the stored links to the scan (see links.scanned_links).
+// Deleted specs (baseline-only, awaiting a NODE_REMOVED reset) are excluded
+// from the orphan universe.
 //
 // This is the static complement of the closure model: a spec is an orphan
 // iff its change-closure would contain no marker, i.e. drift could never
 // enforce it. Cycles and self-refs are harmless (the covered visited-set
 // prevents re-visiting). O(specs + edges).
-func DeriveOrphans(specs []Spec, baselineEdges, scanEdges []Edge) []string {
+func DeriveOrphans(specs []Spec, scanEdges []Edge) []string {
 	covered := make(map[string]bool, len(specs))
 	queue := make([]string, 0, len(specs))
 
-	// Seed: every spec that is the target of a marker→spec link edge. Only
-	// baseline edges carry link edges (the scanner does not rediscover them);
-	// baseline spec→spec edges are skipped as stale.
-	for _, e := range baselineEdges {
+	// Seed: every spec that is the target of a scanned marker→spec link edge.
+	for _, e := range scanEdges {
 		if isSpecID(e.From) {
 			continue
 		}
@@ -444,6 +445,22 @@ func DeriveOrphans(specs []Spec, baselineEdges, scanEdges []Edge) []string {
 }
 
 // D! id=coreach range-end
+
+// D! id=clinks range-start
+
+// LinkEdges returns the marker-to-spec edges in edges, in their order. The
+// From side of a link is a marker: its ID has no dot.
+func LinkEdges(edges []Edge) []Edge {
+	var out []Edge
+	for _, e := range edges {
+		if !isSpecID(e.From) && isSpecID(e.To) {
+			out = append(out, e)
+		}
+	}
+	return out
+}
+
+// D! id=clinks range-end
 
 // D! id=crst range-start
 // evaluateResetClosureAction locates the closure by hash in the
@@ -530,10 +547,11 @@ func (algorithm *CoreAlgorithm) evaluateResetClosureAction(ctx CoreAlgorithmCont
 	// For NODE_REMOVED, the node has been deleted from the maps above.
 
 	return EvaluatedState{
-		Specs:    specsFromMutableMap(specsByID),
-		Markers:  markersFromMutableMap(markersByID),
-		Edges:    edges,
-		Closures: closures,
+		Specs:     specsFromMutableMap(specsByID),
+		Markers:   markersFromMutableMap(markersByID),
+		Edges:     edges,
+		Closures:  closures,
+		LinkEdges: LinkEdges(action.Scan.Edges),
 	}, nil
 }
 
@@ -645,21 +663,28 @@ func DeriveClosures(specs []Spec, markers []Marker, baselineEdges []Edge, scan S
 		edgeCopy := e
 		addEvent(e.From, DriftEvent{Kind: EventEdgeAdded, Edge: &edgeCopy})
 	}
-	// Removed edges (in baseline, not scan). Only applies to spec-spec
-	// ref edges — link edges (marker-spec) are user-curated and never
-	// appear in scan, so they're never "removed" by scan-side state.
+	// Removed edges (in baseline, not scan). Applies to ref edges and to
+	// link edges: the scan is the source of both (see links.link_edges).
 	for _, e := range baselineEdges {
 		if scanEdgeSet[e.From+"\x00"+e.To] {
-			continue
-		}
-		if !isSpecID(e.From) || !isSpecID(e.To) {
 			continue
 		}
 		edgeCopy := e
 		addEvent(e.From, DriftEvent{Kind: EventEdgeRemoved, Edge: &edgeCopy})
 	}
 	// Broken edges (scan edge whose To endpoint doesn't exist in scan).
+	// A link to a spec that awaits its NODE_REMOVED accept is not broken
+	// yet: the removal is reviewed first (see links.link_edges).
+	deletedSpecs := map[string]bool{}
+	for _, s := range specs {
+		if s.Deleted {
+			deletedSpecs[s.ID] = true
+		}
+	}
 	for _, e := range scan.Edges {
+		if !isSpecID(e.From) && deletedSpecs[e.To] {
+			continue
+		}
 		toExists := false
 		if _, ok := scan.SpecHashes[e.To]; ok && scan.SpecHashes[e.To] != "" {
 			toExists = true

@@ -220,10 +220,7 @@ func (p ColorPresenter) List(r ListResult) string {
 
 	linkedSpecs := make(map[string]bool)
 	linkedMarkers := make(map[string]bool)
-	for _, e := range state.Edges {
-		if isSpecIDOutput(e.From) {
-			continue
-		}
+	for _, e := range state.LinkEdges {
 		linkedMarkers[e.From] = true
 		linkedSpecs[e.To] = true
 	}

@@ -224,10 +224,7 @@ func specIDSuggestions(specs []core.Spec) map[string]string {
 // markers that have no link-style edges, or "" when there are none.
 func unlinkedMarkerWarning(state core.EvaluatedState) string {
 	linkedMarkers := make(map[string]bool)
-	for _, e := range state.Edges {
-		if isSpecIDOutput(e.From) {
-			continue
-		}
+	for _, e := range state.LinkEdges {
 		linkedMarkers[e.From] = true
 	}
 	unlinked := 0
@@ -309,10 +306,7 @@ func (p PlainPresenter) List(r ListResult) string {
 
 	linkedSpecs := make(map[string]bool)
 	linkedMarkers := make(map[string]bool)
-	for _, e := range state.Edges {
-		if isSpecIDOutput(e.From) {
-			continue
-		}
+	for _, e := range state.LinkEdges {
 		linkedMarkers[e.From] = true
 		linkedSpecs[e.To] = true
 	}

@@ -154,10 +154,7 @@ func closureToJSON(c core.Closure) jsonClosure {
 
 func countUnlinkedMarkers(state core.EvaluatedState) int {
 	linked := make(map[string]bool)
-	for _, e := range state.Edges {
-		if isSpecIDOutput(e.From) {
-			continue
-		}
+	for _, e := range state.LinkEdges {
 		linked[e.From] = true
 	}
 	n := 0
@@ -213,10 +210,7 @@ func (p JSONPresenter) List(r ListResult) string {
 	}
 	linkedSpecs := make(map[string]bool)
 	linkedMarkers := make(map[string]bool)
-	for _, e := range state.Edges {
-		if isSpecIDOutput(e.From) {
-			continue
-		}
+	for _, e := range state.LinkEdges {
 		linkedMarkers[e.From] = true
 		linkedSpecs[e.To] = true
 	}

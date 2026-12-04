@@ -32,9 +32,9 @@ AXIOMS.
 ALGORITHM. Given baseline state B (hashes + edge set at last review) and scan S (hashes + edge set now):
   (i) Seed collection. Register drift events:
         - NODE_CHANGED for each baseline node whose scan hash differs from baseline hash.
-        - EDGE_ADDED for each spec-spec edge in S but not in B (link edges are user-curated and never appear in scan).
-        - EDGE_REMOVED for each spec-spec edge in B but not in S.
-        - EDGE_BROKEN for each scan edge whose To endpoint doesn't exist as a node.
+        - EDGE_ADDED for each edge in S but not in B (ref edges and marker-to-spec link edges alike).
+        - EDGE_REMOVED for each edge in B but not in S.
+        - EDGE_BROKEN for each scan edge whose To endpoint doesn't exist as a node, except a link to a spec whose NODE_REMOVED is not yet reviewed.
         - NODE_ADDED is implied by reconciler baseline-hash sentinel "" for new scan nodes; NODE_REMOVED by reconciler Deleted=true.
       Each event has a seed = the citer-side node where the change is observable (the changed node itself for node events; the From endpoint for edge events).
   (ii) Closure derivation. For each seed S:

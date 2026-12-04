@@ -9,7 +9,8 @@ import (
 )
 
 // hash returns a deterministic placeholder hash derived from a string.
-func hash(s string) string { return s + "-hash"
+func hash(s string) string {
+	return s + "-hash"
 }
 
 // makeScan builds a core.Scan from given spec/marker hashes plus scan edges.
@@ -373,9 +374,9 @@ func TestResetClosure_NodeChanged(t *testing.T) {
 		t.Fatalf("expected 1 closure, got %d", len(closures))
 	}
 	ctx := core.CoreAlgorithmContext{
-		Specs:   specs,
-		Edges:   baselineEdges,
-		Action:  core.ResetClosureAction{Hash: closures[0].Hash, Scan: scan},
+		Specs:  specs,
+		Edges:  baselineEdges,
+		Action: core.ResetClosureAction{Hash: closures[0].Hash, Scan: scan},
 	}
 	alg := core.NewCoreAlgorithm()
 	evaluated, err := alg.EvaluateState(ctx)
@@ -542,12 +543,12 @@ func TestDeriveOrphans_AllReachable(t *testing.T) {
 		testutil.NewSpec("m.b", hash("b")),
 		testutil.NewSpec("m.c", hash("c")),
 	}
-	baselineEdges := []core.Edge{testutil.NewLink("m.a", "mk")} // marker mk → m.a
+	linkEdges := []core.Edge{testutil.NewLink("m.a", "mk")} // marker mk → m.a
 	scanEdges := []core.Edge{
 		testutil.NewRef("m.a", "m.b"),
 		testutil.NewRef("m.b", "m.c"),
 	}
-	orphans := core.DeriveOrphans(specs, baselineEdges, scanEdges)
+	orphans := core.DeriveOrphans(specs, append(linkEdges, scanEdges...))
 	if len(orphans) != 0 {
 		t.Fatalf("expected no orphans, got %v", orphans)
 	}
@@ -561,9 +562,9 @@ func TestDeriveOrphans_DirectAndTransitive(t *testing.T) {
 		testutil.NewSpec("m.b", hash("b")),
 		testutil.NewSpec("m.orphan", hash("o")),
 	}
-	baselineEdges := []core.Edge{testutil.NewLink("m.a", "mk")}
+	linkEdges := []core.Edge{testutil.NewLink("m.a", "mk")}
 	scanEdges := []core.Edge{testutil.NewRef("m.a", "m.b")}
-	orphans := core.DeriveOrphans(specs, baselineEdges, scanEdges)
+	orphans := core.DeriveOrphans(specs, append(linkEdges, scanEdges...))
 	if len(orphans) != 1 || orphans[0] != "m.orphan" {
 		t.Fatalf("expected [m.orphan], got %v", orphans)
 	}
@@ -576,7 +577,7 @@ func TestDeriveOrphans_NoMarkers(t *testing.T) {
 		testutil.NewSpec("m.a", hash("a")),
 		testutil.NewSpec("m.b", hash("b")),
 	}
-	orphans := core.DeriveOrphans(specs, nil, []core.Edge{testutil.NewRef("m.a", "m.b")})
+	orphans := core.DeriveOrphans(specs, []core.Edge{testutil.NewRef("m.a", "m.b")})
 	if len(orphans) != 2 {
 		t.Fatalf("expected 2 orphans when no markers exist, got %v", orphans)
 	}
@@ -592,14 +593,14 @@ func TestDeriveOrphans_RefCycle(t *testing.T) {
 		testutil.NewSpec("m.c", hash("c")),
 		testutil.NewSpec("m.d", hash("d")),
 	}
-	baselineEdges := []core.Edge{testutil.NewLink("m.a", "mk")} // marker → a
+	linkEdges := []core.Edge{testutil.NewLink("m.a", "mk")} // marker → a
 	scanEdges := []core.Edge{
 		testutil.NewRef("m.a", "m.b"),
 		testutil.NewRef("m.b", "m.a"), // cycle a↔b (already reachable)
 		testutil.NewRef("m.c", "m.d"), // disconnected cycle c↔d
 		testutil.NewRef("m.d", "m.c"),
 	}
-	orphans := core.DeriveOrphans(specs, baselineEdges, scanEdges)
+	orphans := core.DeriveOrphans(specs, append(linkEdges, scanEdges...))
 	if len(orphans) != 2 {
 		t.Fatalf("expected 2 orphans [m.c m.d], got %v", orphans)
 	}
@@ -613,7 +614,7 @@ func TestDeriveOrphans_RefCycle(t *testing.T) {
 func TestDeriveOrphans_SelfRef(t *testing.T) {
 	specs := []core.Spec{testutil.NewSpec("m.a", hash("a"))}
 	scanEdges := []core.Edge{testutil.NewRef("m.a", "m.a")}
-	orphans := core.DeriveOrphans(specs, nil, scanEdges)
+	orphans := core.DeriveOrphans(specs, scanEdges)
 	if len(orphans) != 1 || orphans[0] != "m.a" {
 		t.Fatalf("self-ref without marker path should be orphan, got %v", orphans)
 	}
@@ -627,34 +628,28 @@ func TestDeriveOrphans_BrokenRefIgnored(t *testing.T) {
 		testutil.NewSpec("m.a", hash("a")),
 		testutil.NewSpec("m.b", hash("b")),
 	}
-	baselineEdges := []core.Edge{testutil.NewLink("m.a", "mk")}
+	linkEdges := []core.Edge{testutil.NewLink("m.a", "mk")}
 	// m.a cites m.phantom (which does not exist as a spec) and m.b (which does).
 	scanEdges := []core.Edge{
 		testutil.NewRef("m.a", "m.phantom"),
 		testutil.NewRef("m.a", "m.b"),
 	}
-	orphans := core.DeriveOrphans(specs, baselineEdges, scanEdges)
+	orphans := core.DeriveOrphans(specs, append(linkEdges, scanEdges...))
 	if len(orphans) != 0 {
 		t.Fatalf("broken ref should not affect reachability of real specs, got %v", orphans)
 	}
 }
 
-// TestDeriveOrphans_BaselineRefEdgesIgnored: reachability uses the LIVE scan
-// for ref edges, not stale baseline edges. If m.a→m.b is in baseline but the
-// scan no longer contains it, m.b is NOT reachable through the stale edge.
-func TestDeriveOrphans_BaselineRefEdgesIgnored(t *testing.T) {
-	specs := []core.Spec{
-		testutil.NewSpec("m.a", hash("a")),
-		testutil.NewSpec("m.b", hash("b")),
+// TestDeriveOrphans_LinksComeFromScanEdges pins that a marker-to-spec link
+// seeds reachability only when it is in the scan edges (step 2). A link that
+// only the baseline has no longer covers a spec.
+func TestDeriveOrphans_LinksComeFromScanEdges(t *testing.T) {
+	specs := []core.Spec{testutil.NewSpec("m.a", hash("a"))}
+	if o := core.DeriveOrphans(specs, []core.Edge{testutil.NewLink("m.a", "mk")}); len(o) != 0 {
+		t.Fatalf("scanned link must cover m.a, got %v", o)
 	}
-	baselineEdges := []core.Edge{
-		testutil.NewLink("m.a", "mk"),    // marker → m.a (legitimate seed source)
-		testutil.NewRef("m.a", "m.b"),    // stale baseline ref (scan no longer has it)
-	}
-	// Scan has no ref edges at all: m.b has no live path from the marker.
-	orphans := core.DeriveOrphans(specs, baselineEdges, nil)
-	if len(orphans) != 1 || orphans[0] != "m.b" {
-		t.Fatalf("stale baseline ref must not satisfy reachability, got %v", orphans)
+	if o := core.DeriveOrphans(specs, nil); len(o) != 1 {
+		t.Fatalf("no scanned link: m.a must be an orphan, got %v", o)
 	}
 }
 
@@ -666,8 +661,8 @@ func TestDeriveOrphans_DeletedSpecsExcluded(t *testing.T) {
 		testutil.NewSpec("m.a", hash("a")),
 		{ID: "m.ghost", Hash: hash("g"), Deleted: true},
 	}
-	baselineEdges := []core.Edge{testutil.NewLink("m.a", "mk")}
-	orphans := core.DeriveOrphans(specs, baselineEdges, nil)
+	linkEdges := []core.Edge{testutil.NewLink("m.a", "mk")}
+	orphans := core.DeriveOrphans(specs, linkEdges)
 	if len(orphans) != 0 {
 		t.Fatalf("deleted spec should be excluded from orphan universe, got %v", orphans)
 	}
@@ -681,7 +676,7 @@ func TestDeriveOrphans_SortedAscending(t *testing.T) {
 		testutil.NewSpec("m.a", hash("a")),
 		testutil.NewSpec("m.m", hash("m")),
 	}
-	orphans := core.DeriveOrphans(specs, nil, nil)
+	orphans := core.DeriveOrphans(specs, nil)
 	want := []string{"m.a", "m.m", "m.z"}
 	if len(orphans) != len(want) {
 		t.Fatalf("expected %v, got %v", want, orphans)
@@ -690,5 +685,83 @@ func TestDeriveOrphans_SortedAscending(t *testing.T) {
 		if orphans[i] != id {
 			t.Fatalf("orphans not sorted: got %v want %v", orphans, want)
 		}
+	}
+}
+
+// eventKindsOf counts the events of each kind over all closures.
+func eventKindsOf(closures []core.Closure) map[core.EventKind]int {
+	k := map[core.EventKind]int{}
+	for _, c := range closures {
+		for _, ev := range c.Events {
+			k[ev.Kind]++
+		}
+	}
+	return k
+}
+
+// TestDeriveClosures_LinkEdgeRemoved pins that a stored link that the scan
+// lacks is EDGE_REMOVED, seeded at the marker. Before step 2 only ref edges
+// could be removed.
+func TestDeriveClosures_LinkEdgeRemoved(t *testing.T) {
+	specs := []core.Spec{testutil.NewSpec("m.a", hash("a"))}
+	markers := []core.Marker{testutil.NewMarker("mk", hash("k"))}
+	link := testutil.NewLink("m.a", "mk")
+	scan := core.Scan{
+		SpecHashes:   map[string]string{"m.a": hash("a")},
+		MarkerHashes: map[string]string{"mk": hash("k")},
+	}
+	closures := core.DeriveClosures(specs, markers, []core.Edge{link}, scan)
+	if len(closures) != 1 || len(closures[0].Events) != 1 {
+		t.Fatalf("want one closure with one event, got %+v", closures)
+	}
+	ev := closures[0].Events[0]
+	if ev.Kind != core.EventEdgeRemoved || ev.Seed != "mk" || *ev.Edge != link {
+		t.Fatalf("want EDGE_REMOVED of the link seeded at mk, got %+v", ev)
+	}
+}
+
+// TestDeriveClosures_LinkToDeletedSpecNotBroken pins the ordering rule: a
+// scanned link to a spec that awaits NODE_REMOVED is not EDGE_BROKEN, while
+// a scanned ref to the same spec still is, as before step 2.
+func TestDeriveClosures_LinkToDeletedSpecNotBroken(t *testing.T) {
+	specs := []core.Spec{
+		testutil.NewSpec("m.b", hash("b")),
+		{ID: "m.gone", Hash: hash("g"), Deleted: true},
+	}
+	markers := []core.Marker{testutil.NewMarker("mk", hash("k"))}
+	link := testutil.NewLink("m.gone", "mk")
+	ref := testutil.NewRef("m.b", "m.gone")
+	scan := core.Scan{
+		SpecHashes:   map[string]string{"m.b": hash("b"), "m.gone": ""},
+		MarkerHashes: map[string]string{"mk": hash("k")},
+		Edges:        []core.Edge{link, ref},
+	}
+	closures := core.DeriveClosures(specs, markers, []core.Edge{link, ref}, scan)
+	for _, c := range closures {
+		for _, ev := range c.Events {
+			if ev.Kind == core.EventEdgeBroken && *ev.Edge == link {
+				t.Fatalf("link to a spec awaiting removal reported broken")
+			}
+		}
+	}
+	if k := eventKindsOf(closures); k[core.EventEdgeBroken] != 1 || k[core.EventNodeRemoved] != 1 {
+		t.Fatalf("want the ref broken and the spec removed, got %v", k)
+	}
+}
+
+// TestLinkEdges_Filter pins that LinkEdges keeps only marker-to-spec edges,
+// in their order.
+func TestLinkEdges_Filter(t *testing.T) {
+	in := []core.Edge{
+		testutil.NewRef("m.a", "m.b"),
+		testutil.NewLink("m.b", "mk2"),
+		testutil.NewLink("m.a", "mk1"),
+	}
+	got := core.LinkEdges(in)
+	if len(got) != 2 || got[0].From != "mk2" || got[1].From != "mk1" {
+		t.Fatalf("got %+v", got)
+	}
+	if core.LinkEdges(nil) != nil {
+		t.Fatal("nil in, nil out")
 	}
 }

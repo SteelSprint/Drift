@@ -6,6 +6,7 @@
   <import path="./business/goals/build_open_source_tools/drift/open_source_tools.drift.xml" />
   <import path="./principles.drift.xml" />
   <import path="./core/core.drift.xml" />
+  <import path="./core/links.drift.md" />
   <import path="./scanner/scanner.drift.xml" />
   <import path="./scanner/markdown.drift.md" />
   <import path="./scanner/lines.drift.md" />

@@ -33,16 +33,16 @@ type CoverageFile struct {
 // those named by a baseline link-style edge (spec is enforced); their
 // difference is the count of visible-but-unenforced specs.
 type CoverageTotals struct {
-	FilesWalked       int
-	FilesWithMarkers  int
-	SpecLines         int
-	TotalLines        int
-	CoveredAny        int
-	CoveredLinked     int
-	MarkersTotal      int
-	MarkersLinked     int
-	SpecsTotal        int
-	SpecsLinked       int
+	FilesWalked      int
+	FilesWithMarkers int
+	SpecLines        int
+	TotalLines       int
+	CoveredAny       int
+	CoveredLinked    int
+	MarkersTotal     int
+	MarkersLinked    int
+	SpecsTotal       int
+	SpecsLinked      int
 }
 
 // CoverageReport is the full coverage picture: one entry per walked file
@@ -74,16 +74,14 @@ func (o *Orchestrator) Coverage(sess *fileio.Session) (CoverageReport, error) {
 		return CoverageReport{}, err
 	}
 
-	// Baseline link-style edges (From is a marker — no dot) define which
-	// markers and specs are enforced. Ref edges are spec→spec and never
-	// contribute to linkage.
+	// Link edges (From is a marker — no dot) define which markers and specs
+	// are enforced. They come from the scan; in 1.x mode the stored links are
+	// added (see links.scanned_links). Ref edges never contribute to linkage.
 	linkedMarkers := map[string]bool{}
 	linkedSpecs := map[string]bool{}
-	for _, e := range state.Edges {
-		if !isSpecIDOrch(e.From) && isSpecIDOrch(e.To) {
-			linkedMarkers[e.From] = true
-			linkedSpecs[e.To] = true
-		}
+	for _, e := range core.LinkEdges(o.scanEdges(scanResult, state.Edges)) {
+		linkedMarkers[e.From] = true
+		linkedSpecs[e.To] = true
 	}
 
 	// Group scan markers by file.

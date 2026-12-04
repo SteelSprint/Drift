@@ -1,8 +1,6 @@
 package commands
 
 import (
-	"strings"
-
 	"drift/cli/output"
 	"drift/core"
 )
@@ -26,11 +24,7 @@ func (c TodoCommand) Run(ctx Context) (output.Result, int) {
 
 func hasUnlinkedMarkers(state core.EvaluatedState) bool {
 	linkedMarkers := make(map[string]bool)
-	for _, e := range state.Edges {
-		// Link-style edge: From is marker (no dot).
-		if isSpecIDLocal(e.From) {
-			continue
-		}
+	for _, e := range state.LinkEdges {
 		linkedMarkers[e.From] = true
 	}
 	for _, m := range state.Markers {
@@ -40,16 +34,6 @@ func hasUnlinkedMarkers(state core.EvaluatedState) bool {
 	}
 	return false
 }
-
-// D! id=cspidc range-start
-func isSpecIDLocal(id string) bool {
-	first := strings.Index(id, ".")
-	if first < 0 {
-		return false
-	}
-	return strings.Index(id[first+1:], ".") < 0
-}
-// D! id=cspidc range-end
 
 // D! id=ctodocmd range-end
 

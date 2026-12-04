@@ -15,12 +15,11 @@ build-bin:
 		echo "backed up prior drift → bak/drift-$$ts"; \
 	fi
 
-# gate runs drift todo as a spec-drift gate. Exits non-zero if any drift
-# is detected (link/spec/marker hash drift, ref-graph drift, cascade drift,
-# unlinked markers, broken refs). Blocks the build until the tree is clean.
-# Run `drift todo` directly to see what drifted; `drift diff --all` to review.
+# gate runs drift check as a spec-drift gate. It exits 1 when the project is
+# not clean: open closures, unlinked markers, orphan specs, broken refs, or
+# unimported spec files. Run `drift status` to see each item, one line each.
 gate: build-bin
-	./drift todo
+	./drift check
 	@echo "drift gate: clean"
 
 # build runs the gate, then leaves the compiled binary in ./drift.

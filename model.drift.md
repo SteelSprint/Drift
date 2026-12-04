@@ -51,7 +51,7 @@ ALGORITHM. Given baseline state B (hashes + edge set at last review) and scan S 
 
 CLOSURE PROPERTIES.
   - Identity = membership (8-char hash of nodes + edges). Stable across drift-state changes within the same membership; changes only when nodes/edges are added or removed.
-  - Ephemeral: closures exist for the current `drift todo` run; they are not stored in state.xml.
+  - Ephemeral: closures exist for the current `drift status` run; they are not stored in state.xml.
   - Per-seed events: a closure's events are those whose seed is the closure's seed. Reset syncs only the closure's events; non-seed citers' state is unchanged.
   - Overlap on non-seed citers: a non-seed citer can be a member of multiple closures; resetting one closure does not affect another.
 

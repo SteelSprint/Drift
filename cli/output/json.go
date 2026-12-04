@@ -2,6 +2,7 @@ package output
 
 import (
 	"encoding/json"
+	"fmt"
 	"strings"
 
 	"drift/core"
@@ -83,33 +84,6 @@ func eventKindString(k core.EventKind) string {
 	default:
 		return "unknown"
 	}
-}
-
-func (p JSONPresenter) Todo(r TodoResult) string {
-	state := r.State
-	closures := make([]jsonClosure, 0, len(state.Closures))
-	for _, c := range state.Closures {
-		closures = append(closures, closureToJSON(c))
-	}
-	orphans := state.Orphans
-	if orphans == nil {
-		orphans = []string{}
-	}
-	unimported := state.UnimportedSpecFiles
-	if unimported == nil {
-		unimported = []string{}
-	}
-	out := jsonTodo{
-		Ok:                  len(state.Closures) == 0 && len(state.Orphans) == 0 && (len(state.Specs) > 0 || len(state.Markers) > 0),
-		Specs:               len(state.Specs),
-		Markers:             len(state.Markers),
-		Edges:               len(state.Edges),
-		Closures:            closures,
-		UnlinkedMarkers:     countUnlinkedMarkers(state),
-		Orphans:             orphans,
-		UnimportedSpecFiles: unimported,
-	}
-	return marshal(out)
 }
 
 func closureToJSON(c core.Closure) jsonClosure {
@@ -438,42 +412,6 @@ type jsonDiffClosure struct {
 	Diffs  []jsonDiffEntry `json:"diffs"`
 }
 
-func (p JSONPresenter) DiffClosure(r DiffClosureResult) string {
-	diffs := make([]jsonDiffEntry, 0, len(r.Diffs))
-	for _, d := range r.Diffs {
-		diffs = append(diffs, diffEntryToJSON(d))
-	}
-	return marshal(jsonDiffClosure{Hash: r.Hash, Diffs: diffs})
-}
-
-func (p JSONPresenter) DiffAll(r DiffAllResult) string {
-	out := make([]jsonDiffClosure, 0, len(r.Closures))
-	for _, c := range r.Closures {
-		events := make([]jsonEvent, 0, len(c.Events))
-		for _, ev := range c.Events {
-			je := jsonEvent{
-				Kind:    eventKindString(ev.Kind),
-				NodeID:  ev.NodeID,
-				OldHash: ev.OldHash,
-				NewHash: ev.NewHash,
-				Seed:    ev.Seed,
-			}
-			if ev.Edge != nil {
-				je.Edge = &jsonClosureEdge{From: ev.Edge.From, To: ev.Edge.To}
-			}
-			events = append(events, je)
-		}
-		diffs := make([]jsonDiffEntry, 0, len(c.Diffs))
-		for _, d := range c.Diffs {
-			diffs = append(diffs, diffEntryToJSON(d))
-		}
-		out = append(out, jsonDiffClosure{Hash: c.Hash, Events: events, Diffs: diffs})
-	}
-	return marshal(struct {
-		Closures []jsonDiffClosure `json:"closures"`
-	}{Closures: out})
-}
-
 // --- Ok / Error / Text / Version ---
 
 type jsonOk struct {
@@ -654,3 +592,128 @@ func (p JSONPresenter) Coverage(r CoverageResult) string {
 }
 
 // d~end(+ojcov)
+
+// d~start(+ojsonstatus, :cli.status_and_check)
+
+// Status renders `drift status` in JSON. With no hash: the counts and the
+// items. With a hash: the closure with its members, the question, and the
+// next commands.
+func (p JSONPresenter) Status(r StatusResult) string {
+	s := r.State
+	if r.Hash == "" {
+		unlinked := unlinkedMarkerIDs(s)
+		if unlinked == nil {
+			unlinked = []string{}
+		}
+		orphans := s.Orphans
+		if orphans == nil {
+			orphans = []string{}
+		}
+		broken := brokenTargets(s)
+		if broken == nil {
+			broken = []string{}
+		}
+		unimported := s.UnimportedSpecFiles
+		if unimported == nil {
+			unimported = []string{}
+		}
+		closures := make([]jsonClosure, 0, len(s.Closures))
+		for _, c := range s.Closures {
+			closures = append(closures, closureToJSON(c))
+		}
+		return marshal(jsonStatus{
+			OpenClosures:        len(s.Closures),
+			UnlinkedMarkers:     len(unlinked),
+			OrphanSpecs:         len(s.Orphans),
+			BrokenRefs:          len(broken),
+			UnimportedSpecFiles: len(unimported),
+			Specs:               len(s.Specs),
+			Markers:             len(s.Markers),
+			Edges:               len(s.Edges),
+			Closures:            closures,
+			Unlinked:            unlinked,
+			Orphans:             orphans,
+			Broken:              broken,
+			Unimported:          unimported,
+			Next:                "drift status",
+		})
+	}
+	var c *core.Closure
+	for i := range s.Closures {
+		if s.Closures[i].Hash == r.Hash {
+			c = &s.Closures[i]
+		}
+	}
+	if c == nil {
+		return marshal(jsonError{Ok: false, Error: "Closure " + r.Hash + " not found", Exit: 2})
+	}
+	seed := seedOf(c)
+	members := make([]jsonMember, 0, len(c.Nodes))
+	for _, n := range c.Nodes {
+		loc := markerLocation(s, n.ID)
+		if n.IsSpec {
+			loc = specLocation(s, n.ID)
+		}
+		members = append(members, jsonMember{ID: n.ID, Ref: ref(n.ID), Location: loc})
+	}
+	question := fmt.Sprintf("does %s still describe what the markers linked to it do?", ref(seed))
+	if isMarkerID(seed) {
+		question = fmt.Sprintf("does the code in %s still do what %s say?", ref(seed), joinRefs(linkedSpecs(s, seed)))
+	}
+	return marshal(jsonClosureStatus{
+		Hash:     c.Hash,
+		Seed:     ref(seed),
+		Event:    eventWord(c.Events[0].Kind),
+		Members:  members,
+		Question: question,
+		Accept:   "drift accept " + c.Hash,
+		Next:     "drift status " + r.Hash + " -vv",
+	})
+}
+
+// Check renders `drift check` in JSON: pass or fail, with the reasons.
+func (p JSONPresenter) Check(r CheckResult) string {
+	reasons := checkReasons(r.State)
+	return marshal(jsonCheck{Pass: len(reasons) == 0, Reasons: reasons, Next: "drift status"})
+}
+
+type jsonStatus struct {
+	OpenClosures        int           `json:"open_closures"`
+	UnlinkedMarkers     int           `json:"unlinked_markers"`
+	OrphanSpecs         int           `json:"orphan_specs"`
+	BrokenRefs          int           `json:"broken_refs"`
+	UnimportedSpecFiles int           `json:"unimported_spec_files"`
+	Specs               int           `json:"specs"`
+	Markers             int           `json:"markers"`
+	Edges               int           `json:"edges"`
+	Closures            []jsonClosure `json:"closures"`
+	Unlinked            []string      `json:"unlinked"`
+	Orphans             []string      `json:"orphans"`
+	Broken              []string      `json:"broken"`
+	Unimported          []string      `json:"unimported"`
+	Next                string        `json:"next"`
+}
+
+type jsonMember struct {
+	ID       string `json:"id"`
+	Ref      string `json:"ref"`
+	Location string `json:"location"`
+}
+
+type jsonClosureStatus struct {
+	Hash     string       `json:"hash"`
+	Seed     string       `json:"seed"`
+	Event    string       `json:"event"`
+	Members  []jsonMember `json:"members"`
+	Question string       `json:"question"`
+	Accept   string       `json:"accept"`
+	Next     string       `json:"next"`
+}
+
+type jsonCheck struct {
+	Pass    bool     `json:"pass"`
+	Reasons []string `json:"reasons"`
+	Next    string   `json:"next"`
+}
+
+// d~end(+ojsonstatus)

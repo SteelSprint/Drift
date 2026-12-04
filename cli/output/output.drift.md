@@ -90,7 +90,7 @@ JSON mode NEVER applies themes or colors. JSONPresenter output is always structu
 
 ## code_colorization
 
-Code content displayed in drift show, drift diff, and drift list --verbose is syntax-highlighted using a language-agnostic token classifier. Four token types are recognized: comments (line prefixes //, #, --), strings (quoted sequences), keywords (~80 common cross-language words like if, func, return, import), and numbers (numeric literals). Each token type maps to a theme element (code_comment, code_string, code_keyword, code_number). The classifier is deliberately approximate — no language grammar, no block comments, no type inference. False positives in non-code files are acceptable since highlighting is cosmetic. This is language-agnostic by design: no file extension lookup, no per-language configuration. See [language agnostic](../../principles.drift.md#language_agnostic).
+Code content displayed in drift show, drift status -vv, and drift list --verbose is syntax-highlighted using a language-agnostic token classifier. Four token types are recognized: comments (line prefixes //, #, --), strings (quoted sequences), keywords (~80 common cross-language words like if, func, return, import), and numbers (numeric literals). Each token type maps to a theme element (code_comment, code_string, code_keyword, code_number). The classifier is deliberately approximate — no language grammar, no block comments, no type inference. False positives in non-code files are acceptable since highlighting is cosmetic. This is language-agnostic by design: no file extension lookup, no per-language configuration. See [language agnostic](../../principles.drift.md#language_agnostic).
 
 ## config_theme
 
@@ -98,7 +98,7 @@ The `drift config theme NAME` command sets the user's theme preference by writin
 
 ## diff_seed_label
 
-When rendering DiffClosureResult or DiffAllResult, each node side is annotated with its role in the closure: [SEED] when the node ID matches one of the closure's event Seed fields (the node that originated the closure), or [citer] when the node was pulled in by propagation. The label appears inline immediately after the entity ID, matching the placement convention of [deleted] / [unlinked] / [DRIFTED] tags elsewhere. The rule is uniform across Plain, Color, and JSON presenters. JSON encodes the role as a boolean IsSeed field on each diff side. See [diff command](../cli.drift.md#diff_command).
+In `drift status <hash>`, each member line of a closure names its role: the seed of the closure is `spec` or `marker`, and every node that was pulled in by propagation is `citer`. The rule is uniform in Plain, Color, and JSON (a member of the seed has no `citer` role). See [status and check](../cli.drift.md#status_and_check).
 
 ## change_summary_format
 

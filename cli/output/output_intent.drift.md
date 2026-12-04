@@ -14,7 +14,7 @@ Software consuming drift — particularly LLM coding agents — must be able to 
 
 ## pipe_safe
 
-When drift output is piped, redirected, or consumed by another process, color codes MUST NOT appear in the output. ANSI escape sequences corrupt pipelines, files, and structured parsers. This is non-negotiable: pipe-safety is enforced by automatic TTY detection, not by user opt-in. A user should never have to remember --no-color when running `drift todo | grep marker`. See [TTY detection](./output.drift.md#tty_detection) and [flag precedence](./output.drift.md#flag_precedence). See also [the CI persona](../../business/goals/build_open_source_tools/drift/open_source_tools.drift.md#ci_persona).
+When drift output is piped, redirected, or consumed by another process, color codes MUST NOT appear in the output. ANSI escape sequences corrupt pipelines, files, and structured parsers. This is non-negotiable: pipe-safety is enforced by automatic TTY detection, not by user opt-in. A user should never have to remember --no-color when running `drift status | grep marker`. See [TTY detection](./output.drift.md#tty_detection) and [flag precedence](./output.drift.md#flag_precedence). See also [the CI persona](../../business/goals/build_open_source_tools/drift/open_source_tools.drift.md#ci_persona).
 
 ## user_override
 
@@ -42,7 +42,7 @@ The output layer adds no external dependencies: it imports no external module di
 
 ## self_hosting_preserved
 
-The output layer is itself drift-tracked. Every new spec has a marker in the implementing code; every behavior change updates a spec first; drift todo is clean before every commit. See [dogfooding](../../principles.drift.md#self_hosting).
+The output layer is itself drift-tracked. Every new spec has a marker in the implementing code; every behavior change updates a spec first; drift check is clean before every commit. See [dogfooding](../../principles.drift.md#self_hosting).
 
 ## themable_output
 

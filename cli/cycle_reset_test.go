@@ -35,13 +35,17 @@ func TestCycleFormingReset_Refused(t *testing.T) {
 		return RunWithRender(args, dir, output.PlainPresenter{})
 	}
 
+	// firstHash reads the first closure hash of a `check` reason line.
 	firstHash := func(out string) string {
 		t.Helper()
-		i := strings.Index(out, "Closure ")
-		if i < 0 {
-			t.Fatalf("no closure in output:\n%s", out)
+		for _, l := range strings.Split(out, "\n") {
+			if strings.Contains(l, "open closure") {
+				f := strings.Fields(l)
+				return f[len(f)-1]
+			}
 		}
-		return out[i+len("Closure "):][:8]
+		t.Fatalf("no closure in output:\n%s", out)
+		return ""
 	}
 
 	if out, code := run("init"); code != 0 {
@@ -49,11 +53,11 @@ func TestCycleFormingReset_Refused(t *testing.T) {
 	}
 
 	// Baseline the two specs (NODE_ADDED orphans).
-	out, _ := run("todo")
+	out, _ := run("check")
 	if out, code := run("reset", "--dangerously-override-friction", firstHash(out)); code != 0 {
 		t.Fatalf("reset alpha: code=%d out=%s", code, out)
 	}
-	out, _ = run("todo")
+	out, _ = run("check")
 	if out, code := run("reset", "--dangerously-override-friction", firstHash(out)); code != 0 {
 		t.Fatalf("reset beta: code=%d out=%s", code, out)
 	}
@@ -61,11 +65,11 @@ func TestCycleFormingReset_Refused(t *testing.T) {
 	// alpha cites beta → EDGE_ADDED → reset → baseline edge alpha→beta.
 	testutil.WriteSpecFile(t, dir, "alpha.drift.md",
 		"# alpha\n\n## spec_a\n\nAlpha describes the base rule. See [beta](./beta.drift.md#spec_b).\n")
-	out, _ = run("todo")
+	out, _ = run("check")
 	if out, code := run("reset", "--dangerously-override-friction", firstHash(out)); code != 0 {
 		t.Fatalf("reset alpha-cites-beta: code=%d out=%s", code, out)
 	}
-	if out, code := run("todo"); code == 2 || strings.Contains(out, "closure(s) with drift") {
+	if out, code := run("check"); code == 2 || strings.Contains(out, "closure(s) with drift") {
 		t.Fatalf("setup: unexpected todo state, code=%d out=%s", code, out)
 	}
 
@@ -79,7 +83,7 @@ func TestCycleFormingReset_Refused(t *testing.T) {
 	// todo derives the closure; reset must REFUSE to write it.
 	testutil.WriteSpecFile(t, dir, "beta.drift.md",
 		"# beta\n\n## spec_b\n\nBeta cites alpha. See [alpha](./alpha.drift.md#spec_a).\n")
-	out, code := run("todo")
+	out, code := run("check")
 	if code != 1 {
 		t.Fatalf("pre-reset todo: code=%d out=%s", code, out)
 	}
@@ -104,7 +108,7 @@ func TestCycleFormingReset_Refused(t *testing.T) {
 
 	// todo must still work: no deadlock. The closure stays pending; the
 	// user fixes the spec instead.
-	out, code = run("todo")
+	out, code = run("check")
 	if code != 1 {
 		t.Fatalf("todo after refused reset: code=%d out=%s", code, out)
 	}
@@ -114,7 +118,7 @@ func TestCycleFormingReset_Refused(t *testing.T) {
 	// no deadlock, no hand-editing of state.xml.
 	testutil.WriteSpecFile(t, dir, "beta.drift.md",
 		"# beta\n\n## spec_b\n\nBeta is cited by alpha.\n")
-	out, code = run("todo")
+	out, code = run("check")
 	if code == 2 || strings.Contains(out, "closure(s) with drift") {
 		t.Fatalf("post-repair todo should have no closures, code=%d out=%s", code, out)
 	}

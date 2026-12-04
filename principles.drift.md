@@ -14,7 +14,7 @@ Drift works for any text file in any language. The scanner never assumes what yo
 
 ## self_hosting
 
-Drift dogfoods itself: it tracks its own specs and markers. drift todo must be clean before any commit — this is a hard gate, not a suggestion. The project is its own primary test case: if drift can't track itself correctly, it can't track anything. A bug that breaks drift todo on drift's own codebase blocks all other work until fixed. Bug fixes follow [red-before-green](#red_before_green): reproduce with a failing test before fixing.
+Drift dogfoods itself: it tracks its own specs and markers. drift check must pass before any commit — this is a hard gate, not a suggestion. The project is its own primary test case: if drift can't track itself correctly, it can't track anything. A bug that breaks drift check on drift's own codebase blocks all other work until fixed. Bug fixes follow [red-before-green](#red_before_green): reproduce with a failing test before fixing.
 
 ## red_before_green
 

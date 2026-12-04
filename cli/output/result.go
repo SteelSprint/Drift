@@ -1,19 +1,20 @@
 // Package output implements the presenter layer of the drift CLI.
 //
 // File layout (see output_impl.package_layout):
-//   result.go        — Result interface and concrete types (TodoResult, etc.)
-//   presenter.go     — Presenter interface + Render dispatcher
-//   plain.go         — PlainPresenter (no ANSI, no JSON)
-//   color.go         — ColorPresenter (theme-driven ANSI)
-//   json.go          — JSONPresenter (structured output for LLM consumption)
-//   ansi.go          — ANSI SGR constants and helpers
-//   tty.go           — IsTerminal + SelectPresenter
-//   theme.go         — Style, Theme types and Apply
-//   themes.go        — 12 built-in themes
-//   theme_load.go    — LoadCustomTheme from .drift/theme.xml
-//   user_settings.go — LoadUserSettings / SaveUserSettings (.drift/user-settings.xml)
-//   tokenize.go      — Language-agnostic code tokenizer (for syntax highlighting)
-//   build.go         — Result constructors (BuildListResult, BuildShowResult, etc.)
+//
+//	result.go        — Result interface and concrete types (StatusResult, etc.)
+//	presenter.go     — Presenter interface + Render dispatcher
+//	plain.go         — PlainPresenter (no ANSI, no JSON)
+//	color.go         — ColorPresenter (theme-driven ANSI)
+//	json.go          — JSONPresenter (structured output for LLM consumption)
+//	ansi.go          — ANSI SGR constants and helpers
+//	tty.go           — IsTerminal + SelectPresenter
+//	theme.go         — Style, Theme types and Apply
+//	themes.go        — 12 built-in themes
+//	theme_load.go    — LoadCustomTheme from .drift/theme.xml
+//	user_settings.go — LoadUserSettings / SaveUserSettings (.drift/user-settings.xml)
+//	tokenize.go      — Language-agnostic code tokenizer (for syntax highlighting)
+//	build.go         — Result constructors (BuildListResult, BuildShowResult, etc.)
 //
 // d~start(+opkg, :output_impl.package_layout)
 package output
@@ -34,8 +35,26 @@ type Result interface {
 	isResult()
 }
 
-// TodoResult carries the evaluated state for `drift todo`.
-type TodoResult struct {
+// StatusResult carries the evaluated state for `drift status`. Hash is the
+// requested closure: "" lists every item, and a hash shows that closure with
+// its diffs (see cli.status_and_check).
+type StatusResult struct {
+	State core.EvaluatedState
+	Hash  string
+	Diffs []DiffEntry
+}
+
+// DiffEntry is one side of a closure in `status <hash> -vv` and `check -vv`.
+// It is the DiffResult of the diff command, with the diff text resolved.
+type DiffEntry struct {
+	orchestrator.DiffResult
+	Current  string
+	Baseline string
+	HasBase  bool
+}
+
+// CheckResult carries the reasons of `drift check`.
+type CheckResult struct {
 	State core.EvaluatedState
 }
 
@@ -77,17 +96,8 @@ type ShowNode struct {
 
 func (ShowResult) isResult() {}
 
-// DiffClosureResult carries the diff results for all nodes in one closure.
-type DiffClosureResult struct {
-	Hash  string
-	Diffs []orchestrator.DiffResult
-}
-
-// DiffAllResult carries per-closure diff results alongside the evaluated state.
-type DiffAllResult struct {
-	State    core.EvaluatedState
-	Closures []orchestrator.ClosureDiff
-}
+func (StatusResult) isResult() {}
+func (CheckResult) isResult()  {}
 
 // ChangeSummaryResult carries a ChangeSummary for dry-run preview or
 // post-apply printing. When Preview is true, presenters render a
@@ -98,10 +108,10 @@ type DiffAllResult struct {
 // operation proceeded under an explicit override. JSON consumers use it
 // to detect bypass behavior without parsing stderr.
 type ChangeSummaryResult struct {
-	Summary  orchestrator.ChangeSummary
-	Preview  bool   // true for dry-run; false for post-apply
-	Message  string // optional lead-in (e.g. "Closure a3f7b2c1 resolved.")
-	Warning  string // optional bypass notice (e.g. "bypass-friction"); empty in normal operation
+	Summary orchestrator.ChangeSummary
+	Preview bool   // true for dry-run; false for post-apply
+	Message string // optional lead-in (e.g. "Closure a3f7b2c1 resolved.")
+	Warning string // optional bypass notice (e.g. "bypass-friction"); empty in normal operation
 }
 
 // CoverageResult carries the read-only coverage report built by the
@@ -158,14 +168,12 @@ type VersionResult struct {
 	Version string
 }
 
-func (TodoResult) isResult()         {}
-func (ListResult) isResult()         {}
-func (CoverageResult) isResult()     {}
-func (DiffClosureResult) isResult()  {}
-func (DiffAllResult) isResult()      {}
+func (ListResult) isResult()          {}
+func (CoverageResult) isResult()      {}
 func (ChangeSummaryResult) isResult() {}
-func (OkResult) isResult()           {}
-func (ErrorResult) isResult()        {}
-func (TextResult) isResult()         {}
-func (VersionResult) isResult()      {}
+func (OkResult) isResult()            {}
+func (ErrorResult) isResult()         {}
+func (TextResult) isResult()          {}
+func (VersionResult) isResult()       {}
+
 // d~end(+ores)

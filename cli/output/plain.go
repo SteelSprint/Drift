@@ -6,8 +6,6 @@ import (
 	"strings"
 
 	"drift/core"
-	"drift/internal/diff"
-	"drift/orchestrator"
 )
 
 // d~start(+oplain, :output_impl.plain_presenter)
@@ -20,49 +18,6 @@ type PlainPresenter struct{}
 // declaration here.
 var markerSyntax = "d" + "~start(+<marker>, :<module.spec>)"
 
-// d~end(+oplain)
-
-// d~start(+cfmt, :cli.format_todo, :cli.unlinked_warning)
-func (p PlainPresenter) Todo(r TodoResult) string {
-	state := r.State
-	if len(state.Specs) == 0 && len(state.Markers) == 0 {
-		return "Nothing to check: no specs or markers registered.\nCreate spec files (*.drift.md) and mark your code with " + markerSyntax + " comments.\nThe :module.spec parameters link the marker to its specs."
-	}
-
-	var sb strings.Builder
-
-	if len(state.Closures) == 0 {
-		sb.WriteString(fmt.Sprintf("No changes detected. %d specs, %d markers, %d edges in sync.", len(state.Specs), len(state.Markers), len(state.Edges)))
-	} else {
-		sb.WriteString(fmt.Sprintf("%d closure(s) with drift.\n\n", len(state.Closures)))
-		suggestions := specIDSuggestions(state.Specs)
-		for _, c := range state.Closures {
-			sb.WriteString(p.formatClosure(c, suggestions))
-		}
-	}
-
-	if warning := unlinkedMarkerWarning(state); warning != "" {
-		sb.WriteString("\n")
-		sb.WriteString(warning)
-	}
-
-	if block := orphanSpecsBlock(state); block != "" {
-		sb.WriteString("\n")
-		sb.WriteString(block)
-	}
-
-	// See cli.todo_unimported_warning: informational only, no exit-code effect.
-	if warning := unimportedSpecFilesWarning(state.UnimportedSpecFiles); warning != "" {
-		sb.WriteString("\n")
-		sb.WriteString(warning)
-	}
-
-	return strings.TrimRight(sb.String(), "\n")
-}
-
-// unimportedSpecFilesWarning renders one line per spec file that is on
-// disk but not reachable from the entry spec file via imports. Such files are
-// not scanned — their specs are invisible to every command.
 func unimportedSpecFilesWarning(files []string) string {
 	if len(files) == 0 {
 		return ""
@@ -74,91 +29,7 @@ func unimportedSpecFilesWarning(files []string) string {
 	return strings.TrimRight(sb.String(), "\n")
 }
 
-func (p PlainPresenter) formatClosure(c core.Closure, suggestions map[string]string) string {
-	var sb strings.Builder
-	specNodes, markerNodes := 0, 0
-	for _, n := range c.Nodes {
-		if n.IsSpec {
-			specNodes++
-		} else {
-			markerNodes++
-		}
-	}
-	sb.WriteString(fmt.Sprintf("Closure %s  (%d nodes: %d specs, %d markers; %d edges)\n",
-		c.Hash, len(c.Nodes), specNodes, markerNodes, len(c.Edges)))
-	sb.WriteString("  Events:\n")
-	for _, ev := range c.Events {
-		sb.WriteString("    " + p.formatEvent(ev, suggestions) + "\n")
-	}
-	if len(c.Nodes) > 0 {
-		sb.WriteString("  Members:\n")
-		// Re-sort for display: specs first then markers, alphabetical.
-		var specs, markers []core.NodeRef
-		for _, n := range c.Nodes {
-			if n.IsSpec {
-				specs = append(specs, n)
-			} else {
-				markers = append(markers, n)
-			}
-		}
-		if len(specs) > 0 {
-			sb.WriteString("    specs:   ")
-			names := make([]string, 0, len(specs))
-			for _, n := range specs {
-				names = append(names, n.ID)
-			}
-			sb.WriteString(strings.Join(names, ", ") + "\n")
-		}
-		if len(markers) > 0 {
-			sb.WriteString("    markers: ")
-			names := make([]string, 0, len(markers))
-			for _, n := range markers {
-				names = append(names, n.ID)
-			}
-			sb.WriteString(strings.Join(names, ", ") + "\n")
-		}
-	}
-	sb.WriteString(fmt.Sprintf("  Inspect: drift diff %s\n", c.Hash))
-	sb.WriteString(fmt.Sprintf("  Resolve: drift reset %s\n", c.Hash))
-	sb.WriteString("\n")
-	return sb.String()
-}
-
-func (p PlainPresenter) formatEvent(ev core.DriftEvent, suggestions map[string]string) string {
-	kindLabel := eventKindLabel(ev.Kind)
-	switch ev.Kind {
-	case core.EventNodeChanged:
-		return fmt.Sprintf("[%s] %s %q  baseline: %s → scan: %s",
-			kindLabel, nodeKindFor(ev.NodeID), ev.NodeID,
-			shortHash(ev.OldHash), shortHash(ev.NewHash))
-	case core.EventNodeAdded:
-		return fmt.Sprintf("[%s] %s %q", kindLabel, nodeKindFor(ev.NodeID), ev.NodeID)
-	case core.EventNodeRemoved:
-		return fmt.Sprintf("[%s] %s %q", kindLabel, nodeKindFor(ev.NodeID), ev.NodeID)
-	case core.EventEdgeAdded:
-		if ev.Edge != nil {
-			return fmt.Sprintf("[%s] new edge declared: %q → %q", kindLabel, ev.Edge.From, ev.Edge.To)
-		}
-	case core.EventEdgeRemoved:
-		if ev.Edge != nil {
-			return fmt.Sprintf("[%s] edge removed: %q → %q", kindLabel, ev.Edge.From, ev.Edge.To)
-		}
-	case core.EventEdgeBroken:
-		if ev.Edge != nil {
-			msg := fmt.Sprintf("[%s] edge to nonexistent node: %q → %q (fix scan: add missing spec or remove the ref)", kindLabel, ev.Edge.From, ev.Edge.To)
-			// See cli.broken_edge_suggestion: an unqualified ref target that
-			// matches a known spec's local id gets a did-you-mean hint.
-			if !strings.Contains(ev.Edge.To, ".") {
-				if qualified, ok := suggestions[ev.Edge.To]; ok {
-					msg += fmt.Sprintf(" — did you mean %q?", qualified)
-				}
-			}
-			return msg
-		}
-	}
-	return fmt.Sprintf("[%s] unknown event", kindLabel)
-}
-
+// eventKindLabel returns the 1.x label of an event kind, used by list and show.
 func eventKindLabel(k core.EventKind) string {
 	switch k {
 	case core.EventNodeChanged:
@@ -177,6 +48,7 @@ func eventKindLabel(k core.EventKind) string {
 	return "UNKNOWN"
 }
 
+// nodeKindFor returns "spec" or "marker" for the kind of a node ID.
 func nodeKindFor(id string) string {
 	if isSpecIDOutput(id) {
 		return "spec"
@@ -184,15 +56,7 @@ func nodeKindFor(id string) string {
 	return "marker"
 }
 
-func shortHash(h string) string {
-	if len(h) <= 8 {
-		return h
-	}
-	return h[:8]
-}
-
-// isSpecIDOutput reports whether id looks like a module-qualified spec ID
-// (contains exactly one dot). Used by presenters to choose wording.
+// isSpecIDOutput reports whether id has exactly one dot, as a spec ID has.
 func isSpecIDOutput(id string) bool {
 	first := strings.Index(id, ".")
 	if first < 0 {
@@ -204,6 +68,13 @@ func isSpecIDOutput(id string) bool {
 // specIDSuggestions maps unqualified local spec ids to their module-qualified
 // IDs. Ambiguous local ids (same local id in two modules) are omitted —
 // guessing between two candidates would be worse than no suggestion.
+func shortHash(h string) string {
+	if len(h) <= 8 {
+		return h
+	}
+	return h[:8]
+}
+
 func specIDSuggestions(specs []core.Spec) map[string]string {
 	counts := make(map[string]int, len(specs))
 	for _, s := range specs {
@@ -290,7 +161,7 @@ func orphanSpecsBlock(state core.EvaluatedState) string {
 	return sb.String()
 }
 
-// d~end(+cfmt)
+// d~end(+oplain)
 
 // d~start(+ofmtl, :cli.list_format)
 func (p PlainPresenter) List(r ListResult) string {
@@ -609,97 +480,6 @@ func renderMarkerSection(sb *strings.Builder, n ShowNode) {
 
 // d~end(+osec)
 
-// d~start(+cdifffmt, :cli.diff_command)
-func (p PlainPresenter) DiffClosure(r DiffClosureResult) string {
-	if len(r.Diffs) == 0 {
-		return fmt.Sprintf("Closure %s: no diffable content.", r.Hash)
-	}
-	var sb strings.Builder
-	sb.WriteString(fmt.Sprintf("=== Closure %s ===\n\n", r.Hash))
-	for i, d := range r.Diffs {
-		if i > 0 {
-			sb.WriteString("\n---\n\n")
-		}
-		if d.Spec != nil {
-			sb.WriteString(p.formatDiffSide("Spec", *d.Spec, d.IsSeed))
-		} else if d.Marker != nil {
-			sb.WriteString(p.formatDiffSide("Marker", *d.Marker, d.IsSeed))
-		}
-	}
-	return strings.TrimRight(sb.String(), "\n")
-}
-
-func (p PlainPresenter) formatDiffSide(label string, side orchestrator.DiffSide, isSeed bool) string {
-	roleLabel := "[citer]"
-	if isSeed {
-		roleLabel = "[SEED]"
-	}
-	var sb strings.Builder
-	sb.WriteString(fmt.Sprintf("%s: %s %s", label, side.ID, roleLabel))
-	if side.Filepath != "" {
-		sb.WriteString(fmt.Sprintf(" (%s", side.Filepath))
-		if side.Lines != "" {
-			sb.WriteString(":" + side.Lines)
-		}
-		sb.WriteString(")")
-	}
-	sb.WriteString("\n")
-
-	if side.Deleted {
-		sb.WriteString("Status: deleted from disk\n")
-	} else if !side.HasBaseline {
-		sb.WriteString(fmt.Sprintf("Status: no baseline snapshot (hash %s)\n", side.BaselineHash))
-	} else if side.BaselineHash == side.CurrentHash && side.CurrentHash != "" {
-		sb.WriteString("Status: in sync\n")
-	} else {
-		sb.WriteString(fmt.Sprintf("Baseline: %s   Current: %s\n", side.BaselineHash, side.CurrentHash))
-	}
-
-	if !side.HasBaseline {
-		return strings.TrimRight(sb.String(), "\n")
-	}
-	if side.Baseline == side.Current {
-		return strings.TrimRight(sb.String(), "\n")
-	}
-
-	sb.WriteString("\n--- baseline\n+++ current\n")
-	patch := diff.UnifiedDiff(side.Baseline, side.Current)
-	if patch != "" {
-		sb.WriteString(patch)
-		sb.WriteString("\n")
-	}
-	return strings.TrimRight(sb.String(), "\n")
-}
-
-// d~start(+cdall, :cli.diff_all)
-func (p PlainPresenter) DiffAll(r DiffAllResult) string {
-	if len(r.Closures) == 0 {
-		return "No drift detected."
-	}
-
-	var sb strings.Builder
-	for i, c := range r.Closures {
-		if i > 0 {
-			sb.WriteString("\n\n===\n\n")
-		}
-		sb.WriteString(fmt.Sprintf("=== Closure %s ===\n\n", c.Hash))
-		for j, d := range c.Diffs {
-			if j > 0 {
-				sb.WriteString("\n---\n\n")
-			}
-			if d.Spec != nil {
-				sb.WriteString(p.formatDiffSide("Spec", *d.Spec, d.IsSeed))
-			} else if d.Marker != nil {
-				sb.WriteString(p.formatDiffSide("Marker", *d.Marker, d.IsSeed))
-			}
-		}
-	}
-	return strings.TrimRight(sb.String(), "\n")
-}
-
-// d~end(+cdall)
-// d~end(+cdifffmt)
-
 // d~start(+ocsum, :output.change_summary_format)
 // formatChangeSummary renders a ChangeSummary as a stable text block.
 // Used by both --dry-run preview (with banner) and post-apply printing
@@ -836,3 +616,340 @@ func (p PlainPresenter) Coverage(r CoverageResult) string {
 }
 
 // d~end(+opcov)
+
+// d~start(+opstatus, :cli.status_and_check)
+
+// Summary of the state of a project: the counts that are not zero, in the
+// order closures, unlinked markers, orphan specs, broken refs, unimported
+// spec files. When every count is zero, the line is "Clean." and the totals.
+func summaryLine(s core.EvaluatedState) string {
+	counts := []struct {
+		n    int
+		one  string
+		many string
+	}{
+		{len(s.Closures), "open closure", "open closures"},
+		{len(unlinkedMarkerIDs(s)), "unlinked marker", "unlinked markers"},
+		{len(s.Orphans), "orphan spec", "orphan specs"},
+		{len(brokenTargets(s)), "broken ref", "broken refs"},
+		{len(s.UnimportedSpecFiles), "unimported spec file", "unimported spec files"},
+	}
+	var parts []string
+	for _, c := range counts {
+		switch {
+		case c.n == 1:
+			parts = append(parts, "1 "+c.one)
+		case c.n > 1:
+			parts = append(parts, fmt.Sprintf("%d %s", c.n, c.many))
+		}
+	}
+	if len(parts) == 0 {
+		return fmt.Sprintf("Clean. %d specs, %d markers, %d edges.", len(s.Specs), len(s.Markers), len(s.Edges))
+	}
+	return strings.Join(parts, ", ")
+}
+
+// unlinkedMarkerIDs returns, sorted, the markers that link to no spec.
+func unlinkedMarkerIDs(s core.EvaluatedState) []string {
+	linked := map[string]bool{}
+	for _, e := range s.LinkEdges {
+		linked[e.From] = true
+	}
+	var ids []string
+	for _, m := range s.Markers {
+		if !m.Deleted && !linked[m.ID] {
+			ids = append(ids, m.ID)
+		}
+	}
+	sort.Strings(ids)
+	return ids
+}
+
+// brokenTargets returns, sorted, the To side of every broken-edge event.
+func brokenTargets(s core.EvaluatedState) []string {
+	seen := map[string]bool{}
+	var out []string
+	for _, c := range s.Closures {
+		for _, e := range c.Events {
+			if e.Kind == core.EventEdgeBroken && e.Edge != nil && !seen[e.Edge.To] {
+				seen[e.Edge.To] = true
+				out = append(out, e.Edge.To)
+			}
+		}
+	}
+	sort.Strings(out)
+	return out
+}
+
+// ref formats a node ID as a 2.0 reference: +marker or :module.spec.
+func ref(id string) string {
+	if strings.Contains(id, ".") {
+		return ":" + id
+	}
+	return "+" + id
+}
+
+// isMarkerID reports whether id is a marker (no dot).
+func isMarkerID(id string) bool { return !strings.Contains(id, ".") }
+
+// markerLocation returns "file:first-last" of a marker in the state.
+func markerLocation(s core.EvaluatedState, id string) string {
+	for _, m := range s.Markers {
+		if m.ID == id {
+			return fmt.Sprintf("%s:%d-%d", m.Filepath, m.LineNumber+1, m.EndLineNumber)
+		}
+	}
+	return ""
+}
+
+// specLocation returns the spec file of a spec in the state.
+func specLocation(s core.EvaluatedState, id string) string {
+	for _, sp := range s.Specs {
+		if sp.ID == id {
+			return sp.Filepath
+		}
+	}
+	return ""
+}
+
+// linkedSpecs returns, sorted, the specs that marker links to.
+func linkedSpecs(s core.EvaluatedState, marker string) []string {
+	var ids []string
+	for _, e := range s.LinkEdges {
+		if e.From == marker {
+			ids = append(ids, e.To)
+		}
+	}
+	sort.Strings(ids)
+	return ids
+}
+
+// joinRefs formats spec IDs as references with ": " and " and ".
+func joinRefs(ids []string) string {
+	refs := make([]string, len(ids))
+	for i, id := range ids {
+		refs[i] = ":" + id
+	}
+	switch len(refs) {
+	case 0:
+		return ""
+	case 1:
+		return refs[0]
+	}
+	return strings.Join(refs[:len(refs)-1], ", ") + " and " + refs[len(refs)-1]
+}
+
+// eventWord returns the word for an event kind in the status lines.
+func eventWord(k core.EventKind) string {
+	switch k {
+	case core.EventNodeChanged:
+		return "changed"
+	case core.EventNodeAdded:
+		return "added"
+	case core.EventNodeRemoved:
+		return "removed"
+	case core.EventEdgeAdded:
+		return "ref added"
+	case core.EventEdgeRemoved:
+		return "ref removed"
+	}
+	return "broken"
+}
+
+// seedOf returns the seed of a closure: the node that the first event names.
+func seedOf(c *core.Closure) string {
+	return c.Events[0].Seed
+}
+
+// Status renders `drift status`: the summary line, one line per item, and the
+// next command. With a hash it shows one closure (see statusClosure).
+func (p PlainPresenter) Status(r StatusResult) string {
+	if r.Hash != "" {
+		return statusClosure(r)
+	}
+	var b strings.Builder
+	b.WriteString(summaryLine(r.State) + "\n")
+	for _, c := range r.State.Closures {
+		id := seedOf(&c)
+		fmt.Fprintf(&b, "%s  %s %-11s %-20s %d citers, %d markers\n", c.Hash, kindWord(id), eventWord(c.Events[0].Kind), ref(id), len(c.Nodes)-1, countMarkers(c))
+	}
+	for _, id := range unlinkedMarkerIDs(r.State) {
+		fmt.Fprintf(&b, "          unlinked marker  +%-20s %s\n", id, markerLocation(r.State, id))
+	}
+	for _, id := range r.State.Orphans {
+		fmt.Fprintf(&b, "          orphan spec      :%-20s %s\n", id, specLocation(r.State, id))
+	}
+	for _, id := range brokenTargets(r.State) {
+		fmt.Fprintf(&b, "          broken ref       %s%s\n", id, brokenHint(r.State, id))
+	}
+	for _, f := range r.State.UnimportedSpecFiles {
+		fmt.Fprintf(&b, "          unimported spec file  %s\n", f)
+	}
+	b.WriteString("Next: drift status\n")
+	return b.String()
+}
+
+// kindWord returns "spec" or "marker" for the kind of a node ID.
+func kindWord(id string) string {
+	if isMarkerID(id) {
+		return "marker"
+	}
+	return "spec"
+}
+
+// countMarkers returns the markers of a closure.
+func countMarkers(c core.Closure) int {
+	n := 0
+	for _, node := range c.Nodes {
+		if !node.IsSpec {
+			n++
+		}
+	}
+	return n
+}
+
+// statusClosure renders `drift status <hash>`: the header, the members, the
+// question, and the next command. An unknown hash is an error.
+func statusClosure(r StatusResult) string {
+	s := r.State
+	var c *core.Closure
+	for i := range s.Closures {
+		if s.Closures[i].Hash == r.Hash {
+			c = &s.Closures[i]
+		}
+	}
+	if c == nil {
+		return "Closure " + r.Hash + " not found\n"
+	}
+	seed := seedOf(c)
+	kind := eventWord(c.Events[0].Kind)
+	var b strings.Builder
+	fmt.Fprintf(&b, "Closure %s: %s %s %s\n", c.Hash, kindWord(seed), ref(seed), kind)
+	seeds := map[string]bool{}
+	for _, id := range c.Seeds {
+		seeds[id] = true
+	}
+	linked := map[string]bool{}
+	if isMarkerID(seed) {
+		for _, id := range linkedSpecs(s, seed) {
+			linked[id] = true
+		}
+	}
+	for _, n := range c.Nodes {
+		word, loc := "citer", ""
+		if seeds[n.ID] || linked[n.ID] {
+			word = kindWord(n.ID)
+		}
+		if n.IsSpec {
+			loc = specLocation(s, n.ID)
+		} else {
+			loc = markerLocation(s, n.ID)
+		}
+		fmt.Fprintf(&b, "  %-7s %-10s %s\n", word, ref(n.ID), loc)
+	}
+	switch {
+	case isMarkerID(seed):
+		fmt.Fprintf(&b, "Question: does the code in %s still do what %s say?\n", ref(seed), joinRefs(linkedSpecs(s, seed)))
+	default:
+		fmt.Fprintf(&b, "Question: does %s still describe what %s does?\n", ref(seed), joinMarkerRefs(s, seed))
+	}
+	fmt.Fprintf(&b, "  yes → drift accept %s\n", c.Hash)
+	fmt.Fprintf(&b, "  no  → fix the code, then drift accept %s\n", c.Hash)
+	b.WriteString("Next: drift status " + r.Hash + " -vv   (show the diff)\n")
+	return b.String()
+}
+
+// Check renders `drift check`: PASS, or FAIL with one line per reason and the
+// next command.
+func (p PlainPresenter) Check(r CheckResult) string {
+	reasons := checkReasons(r.State)
+	if len(reasons) == 0 {
+		return "PASS\n"
+	}
+	var b strings.Builder
+	b.WriteString("FAIL\n")
+	for _, l := range reasons {
+		b.WriteString("  " + l + "\n")
+	}
+	b.WriteString("Next: drift status\n")
+	return b.String()
+}
+
+// checkReasons returns the failure reasons of the state, in the order of
+// cli.status_and_check.
+func checkReasons(s core.EvaluatedState) []string {
+	var out []string
+	if n := len(s.Closures); n > 0 {
+		var hashes []string
+		for _, c := range s.Closures {
+			hashes = append(hashes, c.Hash)
+		}
+		sort.Strings(hashes)
+		out = append(out, fmt.Sprintf("%d open closure%s: %s", n, pluralS(n), strings.Join(hashes, ", ")))
+	}
+	if ids := unlinkedMarkerIDs(s); len(ids) > 0 {
+		out = append(out, fmt.Sprintf("%d unlinked marker%s: %s", len(ids), pluralS(len(ids)), joinWith(ids, "+")))
+	}
+	if n := len(s.Orphans); n > 0 {
+		out = append(out, fmt.Sprintf("%d orphan spec%s: %s", n, pluralS(n), joinWith(s.Orphans, ":")))
+	}
+	if ids := brokenTargets(s); len(ids) > 0 {
+		out = append(out, fmt.Sprintf("%d broken ref%s: %s", len(ids), pluralS(len(ids)), joinWith(ids, ":")))
+	}
+	if n := len(s.UnimportedSpecFiles); n > 0 {
+		out = append(out, fmt.Sprintf("%d unimported spec file%s: %s", n, pluralS(n), strings.Join(s.UnimportedSpecFiles, ", ")))
+	}
+	return out
+}
+
+// pluralS returns "" for one and "s" for more.
+func pluralS(n int) string {
+	if n == 1 {
+		return ""
+	}
+	return "s"
+}
+
+func joinWith(ids []string, prefix string) string {
+	out := make([]string, len(ids))
+	for i, id := range ids {
+		out[i] = prefix + id
+	}
+	return strings.Join(out, ", ")
+}
+
+// d~end(+opstatus)
+
+// CheckReasons returns the failure reasons of a state, for `drift check`.
+func CheckReasons(s core.EvaluatedState) []string { return checkReasons(s) }
+
+// joinMarkerRefs returns, sorted, the markers that link to spec as
+// references, joined with ", " and " and ".
+func joinMarkerRefs(s core.EvaluatedState, spec string) string {
+	var ids []string
+	for _, e := range s.LinkEdges {
+		if e.To == spec {
+			ids = append(ids, e.From)
+		}
+	}
+	sort.Strings(ids)
+	refs := make([]string, len(ids))
+	for i, id := range ids {
+		refs[i] = "+" + id
+	}
+	switch len(refs) {
+	case 0:
+		return "the code"
+	}
+	return strings.Join(refs, ", ")
+}
+
+// brokenHint returns " — did you mean :module.spec?" when the broken target
+// is the local ID of exactly one known spec, else "".
+func brokenHint(s core.EvaluatedState, target string) string {
+	sugg := specIDSuggestions(s.Specs)
+	if id, ok := sugg[target]; ok {
+		return fmt.Sprintf(" — did you mean :%s?", id)
+	}
+	return ""
+}

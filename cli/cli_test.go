@@ -76,30 +76,30 @@ func TestCLI_ClosureWorkflow(t *testing.T) {
 
 	// The new spec and marker are pending review. Reset the NODE_ADDED
 	// closures to establish the baseline.
-	out, code := run("todo")
+	out, code := run("check")
 	if code != 1 {
 		t.Fatalf("new-node todo: code=%d out=%s", code, out)
 	}
 	resetAll(t, run, out)
 
 	// Baseline should be clean.
-	out, code = run("todo")
+	out, code = run("check")
 	if code != 0 {
 		t.Fatalf("clean todo: code=%d out=%s", code, out)
 	}
-	if !strings.Contains(out, "No changes detected") {
-		t.Fatalf("clean todo: unexpected output: %s", out)
+	if !strings.Contains(out, "PASS") {
+		t.Fatalf("clean check: unexpected output: %s", out)
 	}
 
 	// Mutate the spec.
 	writeModM(t, dir, [2]string{"validate", "Validate input more strictly."})
 
 	// todo should show 1 closure.
-	out, code = run("todo")
+	out, code = run("check")
 	if code != 1 {
 		t.Fatalf("drifted todo: code=%d out=%s", code, out)
 	}
-	if !strings.Contains(out, "Closure") {
+	if !strings.Contains(out, "1 open closure: ") {
 		t.Fatalf("expected closure output: %s", out)
 	}
 
@@ -110,12 +110,12 @@ func TestCLI_ClosureWorkflow(t *testing.T) {
 	}
 
 	// todo should now be clean.
-	out, code = run("todo")
+	out, code = run("check")
 	if code != 0 {
 		t.Fatalf("post-reset todo: code=%d out=%s", code, out)
 	}
-	if !strings.Contains(out, "No changes detected") {
-		t.Fatalf("post-reset todo should be clean: %s", out)
+	if !strings.Contains(out, "PASS") {
+		t.Fatalf("post-reset check should be clean: %s", out)
 	}
 }
 
@@ -137,9 +137,9 @@ func TestCLI_JSONTodo(t *testing.T) {
 	// Drift the spec.
 	writeModM(t, dir, [2]string{"a", "A spec that changed."})
 
-	out, code := run("todo")
-	if code != 1 {
-		t.Fatalf("todo: code=%d out=%s", code, out)
+	out, code := run("status", "--json")
+	if code != 0 {
+		t.Fatalf("status --json: code=%d out=%s", code, out)
 	}
 	if !strings.Contains(out, `"closures"`) {
 		t.Fatalf("JSON missing closures field: %s", out)
@@ -226,34 +226,22 @@ func TestCLI_DiffSeedLabel(t *testing.T) {
 	// so when m.a drifts, m.a is the SEED and ca is the citer.
 	writeModM(t, dir, [2]string{"a", "A spec that changed."})
 
-	out, code := run("todo")
+	out, code := run("check")
 	if code != 1 {
 		t.Fatalf("todo: code=%d out=%s", code, out)
 	}
-	hashLine := ""
-	for _, l := range strings.Split(out, "\n") {
-		if strings.Contains(l, "Closure ") {
-			hashLine = l
-			break
-		}
-	}
-	parts := strings.Fields(hashLine)
-	if len(parts) < 2 {
-		t.Fatalf("could not parse closure hash from: %q", hashLine)
-	}
-	hash := parts[1]
+	hash := firstClosureHash(t, out)
 
-	out, code = run("diff", hash)
+	out, code = run("status", hash)
 	if code != 0 {
-		t.Fatalf("diff: code=%d out=%s", code, out)
+		t.Fatalf("status <hash>: code=%d out=%s", code, out)
 	}
-	// Expect marker ca labeled as [citer] (it cites spec m.a, was pulled in).
-	// Expect spec m.a labeled as [SEED] (it's the seed of the closure).
-	if !strings.Contains(out, `Spec: m.a [SEED]`) {
-		t.Fatalf("expected 'Spec: m.a [SEED]' in diff output:\n%s", out)
+	// The seed is the spec. The marker is a citer of the seed.
+	if !strings.Contains(out, "Closure "+hash+": spec :m.a changed") {
+		t.Fatalf("expected the spec as the seed:\n%s", out)
 	}
-	if !strings.Contains(out, `Marker: ca [citer]`) {
-		t.Fatalf("expected 'Marker: ca [citer]' in diff output:\n%s", out)
+	if !strings.Contains(out, "  citer   +ca") {
+		t.Fatalf("expected marker +ca as a citer:\n%s", out)
 	}
 }
 
@@ -275,22 +263,11 @@ func TestCLI_ResetDryRun(t *testing.T) {
 	acceptAll(t, dir)
 	// Drift the spec.
 	writeModM(t, dir, [2]string{"a", "A spec that changed."})
-	out, code := run("todo")
+	out, code := run("check")
 	if code != 1 {
 		t.Fatalf("todo: code=%d", code)
 	}
-	hashLine := ""
-	for _, l := range strings.Split(out, "\n") {
-		if strings.Contains(l, "Closure ") {
-			hashLine = l
-			break
-		}
-	}
-	parts := strings.Fields(hashLine)
-	if len(parts) < 2 {
-		t.Fatalf("could not parse hash from: %q", hashLine)
-	}
-	hash := parts[1]
+	hash := firstClosureHash(t, out)
 
 	// Snapshot state.xml to detect mutation.
 	statePath := dir + "/.drift/state.xml"
@@ -326,7 +303,7 @@ func TestCLI_ResetDryRun(t *testing.T) {
 	}
 
 	// Next todo still reports drift.
-	out, code = run("todo")
+	out, code = run("check")
 	if code != 1 {
 		t.Fatalf("after dry-run: expected todo to still drift (code=%d)\n%s", code, out)
 	}
@@ -345,16 +322,8 @@ func TestCLI_ResetSummary(t *testing.T) {
 	run("init")
 	acceptAll(t, dir)
 	writeModM(t, dir, [2]string{"a", "A spec that changed."})
-	out, _ := run("todo")
-	hashLine := ""
-	for _, l := range strings.Split(out, "\n") {
-		if strings.Contains(l, "Closure ") {
-			hashLine = l
-			break
-		}
-	}
-	parts := strings.Fields(hashLine)
-	hash := parts[1]
+	out, _ := run("check")
+	hash := firstClosureHash(t, out)
 
 	out, code := run("reset", hash)
 	if code != 0 {
@@ -371,7 +340,7 @@ func TestCLI_ResetSummary(t *testing.T) {
 	}
 
 	// Verify baseline actually updated.
-	out, code = run("todo")
+	out, code = run("check")
 	if code != 0 {
 		t.Fatalf("post-reset todo should be clean: code=%d\n%s", code, out)
 	}
@@ -396,24 +365,19 @@ func acceptAll(t *testing.T, dir string) {
 	run := func(args ...string) (string, int) {
 		return cli.RunWithRender(args, dir, output.PlainPresenter{})
 	}
-	out, _ := run("todo")
+	out, _ := run("check")
 	resetAll(t, run, out)
-	if out, code := run("todo"); code != 0 {
+	if out, code := run("check"); code != 0 {
 		t.Fatalf("project not clean: code=%d\n%s", code, out)
 	}
 }
 
-// firstClosureHash extracts the first closure hash from plain `drift todo`
-// output ("Closure abc12345  (...)"). Fails the test when no hash is found.
+// firstClosureHash extracts the first closure hash from a `status` listing.
+// It reads the first line that starts with the hash.
 func firstClosureHash(t *testing.T, out string) string {
 	t.Helper()
-	for _, l := range strings.Split(out, "\n") {
-		if strings.Contains(l, "Closure ") {
-			parts := strings.SplitN(l, " ", 3)
-			if len(parts) >= 2 {
-				return parts[1]
-			}
-		}
+	if h := firstClosureHashOrEmpty(out); h != "" {
+		return h
 	}
 	t.Fatalf("could not extract closure hash from output:\n%s", out)
 	return ""
@@ -474,7 +438,7 @@ func TestCLI_InitWritesMarkdownStarter(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(dir, ".drift", "state.lock")); err == nil {
 		t.Fatal("the 1.x lock file must not be created")
 	}
-	out, code = cli.RunWithRender([]string{"todo"}, dir, output.PlainPresenter{})
+	out, code = cli.RunWithRender([]string{"check"}, dir, output.PlainPresenter{})
 	if code != 1 || !strings.Contains(out, "main.first_spec") {
 		t.Fatalf("todo on the starter: code=%d out=%s", code, out)
 	}
@@ -490,7 +454,7 @@ func TestCLI_MissingEntryFile(t *testing.T) {
 	if err := os.Remove(filepath.Join(dir, "main.drift.md")); err != nil {
 		t.Fatal(err)
 	}
-	out, code := cli.RunWithRender([]string{"todo"}, dir, output.PlainPresenter{})
+	out, code := cli.RunWithRender([]string{"check"}, dir, output.PlainPresenter{})
 	if code != 2 || !strings.Contains(out, "main.drift.md not found") || strings.Contains(out, "drift.xml") {
 		t.Fatalf("code=%d out=%s", code, out)
 	}

@@ -49,9 +49,9 @@ func TestConcurrentResetClosureRace(t *testing.T) {
 	}
 
 	// Parse closure hashes from todo --json.
-	out, code := runJSON("todo", "--json")
-	if code != 1 {
-		t.Fatalf("todo --json: expected code 1, got %d\n%s", code, out)
+	out, code := runJSON("status", "--json")
+	if code != 0 {
+		t.Fatalf("status --json: expected code 0, got %d\n%s", code, out)
 	}
 	var parsed struct {
 		Closures []struct {
@@ -92,7 +92,7 @@ func TestConcurrentResetClosureRace(t *testing.T) {
 
 	// After all resets, the state file must reflect ALL 3 baseline updates.
 	// If any reset was silently overwritten, the next todo will report drift.
-	out, code = run("todo")
+	out, code = run("check")
 	if code != 0 {
 		postResetState, _ := os.ReadFile(baselineStatePath)
 		t.Fatalf("post-reset todo not clean (code=%d). Some reset was lost to a race.\nbaseline before resets:\n%s\nstate after resets:\n%s\ntodo output:\n%s",

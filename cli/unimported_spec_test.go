@@ -35,21 +35,18 @@ func TestTodoWarnsOnUnimportedSpecFile(t *testing.T) {
 	if _, code := runPlain(dir, "init"); code != 0 {
 		t.Fatalf("init failed")
 	}
-	out, code := runPlain(dir, "todo")
-	if code != 1 && code != 0 {
-		t.Fatalf("todo: unexpected code %d\n%s", code, out)
+	out, code := runPlain(dir, "status")
+	if code != 0 {
+		t.Fatalf("status: unexpected code %d\n%s", code, out)
 	}
-	if !strings.Contains(out, "warning") || !strings.Contains(out, "requirements.drift.md") {
-		t.Fatalf("todo output missing unimported-file warning:\n%s", out)
-	}
-	if !strings.Contains(out, "import") {
-		t.Fatalf("warning should mention the fix (import):\n%s", out)
+	if !strings.Contains(out, "1 unimported spec file") || !strings.Contains(out, "requirements.drift.md") {
+		t.Fatalf("status output missing the unimported file:\n%s", out)
 	}
 
 	// The warning must disappear once the file is imported.
 	testutil.WriteSpecFile(t, dir, "main.drift.md",
 		"# main\n\n## Imports\n\n- [requirements](./requirements.drift.md)\n\n## a\n\nMain spec.\n")
-	out, _ = runPlain(dir, "todo")
+	out, _ = runPlain(dir, "status")
 	if strings.Contains(out, "requirements.drift.md is not imported") {
 		t.Fatalf("warning still present after import:\n%s", out)
 	}
@@ -83,16 +80,17 @@ func TestTodoJSONReportsUnimportedSpecFiles(t *testing.T) {
 	if _, code := runPlain(dir, "init"); code != 0 {
 		t.Fatalf("init failed")
 	}
-	out, _ := cli.RunWithRender([]string{"todo", "--json"}, dir, output.JSONPresenter{})
+	out, _ := cli.RunWithRender([]string{"status", "--json"}, dir, output.JSONPresenter{})
 	var parsed struct {
-		UnimportedSpecFiles []string `json:"unimported_spec_files"`
+		Unimported []string `json:"unimported"`
 	}
 	if err := json.Unmarshal([]byte(out), &parsed); err != nil {
 		t.Fatalf("json parse: %v\n%s", err, out)
 	}
-	if len(parsed.UnimportedSpecFiles) != 1 || parsed.UnimportedSpecFiles[0] != "requirements.drift.md" {
-		t.Fatalf("unimported_spec_files = %v, want [requirements.drift.md]\n%s", parsed.UnimportedSpecFiles, out)
+	if len(parsed.Unimported) != 1 || parsed.Unimported[0] != "requirements.drift.md" {
+		t.Fatalf("unimported = %v, want [requirements.drift.md]\n%s", parsed.Unimported, out)
 	}
+
 }
 
 func TestInitMentionsImportMechanism(t *testing.T) {
@@ -114,9 +112,9 @@ func TestBrokenEdgeSuggestsQualifiedSpecID(t *testing.T) {
 	}
 	// Edit the link to a spec that does not exist — a common agent mistake.
 	testutil.WriteSpecFile(t, dir, "main.drift.md", intentMD("#intent2"))
-	out, _ := runPlain(dir, "todo")
-	if !strings.Contains(out, "BROKEN-EDGE") {
-		t.Fatalf("expected a BROKEN-EDGE event:\n%s", out)
+	out, _ := runPlain(dir, "status")
+	if !strings.Contains(out, "1 broken ref") {
+		t.Fatalf("expected a broken ref line:\n%s", out)
 	}
 }
 
@@ -129,8 +127,8 @@ func TestBrokenEdgeDidYouMean(t *testing.T) {
 	// A link into a file outside the graph gives the unqualified target
 	// "intent", which exists only as the local id of main.intent.
 	testutil.WriteSpecFile(t, dir, "main.drift.md", intentMD("./elsewhere.drift.md#intent"))
-	out, _ := runPlain(dir, "todo")
-	if !strings.Contains(out, `did you mean "main.intent"`) {
-		t.Fatalf("broken-edge output should suggest the qualified id:\n%s", out)
+	out, _ := runPlain(dir, "status")
+	if !strings.Contains(out, "did you mean :main.intent") {
+		t.Fatalf("broken-ref output should suggest the qualified id:\n%s", out)
 	}
 }

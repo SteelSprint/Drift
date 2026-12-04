@@ -174,6 +174,8 @@ Each step changes the commands on a repository that is already 2.0. Each step ha
 - Remove `todo`. Remove `diff`, because `status <hash>` replaces it.
 - Change the Makefile gate from `./drift todo` to `./drift check`.
 
+**Status: done.** `cli/commands/status.go`, spec `cli.status_and_check` in `cli/cli.drift.md`, tests in `cli/status_test.go`. The exit code of `check` is computed from the same reasons as its output (`output.CheckReasons`). The `coverage` reason waits for step 13. The tests moved from `todo` to `status` and `check`; the fixtures that keep a spec with no marker now expect the gate to fail on that orphan spec. The six 1.x specs and markers for `todo` and `diff` are removed. The gate on Drift: 266 specs, 196 markers, 407 edges.
+
 ### Step 6. `inspect`
 
 - `inspect` with no argument (1.x `list`), `inspect <ref>` (1.x `show`), and `inspect <file>:<line>`.

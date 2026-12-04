@@ -54,7 +54,7 @@ processSpecContent extracts &lt;ref spec="…"&gt; edges from a spec's innerxml 
 
 ## spec_content_read
 
-Overview: ReadSpecContent reads a .drift.xml file and returns the trimmed inner text of the &lt;spec&gt; element whose id attribute matches the local part (post-dot suffix) of a fully-qualified spec ID. Used by drift diff, drift show, drift list --verbose, and writeBaseline to read or seed baseline content snapshots.
+Overview: ReadSpecContent reads a .drift.xml file and returns the trimmed inner text of the &lt;spec&gt; element whose id attribute matches the local part (post-dot suffix) of a fully-qualified spec ID. Used by drift status -vv, drift show, drift list --verbose, and writeBaseline to read or seed baseline content snapshots.
 
 Defined terms:
   specID    — fully-qualified spec ID (e.g. "core.validate"); the local part is the substring after the first dot
@@ -71,7 +71,7 @@ See also: scanner.spec_discovery, build.show_result, pinstore.baselines.
 
 ## marker_content_read
 
-Overview: ReadMarkerContent reads a code file and returns the lines between a marker's start declaration and end declaration, by the 2.0 hash rule (see lines.hash_rule). Used by drift diff, drift show, drift list --verbose, and writeBaseline.
+Overview: ReadMarkerContent reads a code file and returns the lines between a marker's start declaration and end declaration, by the 2.0 hash rule (see lines.hash_rule). Used by drift status -vv, drift show, drift list --verbose, and writeBaseline.
 
 Defined terms:
   startLine — the line number (1-indexed) of the first line of the region: the line after the ")" of the start declaration
@@ -105,7 +105,7 @@ specFileXML, importElem, and specElem are the encoding/xml decoders for .drift.x
 
 ## unimported_spec_files
 
-ScanResult.UnimportedSpecFiles lists the spec files (`*.drift.md`) that exist on disk (inside the scan root, subject to drift.ignore and the .drift/ exclusion) but were NOT loaded through the import chain rooted at the entry spec file. Paths are slash-normalized, relative to the project root, sorted lexicographically. The unimported files' specs are not scanned — their content is invisible to every drift command. Detection is informational only: it never fails the scan and never changes exit codes. The CLI surfaces the list as a per-file warning (see cli.todo_unimported_warning). See scanner.spec_discovery, scanner.import_loader.
+ScanResult.UnimportedSpecFiles lists the spec files (`*.drift.md`) that exist on disk (inside the scan root, subject to drift.ignore and the .drift/ exclusion) but were NOT loaded through the import chain rooted at the entry spec file. Paths are slash-normalized, relative to the project root, sorted lexicographically. The unimported files' specs are not scanned — their content is invisible to every drift command. Detection is informational only: it never fails the scan and never changes exit codes. `drift status` lists each file on its own line, and `drift check` fails on it (see cli.status_and_check). See scanner.spec_discovery, scanner.import_loader.
 
 ## import_loader
 

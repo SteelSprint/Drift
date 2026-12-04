@@ -2,7 +2,7 @@
 
 ## unified_format
 
-Overview: UnifiedDiff computes a unified-diff style comparison of two text inputs, suitable for human review in `drift diff` output. The format follows the conventional `@@ -oldStart,oldCount +newStart,newCount @@` hunk-header shape with single-character prefixes on body lines.
+Overview: UnifiedDiff computes a unified-diff style comparison of two text inputs, suitable for human review in the `drift status -vv` output. The format follows the conventional `@@ -oldStart,oldCount +newStart,newCount @@` hunk-header shape with single-character prefixes on body lines.
 
 Defined terms:
   hunk      — a contiguous region of change surrounded by up to contextLines (R4) of unchanged context on each side
@@ -28,7 +28,7 @@ Algorithm:
   (iv)  Group ops into hunks of up to 3 context lines each side (buildHunks).
   (v)   Format each hunk header + body (formatHunkHeader, formatRange).
 
-See also: cli.diff_command, [output.diff_seed_label](../../cli/output/output.drift.md#diff_seed_label).
+See also: cli.status_and_check, [output.diff_seed_label](../../cli/output/output.drift.md#diff_seed_label).
 
 ## range_format
 

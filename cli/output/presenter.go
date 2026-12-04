@@ -7,12 +7,11 @@ package output
 // selects the Presenter based on user flags and TTY detection, then invokes the
 // matching method via Render.
 type Presenter interface {
-	Todo(TodoResult) string
+	Status(StatusResult) string
+	Check(CheckResult) string
 	List(ListResult) string
 	Show(ShowResult) string
 	Coverage(CoverageResult) string
-	DiffClosure(DiffClosureResult) string
-	DiffAll(DiffAllResult) string
 	ChangeSummary(ChangeSummaryResult) string
 	Ok(OkResult) string
 	Error(ErrorResult) string
@@ -23,18 +22,16 @@ type Presenter interface {
 // Render dispatches a Result to the matching Presenter method.
 func Render(p Presenter, r Result) string {
 	switch v := r.(type) {
-	case TodoResult:
-		return p.Todo(v)
+	case StatusResult:
+		return p.Status(v)
+	case CheckResult:
+		return p.Check(v)
 	case ListResult:
 		return p.List(v)
 	case ShowResult:
 		return p.Show(v)
 	case CoverageResult:
 		return p.Coverage(v)
-	case DiffClosureResult:
-		return p.DiffClosure(v)
-	case DiffAllResult:
-		return p.DiffAll(v)
 	case ChangeSummaryResult:
 		return p.ChangeSummary(v)
 	case OkResult:
@@ -49,4 +46,5 @@ func Render(p Presenter, r Result) string {
 		return ""
 	}
 }
+
 // d~end(+opres)

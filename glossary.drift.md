@@ -18,7 +18,7 @@ Baseline: the last-reviewed state of the drift citation graph, persisted in .dri
 
 ## scan
 
-Scan: the current state of specs, markers, and edges discovered by scanning the workspace files (*.drift.xml for specs/refs; *.go and other text files for markers). A scan is computed fresh on every drift todo invocation. The comparison of baseline against scan produces drift events. See scanner.spec_discovery, scanner.marker_discovery.
+Scan: the current state of specs, markers, and edges discovered by scanning the workspace files (*.drift.md for specs/links; *.go and other text files for markers). A scan is computed fresh on every drift status invocation. The comparison of baseline against scan produces drift events. See scanner.spec_discovery, scanner.marker_discovery.
 
 ## edge
 

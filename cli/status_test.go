@@ -1,0 +1,221 @@
+package cli_test
+
+import (
+	"encoding/json"
+	"strings"
+	"testing"
+
+	"drift/cli"
+	"drift/cli/output"
+	"drift/internal/testutil"
+)
+
+// CLI-level tests for `drift status`, `drift status <hash>`, and `drift check`
+// (cli.status_and_check). The fixture is module m with three specs, and one
+// marker that links a and b.
+
+func statusProject(t *testing.T) string {
+	t.Helper()
+	dir := t.TempDir()
+	for name, content := range testutil.ModuleSpecFiles("m",
+		[2]string{"a", "A cites [b](#b)."},
+		[2]string{"b", "B."},
+		[2]string{"c", "C has no marker."},
+	) {
+		testutil.WriteSpecFile(t, dir, name, content)
+	}
+	testutil.WriteCodeFile(t, dir, "code.go", testutil.MarkerStart("ca", "m.a", "m.b")+"\nfunc a() {}\n"+testutil.MarkerEnd("ca")+"\n")
+	return dir
+}
+
+func runStatus(t *testing.T, dir string, args ...string) (string, int) {
+	t.Helper()
+	return cli.RunWithRender(args, dir, output.PlainPresenter{})
+}
+
+func acceptAllStatus(t *testing.T, dir string) {
+	t.Helper()
+	out, _ := runStatus(t, dir, "status")
+	resetAll(t, func(args ...string) (string, int) { return runStatus(t, dir, args...) }, out)
+	// m.c has no marker, so the gate fails on the orphan spec.
+	if out, code := runStatus(t, dir, "check"); code != 1 || !strings.Contains(out, "1 orphan spec: :m.c") {
+		t.Fatalf("fixture state wrong: code=%d\n%s", code, out)
+	}
+}
+
+// closureHash returns the first closure hash of a `status` listing.
+func closureHash(t *testing.T, out string) string {
+	t.Helper()
+	if h := firstClosureHashOrEmpty(out); h != "" {
+		return h
+	}
+	t.Fatalf("no closure in:\n%s", out)
+	return ""
+}
+
+// TestStatus_Clean pins the clean output: exit 0 and the summary line.
+func TestStatus_Clean(t *testing.T) {
+	dir := statusProject(t)
+	runStatus(t, dir, "init")
+	acceptAllStatus(t, dir)
+	out, code := runStatus(t, dir, "status")
+	if code != 0 || !strings.HasPrefix(out, "1 orphan spec\n") {
+		t.Fatalf("code=%d out=%s", code, out)
+	}
+}
+
+// TestStatus_OneLinePerItem pins the one-line-per-item form of `status`: a
+// closure line, an orphan spec line, and the Next line.
+func TestStatus_OneLinePerItem(t *testing.T) {
+	dir := statusProject(t)
+	runStatus(t, dir, "init")
+	out, code := runStatus(t, dir, "status")
+	if code != 0 {
+		t.Fatalf("status must exit 0 with open drift: code=%d\n%s", code, out)
+	}
+	if !strings.HasPrefix(out, "3 open closures, 1 orphan spec\n") {
+		t.Fatalf("summary line:\n%s", out)
+	}
+	if !strings.Contains(out, "orphan spec      :m.c") {
+		t.Fatalf("orphan line:\n%s", out)
+	}
+	if !strings.Contains(out, "spec added       :m.a") {
+		t.Fatalf("closure lines:\n%s", out)
+	}
+	if !strings.HasSuffix(out, "Next: drift status\n") {
+		t.Fatalf("Next line:\n%s", out)
+	}
+}
+
+// TestStatus_ClosureShowsQuestion pins `status <hash>`: the header line, the
+// members, the Question with the two answers, and the Next line.
+func TestStatus_ClosureShowsQuestion(t *testing.T) {
+	dir := statusProject(t)
+	runStatus(t, dir, "init")
+	acceptAllStatus(t, dir)
+	testutil.WriteCodeFile(t, dir, "code.go", testutil.MarkerStart("ca", "m.a", "m.b")+"\nfunc a() { changed }\n"+testutil.MarkerEnd("ca")+"\n")
+	out, _ := runStatus(t, dir, "status")
+	hash := closureHash(t, out)
+	out, code := runStatus(t, dir, "status", hash)
+	if code != 0 {
+		t.Fatalf("code=%d\n%s", code, out)
+	}
+	for _, want := range []string{
+		"Closure " + hash + ": marker +ca changed",
+		"  marker  +ca        code.go:2-3",
+		"  spec    :m.a       m.drift.md",
+		"  spec    :m.b       m.drift.md",
+		"Question: does the code in +ca still do what :m.a and :m.b say?",
+		"  yes → drift accept " + hash,
+		"  no  → fix the code, then drift accept " + hash,
+		"Next: drift status " + hash + " -vv",
+	} {
+		if !strings.Contains(out, want) {
+			t.Fatalf("status <hash> misses %q:\n%s", want, out)
+		}
+	}
+	out, code = runStatus(t, dir, "status", "ffffffff")
+	if code != 2 || !strings.Contains(out, "Closure ffffffff not found") {
+		t.Fatalf("unknown hash: code=%d\n%s", code, out)
+	}
+}
+
+// TestStatus_SpecChangeQuestion pins the question when a spec changed.
+func TestStatus_SpecChangeQuestion(t *testing.T) {
+	dir := statusProject(t)
+	runStatus(t, dir, "init")
+	acceptAllStatus(t, dir)
+	testutil.WriteSpecFile(t, dir, "m.drift.md", "# m\n\n## a\n\nA is different.\n\n## b\n\nB.\n\n## c\n\nC has no marker.\n")
+	out, _ := runStatus(t, dir, "status")
+	hash := closureHash(t, out)
+	out, _ = runStatus(t, dir, "status", hash)
+	for _, want := range []string{"Closure " + hash + ": spec :m.a changed", "Question: does :m.a still describe what +ca does?"} {
+		if !strings.Contains(out, want) {
+			t.Fatalf("misses %q:\n%s", want, out)
+		}
+	}
+}
+
+// TestCheck_ExitCodes pins the gate: PASS on a clean tree, FAIL with one line
+// per reason, and exit 2 on a project that does not parse.
+func TestCheck_ExitCodes(t *testing.T) {
+	dir := statusProject(t)
+	runStatus(t, dir, "init")
+	acceptAllStatus(t, dir)
+	out, code := runStatus(t, dir, "check")
+	if code != 1 || !strings.HasPrefix(out, "FAIL\n  1 orphan spec: :m.c\n") {
+		t.Fatalf("check with only the orphan spec: code=%d out=%q", code, out)
+	}
+	testutil.WriteCodeFile(t, dir, "code.go", testutil.MarkerStart("ca", "m.a", "m.b")+"\nfunc a() { changed }\n"+testutil.MarkerEnd("ca")+"\n")
+	testutil.WriteCodeFile(t, dir, "free.go", testutil.MarkerStart("cfree")+"\nfunc f() {}\n"+testutil.MarkerEnd("cfree")+"\n")
+	out, code = runStatus(t, dir, "check")
+	if code != 1 || !strings.HasPrefix(out, "FAIL\n") {
+		t.Fatalf("check: code=%d out=%s", code, out)
+	}
+	for _, want := range []string{"  2 open closures: ", "  1 unlinked marker: +cfree", "  1 orphan spec: :m.c", "Next: drift status\n"} {
+		if !strings.Contains(out, want) {
+			t.Fatalf("check misses %q:\n%s", want, out)
+		}
+	}
+	testutil.WriteSpecFile(t, dir, "m.drift.md", "# m\n\n## a\n\nSee [gone](#gone).\n")
+	out, code = runStatus(t, dir, "check")
+	if code != 1 || !strings.Contains(out, "broken ref") {
+		t.Fatalf("broken ref must fail check: code=%d\n%s", code, out)
+	}
+	testutil.WriteCodeFile(t, dir, "bad.go", "// d~start(+x)\n")
+	out, code = runStatus(t, dir, "check")
+	if code != 2 {
+		t.Fatalf("a parse error must exit 2: code=%d\n%s", code, out)
+	}
+}
+
+// TestCheck_UnimportedSpecFileFails pins that an unimported spec file fails
+// the gate, where 1.x only warned.
+func TestCheck_UnimportedSpecFileFails(t *testing.T) {
+	dir := statusProject(t)
+	runStatus(t, dir, "init")
+	acceptAllStatus(t, dir)
+	testutil.WriteSpecFile(t, dir, "extra.drift.md", "# extra\n\n## x\n\nX.\n")
+	out, code := runStatus(t, dir, "check")
+	if code != 1 || !strings.Contains(out, "  1 unimported spec file: extra.drift.md") {
+		t.Fatalf("code=%d\n%s", code, out)
+	}
+	out, code = runStatus(t, dir, "status")
+	if code != 0 || !strings.Contains(out, "unimported spec file  extra.drift.md") {
+		t.Fatalf("status: code=%d\n%s", code, out)
+	}
+}
+
+// TestOldCommandsRemoved pins that `drift todo` and `drift diff` are gone.
+func TestOldCommandsRemoved(t *testing.T) {
+	dir := statusProject(t)
+	runStatus(t, dir, "init")
+	for _, cmd := range []string{"todo", "diff"} {
+		out, code := runStatus(t, dir, cmd)
+		if code != 1 || !strings.Contains(out, "unknown command: "+cmd) {
+			t.Fatalf("%s: code=%d\n%s", cmd, code, out)
+		}
+	}
+}
+
+// TestStatus_JSON pins the JSON shape of status: the summary counts, one
+// entry per closure, and the orphan list.
+func TestStatus_JSON(t *testing.T) {
+	dir := statusProject(t)
+	runStatus(t, dir, "init")
+	out, code := cli.RunWithRender([]string{"status", "--json"}, dir, output.JSONPresenter{})
+	if code != 0 {
+		t.Fatalf("code=%d\n%s", code, out)
+	}
+	for _, want := range []string{`"open_closures":3`, `"unlinked_markers":0`, `"orphan_specs":1`, `"closures":`, `"events":`, `"orphans":["m.c"]`, `"m.c"`} {
+		if !strings.Contains(out, want) {
+			t.Fatalf("JSON misses %q:\n%s", want, out)
+		}
+	}
+	var got struct {
+		OpenClosures int `json:"open_closures"`
+	}
+	if err := json.Unmarshal([]byte(out), &got); err != nil || got.OpenClosures != 3 {
+		t.Fatalf("json: %v %+v\n%s", err, got, out)
+	}
+}

@@ -51,18 +51,17 @@ func setupCoverageProject(t *testing.T) string {
 	if out, code := run("init"); code != 0 {
 		t.Fatalf("init: code=%d out=%s", code, out)
 	}
-	out, code := run("todo")
+	out, code := run("check")
 	// Resolve the NODE_ADDED closures one at a time until clean. The fixture
 	// keeps one deliberate orphan spec (m.orphan) which cannot be resolved —
 	// it exists to exercise the unlinked-spec stats — so exit 1 remains.
-	for code == 1 && strings.Contains(out, "Closure") {
-		out, code = run("reset", firstClosureHash(t, out))
-		if code != 0 {
-			t.Fatalf("reset: code=%d out=%s", code, out)
-		}
-		out, code = run("todo")
-	}
-	if code == 1 && !strings.Contains(out, "orphan specs") {
+	// Every closure is reviewed, until only the orphan spec remains.
+	out, _ = run("status")
+	resetAll(t, run, out)
+	// The fixture keeps one orphan spec on purpose (m.orphan), so the gate
+	// fails on it and on nothing else.
+	out, code = run("check")
+	if code != 1 || !strings.HasPrefix(out, "FAIL\n  1 orphan spec: :m.orphan\n") {
 		t.Fatalf("todo not clean after baseline: code=%d out=%s", code, out)
 	}
 	return dir
@@ -134,7 +133,7 @@ func TestCoverage_ExitAlwaysZero(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	_, todoCode := cli.RunWithRender([]string{"todo"}, dir, output.PlainPresenter{})
+	_, todoCode := cli.RunWithRender([]string{"check"}, dir, output.PlainPresenter{})
 	if todoCode != 1 {
 		t.Fatalf("precondition: todo should exit 1 with drift, got %d", todoCode)
 	}

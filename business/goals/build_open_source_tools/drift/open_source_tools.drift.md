@@ -10,15 +10,15 @@ STUB. The methodology drift implements and demonstrates: specifications live as 
 
 ## developer_persona
 
-STUB. The interactive human developer using drift at a terminal: writes specs, places markers, runs `drift todo`, reads `drift diff` output, resolves edges one at a time with `drift reset`. Needs legible, scannable terminal output — color-coded status, clear diff presentation, low-friction review. See [drift's purpose](#purpose).
+STUB. The interactive human developer using drift at a terminal: writes specs, places markers, runs `drift status`, reads `drift status <hash>` output, resolves edges one at a time with `drift reset`. Needs legible, scannable terminal output — color-coded status, clear diff presentation, low-friction review. See [drift's purpose](#purpose).
 
 ## ci_persona
 
-STUB. CI/automation pipelines consuming drift as a quality gate: invoke `drift todo` for its exit code (0=clean, 1=drift, 2=error), parse output, integrate with build systems. Needs reliable exit codes, stable output format, pipe-safe behavior (no ANSI escapes when redirected). See [drift's purpose](#purpose).
+STUB. CI/automation pipelines consuming drift as a quality gate: invoke `drift check` for its exit code (0=clean, 1=drift, 2=error), parse output, integrate with build systems. Needs reliable exit codes, stable output format, pipe-safe behavior (no ANSI escapes when redirected). See [drift's purpose](#purpose).
 
 ## llm_agent_persona
 
-STUB. LLM coding agents consuming drift to self-verify against specs before claiming "done." Instead of trusting "tests passed," an agent runs `drift todo` to confirm every spec is still satisfied by the code it modified. Needs structured, parseable output — JSON, not regex over human prose. This is the concrete instance of the explore_and_discover goal: a new development workflow that LLMs enable. See [drift's purpose](#purpose) and [exploring new workflows LLMs enable](../../goals.drift.md#explore_and_discover).
+STUB. LLM coding agents consuming drift to self-verify against specs before claiming "done." Instead of trusting "tests passed," an agent runs `drift status` to confirm every spec is still satisfied by the code it modified. Needs structured, parseable output — JSON, not regex over human prose. This is the concrete instance of the explore_and_discover goal: a new development workflow that LLMs enable. See [drift's purpose](#purpose) and [exploring new workflows LLMs enable](../../goals.drift.md#explore_and_discover).
 
 ## dual_audience_constraint
 

@@ -70,43 +70,6 @@ func (p ColorPresenter) colorizePatch(patch string) string {
 
 // --- Todo ---
 
-func (p ColorPresenter) Todo(r TodoResult) string {
-	t := p.Theme
-	state := r.State
-	if len(state.Specs) == 0 && len(state.Markers) == 0 {
-		return "Nothing to check: no specs or markers registered.\nCreate spec files (*.drift.md) and mark your code with " + markerSyntax + " comments.\nThe :module.spec parameters link the marker to its specs."
-	}
-
-	var sb strings.Builder
-
-	if len(state.Closures) == 0 {
-		sb.WriteString(t.StatusOK.Apply(fmt.Sprintf("No changes detected. %d specs, %d markers, %d edges in sync.", len(state.Specs), len(state.Markers), len(state.Edges))))
-	} else {
-		sb.WriteString(t.StatusWarn.Apply(fmt.Sprintf("%d closure(s) with drift.", len(state.Closures))) + "\n\n")
-		for _, c := range state.Closures {
-			sb.WriteString(p.formatClosureColor(c, specIDSuggestions(state.Specs)))
-		}
-	}
-
-	if warning := unlinkedMarkerWarning(state); warning != "" {
-		sb.WriteString("\n")
-		sb.WriteString(t.StatusWarn.Apply(warning))
-	}
-
-	if block := orphanSpecsBlock(state); block != "" {
-		sb.WriteString("\n")
-		sb.WriteString(t.StatusWarn.Apply(block))
-	}
-
-	// See cli.todo_unimported_warning: informational only, no exit-code effect.
-	if warning := unimportedSpecFilesWarning(state.UnimportedSpecFiles); warning != "" {
-		sb.WriteString("\n")
-		sb.WriteString(t.StatusWarn.Apply(warning))
-	}
-
-	return strings.TrimRight(sb.String(), "\n")
-}
-
 func (p ColorPresenter) formatClosureColor(c core.Closure, suggestions map[string]string) string {
 	t := p.Theme
 	var sb strings.Builder
@@ -451,26 +414,6 @@ func (p ColorPresenter) renderColorMarkerSection(sb *strings.Builder, n ShowNode
 
 // --- Diff ---
 
-func (p ColorPresenter) DiffClosure(r DiffClosureResult) string {
-	t := p.Theme
-	if len(r.Diffs) == 0 {
-		return fmt.Sprintf("Closure %s: no diffable content.", t.Hash.Apply(r.Hash))
-	}
-	var sb strings.Builder
-	sb.WriteString(t.SectionHeader.Apply(fmt.Sprintf("=== Closure %s ===", t.Hash.Apply(r.Hash))) + "\n\n")
-	for i, d := range r.Diffs {
-		if i > 0 {
-			sb.WriteString("\n---\n\n")
-		}
-		if d.Spec != nil {
-			sb.WriteString(p.formatDiffSide("Spec", *d.Spec, d.IsSeed))
-		} else if d.Marker != nil {
-			sb.WriteString(p.formatDiffSide("Marker", *d.Marker, d.IsSeed))
-		}
-	}
-	return strings.TrimRight(sb.String(), "\n")
-}
-
 func (p ColorPresenter) formatDiffSide(label string, side orchestrator.DiffSide, isSeed bool) string {
 	t := p.Theme
 	var sb strings.Builder
@@ -519,32 +462,6 @@ func (p ColorPresenter) formatDiffSide(label string, side orchestrator.DiffSide,
 	if patch != "" {
 		sb.WriteString(p.colorizePatch(patch))
 		sb.WriteString("\n")
-	}
-	return strings.TrimRight(sb.String(), "\n")
-}
-
-func (p ColorPresenter) DiffAll(r DiffAllResult) string {
-	t := p.Theme
-	if len(r.Closures) == 0 {
-		return t.StatusOK.Apply("No drift detected.")
-	}
-
-	var sb strings.Builder
-	for i, c := range r.Closures {
-		if i > 0 {
-			sb.WriteString("\n\n===\n\n")
-		}
-		sb.WriteString(t.SectionHeader.Apply(fmt.Sprintf("=== Closure %s ===", t.Hash.Apply(c.Hash))) + "\n\n")
-		for j, d := range c.Diffs {
-			if j > 0 {
-				sb.WriteString("\n---\n\n")
-			}
-			if d.Spec != nil {
-				sb.WriteString(p.formatDiffSide("Spec", *d.Spec, d.IsSeed))
-			} else if d.Marker != nil {
-				sb.WriteString(p.formatDiffSide("Marker", *d.Marker, d.IsSeed))
-			}
-		}
 	}
 	return strings.TrimRight(sb.String(), "\n")
 }
@@ -695,3 +612,31 @@ func (p ColorPresenter) Coverage(r CoverageResult) string {
 }
 
 // d~end(+ocpcov)
+
+// d~start(+ocolstatus, :cli.status_and_check)
+
+// Status renders `drift status`. The layout is the Plain layout, with the
+// summary line in the warning color when the project is not clean.
+func (p ColorPresenter) Status(r StatusResult) string {
+	body := PlainPresenter{}.Status(r)
+	if r.Hash != "" {
+		return body
+	}
+	line, rest, _ := strings.Cut(body, "\n")
+	if strings.HasPrefix(line, "Clean.") {
+		return p.Theme.StatusOK.Apply(line) + "\n" + rest
+	}
+	return p.Theme.StatusWarn.Apply(line) + "\n" + rest
+}
+
+// Check renders `drift check`: PASS in the ok color, FAIL in the error color.
+func (p ColorPresenter) Check(r CheckResult) string {
+	body := PlainPresenter{}.Check(r)
+	line, rest, _ := strings.Cut(body, "\n")
+	if line == "PASS" {
+		return p.Theme.StatusOK.Apply(line) + "\n" + rest
+	}
+	return p.Theme.StatusError.Apply(line) + "\n" + rest
+}
+
+// d~end(+ocolstatus)

@@ -48,9 +48,9 @@ func setupFrictionProject(t *testing.T, n int) (dir string, hashes []string) {
 		testutil.WriteCodeFile(t, dir, id+".go",
 			testutil.MarkerStart(id, "m."+specID(i))+"\npackage main\nvar _ = "+itoa(i)+"\n"+testutil.MarkerEnd(id)+"\n")
 	}
-	out, code := runJSON("todo", "--json")
-	if code != 1 {
-		t.Fatalf("todo --json: expected code 1, got %d\n%s", code, out)
+	out, code := runJSON("status", "--json")
+	if code != 0 {
+		t.Fatalf("status --json: expected code 0, got %d\n%s", code, out)
 	}
 	var parsed struct {
 		Closures []struct {

@@ -7,15 +7,17 @@ Usage:
 
 Commands:
   init                          Initialize: create .drift/ + starter main.drift.md
-  todo                          Scan specs and markers, report drift closures
+  status [hash]                 Show open closures, unlinked markers, orphan specs, and
+                                structural problems, one line each (exit 0). With a hash,
+                                show one closure with the question and the next command
+  check                         The gate: PASS and exit 0 when clean, FAIL with one
+                                line per reason and exit 1
   list [--verbose]              Show all specs, markers, edges, and sync state
   show <marker|spec>            Show full citation closure of a spec or marker
                                 (--no-content: graph overview without content bytes)
   coverage                      Report spec coverage: lines covered by markers,
                                 code vs markdown vs spec layer (read-only, exit 0);
                                 --check enforces .drift/coverage.xml targets
-  diff <hash>                   Show what changed for every node in the closure
-  diff --all                    Show diffs for ALL closures at once (review before reset)
   reset <hash>                  Resolve a closure by syncing its seed events to baseline
   reset --dry-run <hash>        Preview the reset change summary without writing (exit 3)
   reset --dangerously-override-friction <hash>
@@ -35,8 +37,8 @@ Global flags (accepted by every command):
   --help, -h                    Show command-specific help
 
 Exit codes (all commands):
-  0                             Success / clean (drift todo: all linked + no closures)
-  1                             Drift closures found / unlinked markers / todo pending
+  0                             Success. drift check: clean
+  1                             drift check only: not clean
   2                             Error (bad args, corrupt state, I/O failure)
   3                             Dry-run preview (no changes written) — exit 3 alerts LLM consumers that no state mutation occurred
 
@@ -61,9 +63,8 @@ Spec files:
         declares a spec-spec edge; drift propagates along the citer chain
 
 Closure-driven workflow:
-  drift todo                    List drift closures (each with an 8-char hash)
-  drift diff <hash>             Review every node in the closure
-  drift diff --all              Review all closures in one pass
+  drift status                  List open items (closures have an 8-character hash)
+  drift status <hash>           Review one closure: members and the question
   drift reset <hash>            Resolve one closure after reviewing it
                                 (rate limit: 3 resets per 30s window; 4th is
                                 blocked unless --dangerously-override-friction)
@@ -80,9 +81,9 @@ Quick start:
 Examples:
   drift init
   drift list
-  drift todo
-  drift todo --json               # JSON output for LLM consumption
-  drift diff a3f7b2c1             # inspect closure by hash
+  drift status
+  drift status --json             # JSON output for LLM consumption
+  drift status a3f7b2c1            # inspect closure by hash
   drift reset a3f7b2c1            # resolve closure by hash
   drift coverage                  # how much of the tree is spec-covered
   drift config theme gruvbox      # set theme preference

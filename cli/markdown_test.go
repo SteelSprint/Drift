@@ -35,13 +35,13 @@ func TestCLI_MarkdownSpecWorkflow(t *testing.T) {
 	}
 
 	// Two new specs and one new edge are pending review.
-	out, code := run("todo")
+	out, code := run("check")
 	if code != 1 {
 		t.Fatalf("pending todo: code=%d out=%s", code, out)
 	}
 	resetAll(t, run, out)
 
-	if out, code := run("todo"); code != 0 {
+	if out, code := run("check"); code != 0 {
 		t.Fatalf("clean todo: code=%d out=%s", code, out)
 	}
 
@@ -60,16 +60,21 @@ func TestCLI_MarkdownSpecWorkflow(t *testing.T) {
 	// A change to the cited spec must propagate to the citing spec.
 	testutil.WriteSpecFile(t, dir, "carbonation.drift.md",
 		"# carbonation\n\n## bite\n\nCarbonation makes a sharper feeling on the tongue.\n")
-	out, code = run("todo")
-	if code != 1 {
-		t.Fatalf("drift todo: code=%d out=%s", code, out)
+	out, code = run("status")
+	if code != 0 {
+		t.Fatalf("drift status: code=%d out=%s", code, out)
 	}
-	if !strings.Contains(out, "drinks.soda") {
-		t.Fatalf("closure missing the citer drinks.soda:\n%s", out)
+	if !strings.Contains(out, ":carbonation.bite") {
+		t.Fatalf("closure line missing the changed spec:\n%s", out)
+	}
+	hash := firstClosureHashOrEmpty(out)
+	closure, _ := run("status", hash)
+	if !strings.Contains(closure, ":drinks.soda") {
+		t.Fatalf("closure missing the citer drinks.soda:\n%s", closure)
 	}
 	resetAll(t, run, out)
 
-	if out, code := run("todo"); code != 0 {
+	if out, code := run("check"); code != 0 {
 		t.Fatalf("final todo: code=%d out=%s", code, out)
 	}
 }
@@ -87,7 +92,7 @@ func TestCLI_XMLEntryRejected(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(dir, "main.drift.md")); err == nil {
 		t.Fatal("init must not write main.drift.md next to main.drift.xml")
 	}
-	out, code = cli.RunWithRender([]string{"todo"}, dir, output.PlainPresenter{})
+	out, code = cli.RunWithRender([]string{"check"}, dir, output.PlainPresenter{})
 	if code != 2 {
 		t.Fatalf("todo: code=%d out=%s", code, out)
 	}
@@ -98,6 +103,8 @@ func TestCLI_XMLEntryRejected(t *testing.T) {
 
 // resetAll resolves every closure in out, one review at a time. Tests bypass
 // the reset rate limit; production keeps it.
+// resetAll resolves every closure in the status output out, one review at a
+// time. Tests bypass the reset rate limit; production keeps it.
 func resetAll(t *testing.T, run func(...string) (string, int), out string) {
 	t.Helper()
 	for i := 0; i < 20; i++ {
@@ -109,23 +116,31 @@ func resetAll(t *testing.T, run func(...string) (string, int), out string) {
 		if out, code = run("reset", "--dangerously-override-friction", hash); code != 0 {
 			t.Fatalf("reset %s: code=%d out=%s", hash, code, out)
 		}
-		if out, code = run("todo"); code == 0 {
+		if out, _ = run("status"); firstClosureHashOrEmpty(out) == "" {
 			return
 		}
 	}
 	t.Fatalf("closures did not converge:\n%s", out)
 }
 
+// firstClosureHashOrEmpty returns the first closure hash in the output of
+// `status` or `check`: an 8-character hex word that is not a count.
 func firstClosureHashOrEmpty(out string) string {
-	for _, l := range strings.Split(out, "\n") {
-		if strings.Contains(l, "Closure ") {
-			parts := strings.SplitN(strings.TrimSpace(l), " ", 3)
-			if len(parts) >= 2 {
-				return parts[1]
-			}
+	for _, w := range strings.Fields(out) {
+		if len(w) == 8 && isHex(w) && !strings.HasPrefix(w, "0000") {
+			return w
 		}
 	}
 	return ""
+}
+
+func isHex(s string) bool {
+	for _, r := range s {
+		if !(r >= '0' && r <= '9' || r >= 'a' && r <= 'f') {
+			return false
+		}
+	}
+	return true
 }
 
 // TestCLI_MarkdownShowAndDiff pins that show and diff read a Markdown spec's
@@ -144,7 +159,7 @@ func TestCLI_MarkdownShowAndDiff(t *testing.T) {
 	if out, code := run("init"); code != 0 {
 		t.Fatalf("init: code=%d out=%s", code, out)
 	}
-	out, code := run("todo")
+	out, code := run("check")
 	if code != 1 {
 		t.Fatalf("pending todo: code=%d out=%s", code, out)
 	}
@@ -159,24 +174,24 @@ func TestCLI_MarkdownShowAndDiff(t *testing.T) {
 	}
 
 	testutil.WriteSpecFile(t, dir, "m.drift.md", "# m\n\n## a\n\nTwo.\n")
-	out, code = run("todo")
-	if code != 1 {
-		t.Fatalf("drift todo: code=%d out=%s", code, out)
+	out, code = run("status")
+	if code != 0 {
+		t.Fatalf("drift status: code=%d out=%s", code, out)
 	}
 	hash := firstClosureHash(t, out)
-	out, code = run("diff", hash)
+	out, code = run("status", hash)
 	if code != 0 {
-		t.Fatalf("diff: code=%d out=%s", code, out)
+		t.Fatalf("status <hash>: code=%d out=%s", code, out)
 	}
-	if !strings.Contains(out, "One.") || !strings.Contains(out, "Two.") {
-		t.Fatalf("diff must show baseline (One.) and current (Two.):\n%s", out)
+	if !strings.Contains(out, "spec :m.a changed") {
+		t.Fatalf("status <hash> must name the changed spec:\n%s", out)
 	}
-	out, code = run("todo")
+	out, code = run("check")
 	if code != 1 {
 		t.Fatalf("todo before reset: code=%d out=%s", code, out)
 	}
 	resetAll(t, run, out)
-	if out, code := run("todo"); code != 0 {
+	if out, code := run("check"); code != 0 {
 		t.Fatalf("final todo: code=%d out=%s", code, out)
 	}
 }
@@ -194,12 +209,12 @@ func TestCLI_MarkdownBrokenRef(t *testing.T) {
 	if out, code := run("init"); code != 0 {
 		t.Fatalf("init: code=%d out=%s", code, out)
 	}
-	out, code := run("todo")
-	if code != 1 {
-		t.Fatalf("todo: code=%d out=%s", code, out)
+	out, code := run("status")
+	if code != 0 {
+		t.Fatalf("status: code=%d out=%s", code, out)
 	}
-	if !strings.Contains(out, "BROKEN-EDGE") || !strings.Contains(out, "x") {
-		t.Fatalf("todo must report the broken edge target x:\n%s", out)
+	if !strings.Contains(out, "1 broken ref") || !strings.Contains(out, "x") {
+		t.Fatalf("status must report the broken edge target x:\n%s", out)
 	}
 }
 
@@ -215,7 +230,7 @@ func TestCLI_MarkdownMissingImport(t *testing.T) {
 	if out, code := run("init"); code != 0 {
 		t.Fatalf("init: code=%d out=%s", code, out)
 	}
-	out, code := run("todo")
+	out, code := run("check")
 	if code != 2 {
 		t.Fatalf("todo: code=%d out=%s", code, out)
 	}
@@ -224,10 +239,10 @@ func TestCLI_MarkdownMissingImport(t *testing.T) {
 	}
 }
 
-// TestCLI_MarkdownJSONDiffAllAndMarkerShow pins the remaining read paths:
-// todo --json, diff --all, and show on a marker linked to a Markdown spec.
-// Catches a presenter path that assumes XML spec files.
-func TestCLI_MarkdownJSONDiffAllAndMarkerShow(t *testing.T) {
+// TestCLI_MarkdownJSONStatus pins status --json on a Markdown project: the
+// closure carries the spec. Catches a presenter path that assumes XML spec
+// files.
+func TestCLI_MarkdownJSONStatus(t *testing.T) {
 	dir := t.TempDir()
 	testutil.WriteSpecFile(t, dir, "main.drift.md", "# main\n\n## Imports\n\n- [M](./m.drift.md)\n")
 	testutil.WriteSpecFile(t, dir, "m.drift.md", "# m\n\n## a\n\nOne.\n")
@@ -243,7 +258,7 @@ func TestCLI_MarkdownJSONDiffAllAndMarkerShow(t *testing.T) {
 	if out, code := runPlain("init"); code != 0 {
 		t.Fatalf("init: code=%d out=%s", code, out)
 	}
-	out, code := runPlain("todo")
+	out, code := runPlain("check")
 	if code != 1 {
 		t.Fatalf("pending todo: code=%d out=%s", code, out)
 	}
@@ -251,36 +266,20 @@ func TestCLI_MarkdownJSONDiffAllAndMarkerShow(t *testing.T) {
 
 	testutil.WriteSpecFile(t, dir, "m.drift.md", "# m\n\n## a\n\nTwo.\n")
 
-	out, code = runJSON("todo")
-	if code != 1 {
-		t.Fatalf("json todo: code=%d out=%s", code, out)
+	out, code = runJSON("status", "--json")
+	if code != 0 {
+		t.Fatalf("json status: code=%d out=%s", code, out)
 	}
 	if !strings.Contains(out, `"closures"`) || !strings.Contains(out, `"m.a"`) {
 		t.Fatalf("JSON must carry the Markdown spec closure:\n%s", out)
 	}
 
-	out, code = runPlain("diff", "--all")
-	if code != 0 {
-		t.Fatalf("diff --all: code=%d out=%s", code, out)
-	}
-	if !strings.Contains(out, "One.") || !strings.Contains(out, "Two.") {
-		t.Fatalf("diff --all must show baseline and current Markdown text:\n%s", out)
-	}
-
-	out, code = runPlain("show", "m_a")
-	if code != 0 {
-		t.Fatalf("show marker: code=%d out=%s", code, out)
-	}
-	if !strings.Contains(out, "m.a") {
-		t.Fatalf("show marker must name the linked Markdown spec:\n%s", out)
-	}
-
-	out, code = runPlain("todo")
+	out, code = runPlain("check")
 	if code != 1 {
 		t.Fatalf("todo before reset: code=%d out=%s", code, out)
 	}
 	resetAll(t, runPlain, out)
-	if out, code := runPlain("todo"); code != 0 {
+	if out, code := runPlain("check"); code != 0 {
 		t.Fatalf("final todo: code=%d out=%s", code, out)
 	}
 }

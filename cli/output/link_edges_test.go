@@ -20,22 +20,23 @@ func linkStates() (scannedOnly, baselineOnly core.EvaluatedState) {
 	return
 }
 
-// TestLinkEdges_TodoWarning pins that the todo warning in Plain, Color, and
-// JSON counts unlinked markers from LinkEdges.
-func TestLinkEdges_TodoWarning(t *testing.T) {
+// TestLinkEdges_StatusLines pins that the status lines and the check reasons
+// count unlinked markers from the scanned links (LinkEdges), not from the
+// baseline edges.
+func TestLinkEdges_StatusLines(t *testing.T) {
 	scanned, baseline := linkStates()
 	for _, p := range []Presenter{PlainPresenter{}, ColorPresenter{Theme: DefaultTheme}} {
-		if out := Render(p, TodoResult{State: scanned}); strings.Contains(out, "unlinked marker") {
+		if out := Render(p, StatusResult{State: scanned}); strings.Contains(out, "unlinked marker") {
 			t.Fatalf("%T: scanned link ignored:\n%s", p, out)
 		}
-		if out := Render(p, TodoResult{State: baseline}); !strings.Contains(out, "1 unlinked marker") {
+		if out := Render(p, StatusResult{State: baseline}); !strings.Contains(out, "1 unlinked marker") {
 			t.Fatalf("%T: baseline-only link counted:\n%s", p, out)
 		}
 	}
-	if out := Render(JSONPresenter{}, TodoResult{State: scanned}); !strings.Contains(out, `"unlinkedMarkers":0`) {
+	if out := Render(JSONPresenter{}, StatusResult{State: scanned}); !strings.Contains(out, `"unlinked_markers":0`) {
 		t.Fatalf("json: scanned link ignored:\n%s", out)
 	}
-	if out := Render(JSONPresenter{}, TodoResult{State: baseline}); !strings.Contains(out, `"unlinkedMarkers":1`) {
+	if out := Render(JSONPresenter{}, StatusResult{State: baseline}); !strings.Contains(out, `"unlinked_markers":1`) {
 		t.Fatalf("json: baseline-only link counted:\n%s", out)
 	}
 }

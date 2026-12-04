@@ -19,11 +19,11 @@ import (
 // struct fields set here from the package-level embeds in cli.go.
 var Registry = map[string]commands.Command{
 	"init":     commands.InitCommand{InitTemplate: initMainDriftMD},
-	"todo":     commands.TodoCommand{},
+	"status":   commands.StatusCommand{},
+	"check":    commands.CheckCommand{},
 	"list":     commands.ListCommand{},
 	"show":     commands.ShowCommand{},
 	"coverage": commands.CoverageCommand{},
-	"diff":     commands.DiffCommand{},
 	"reset":    commands.ResetCommand{},
 	"help":     commands.HelpCommand{Text: HelpContent},
 	"skill":    commands.SkillCommand{Text: SkillContent},

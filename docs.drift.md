@@ -101,7 +101,7 @@ Definition authority: [glossary.baseline](./glossary.drift.md#baseline).
 Overview: A scan is the current state of specs, markers, and edges
 discovered by walking workspace files. The scanner reads *.drift.xml
 for specs and refs, and scans text files for markers. A scan is
-computed fresh on every drift todo invocation. Comparing baseline
+computed fresh on every drift status invocation. Comparing baseline
 against scan produces drift events.
 
 Definition authority: [glossary.scan](./glossary.drift.md#scan).
@@ -195,8 +195,8 @@ reader can:
   - install drift on macOS, Linux, or Windows
   - give drift to their LLM agent via drift skill
   - observe the agent writing specs, placing markers, and running
-    drift todo
-  - interpret a clean drift todo result
+    drift status
+  - interpret a clean drift status result
 
 Prerequisites:
   - [spec concept](#concept_spec)
@@ -212,12 +212,12 @@ Content requirements:
   - show the agent writing a spec, placing a marker, and linking them
     (wrapped in ignore-span directives so the scanner does not treat
     examples as real markers)
-  - show drift todo producing a clean result
+  - show drift status producing a clean result
   - explain that the human prompts the agent; the agent writes both
     specs and code
   - include a hands-on exercise (marker: docstart_ex) where the reader
     installs drift, gives it to their agent, and observes a clean
-    drift todo
+    drift status
 
 ## chapter_03_add_drift_to_project
 
@@ -250,7 +250,7 @@ Content requirements:
   - show the agent writing specs that capture existing behavior
   - show the agent placing markers around existing implementing code
   - show the agent linking markers to specs
-  - show drift todo reporting closures from the new specs and markers
+  - show drift status reporting closures from the new specs and markers
   - show the agent resolving closures to establish the baseline
   - explain what to commit to git (state.xml, baselines.bin) and what
     to gitignore (user-settings.xml, state.lock, friction.json)
@@ -281,7 +281,7 @@ Content requirements:
   - show the agent writing a spec from a natural-language prompt
   - show the agent writing implementing code and placing a marker
   - show the agent linking marker to spec
-  - show drift todo clean after the feature is added
+  - show drift status clean after the feature is added
   - explain what makes a good spec vs a bad spec (too vague, too
     brittle)
   - include a hands-on exercise (marker: docfeat_ex) where the reader
@@ -296,7 +296,7 @@ uses the self-correction loop to catch its own mistakes.
 Learning objectives: after reading docs/05-how-to-fix-a-bug.md, the
 reader can:
   - describe how closures detect misalignment between specs and code
-  - interpret drift todo output when a marker drifts
+  - interpret drift status output when a marker drifts
   - trace drift through the citation graph
   - explain the self-correction loop: detect, review, decide, fix
 
@@ -312,7 +312,7 @@ Content requirements:
   - show the agent editing code inside a marker (NODE_CHANGED)
   - show the closure containing the changed marker, its linked spec,
     and any specs that cite that spec
-  - show the agent reading drift diff to see what changed
+  - show the agent reading drift status -vv to see what changed
   - show the agent deciding: spec wrong, code wrong, or intentional
   - show the agent fixing whichever side is wrong and resolving
   - explain the six drift event types and when each fires
@@ -346,7 +346,7 @@ Content requirements:
     change — both produce hash changes, both need review
   - explain why this is intentional: refactors that accidentally change
     behavior are the most dangerous bugs
-  - show the agent verifying semantics via drift diff, then resolving
+  - show the agent verifying semantics via drift status -vv, then resolving
   - explain marker placement strategy: keep markers on public entry
     points, not helpers
   - include a hands-on exercise (marker: docrefac_ex) where the reader
@@ -408,10 +408,10 @@ Prerequisites:
 Content requirements:
   - show the agent deleting a spec from the *.drift.xml file
   - show the agent removing the marker lines from the code file
-  - show drift todo reporting NODE_REMOVED for both spec and marker
+  - show drift status reporting NODE_REMOVED for both spec and marker
   - show the agent unlinking the marker from the spec
   - show the agent resolving the closures
-  - show drift todo clean after removal
+  - show drift status clean after removal
   - explain that leaving orphan markers or specs without cleanup
     produces persistent drift
   - include a hands-on exercise (marker: docrem_ex) where the reader

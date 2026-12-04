@@ -193,15 +193,15 @@ Closures are strictly disjoint across seeds. Two seeds produce two closures, eve
 
 | Command | Description |
 |---|---|
-| `drift init` | Initialize `.drift/` and a starter `main.drift.md`. |
+| `drift init` | Initialize `.drift/`, a starter `main.drift.md`, and `drift.jsonc`. A fresh project passes `drift check`. |
 | `drift status` | Show open closures, unlinked markers, orphan specs, and structural problems, one line each. Exit 0 when the project is read. |
-| `drift status <hash>` | Show one closure: members, the question, and the next command. |
+| `drift status <hash>` | Show one closure: members, the question, and the next command. Add `-vv` for the diff, `-vvv` for the content. |
 | `drift status --json` | JSON output (counts, closure nodes, edges, and events). |
 | `drift check` | The gate. Exit 0 with `PASS`, or exit 1 with one line per reason. It also fails while coverage is below `coverage.target` in `drift.jsonc`. |
 | `drift inspect` | List every module, spec, marker, and edge. |
 | `drift inspect :module.spec` | Show one spec: its text, its markers, its citers. |
 | `drift inspect +marker` | Show one marker: its code and its specs. |
-| `drift inspect path:line` | Show the markers that contain a line, and their specs. |
+| `drift inspect path:line` | Show the markers that span a line — the start declaration, the region, or the end declaration — and their specs. |
 | `drift coverage` | Read-only spec coverage report: lines covered by marker ranges, spec-enforced vs unenforced, plus the size of the spec layer. Exits 0 on every successful run; exit 1 on error. `--json` for build tools. |
 | `drift mark +marker :spec... file:start-end` | Write the marker lines, with their links, around a range. The comment style comes from the file extension. |
 | `drift rename <old> <new>` | Rename a module, a spec, or a marker. No content hash changes. |
@@ -266,7 +266,7 @@ Three verbosity levels: `-v` (the default), `-vv`, and `-vvv`. A higher level ad
 - `drift inspect <ref> -v`: the graph, without content. `-vv`: the content of the item. `-vvv`: the content of its neighbors.
 - `drift check -v`: one line per reason. `-vv`: the items behind each reason.
 
-Every command accepts `--dry-run`. A command that reads (`status`, `check`, `inspect`, `coverage`, `help`, `skill`, `version`) ignores the flag and keeps its normal exit code, so `drift check --dry-run` still fails on a dirty tree. A command that writes (`init`, `accept`, `doctor version-migrate`) prints what it would change, writes nothing, and exits 3.
+Every command accepts `--dry-run`. A command that reads (`status`, `check`, `inspect`, `coverage`, `help`, `skill`, `version`) ignores the flag and keeps its normal exit code, so `drift check --dry-run` still fails on a dirty tree. A command that writes (`init`, `accept`, `mark`, `rename`, `doctor version-migrate`) prints what it would change, writes nothing, and exits 3.
 
 ## Output modes
 

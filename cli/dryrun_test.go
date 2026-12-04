@@ -55,7 +55,6 @@ func TestDryRun_WritersWriteNothing(t *testing.T) {
 	}{
 		{dir, []string{"init"}, commands.ClassWriter},
 		{dir, []string{"accept", hash}, commands.ClassWriter},
-		{dir, []string{"config", "theme", "gruvbox"}, commands.ClassWriter},
 		{legacy, []string{"doctor", "version-migrate"}, commands.ClassWriter},
 	}
 	for _, c := range cases {

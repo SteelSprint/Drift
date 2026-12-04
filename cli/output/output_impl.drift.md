@@ -18,7 +18,7 @@ PlainPresenter in cli/output/plain.go. Methods are byte-identical migrations of 
 
 ## color_presenter
 
-ColorPresenter in cli/output/color.go. Carries a Theme field selecting the active theme. Every method renders from Result data using theme element lookups (e.g. t.MarkerID.Apply(idString)) instead of hardcoded color helpers. The guardrail property is maintained because Style.Apply only wraps text in ANSI codes. colorizePatch applies per-line theme coloring (DiffAdd/DiffRemove/DiffHunk) to unified diff output. The Todo method formats closures: each closure shows hash, member counts, Events section (NODE-CHANGED/NODE-ADDED/NODE-REMOVED/EDGE-ADDED/EDGE-REMOVED/BROKEN-EDGE), Members section, and Inspect/Resolve commands using the closure hash. See [color mode](./output.drift.md#color_mode) and [theme system](./output.drift.md#theme_system).
+ColorPresenter in cli/output/color.go. Carries the fixed Theme. Every method renders from Result data using theme element lookups (e.g. t.MarkerID.Apply(idString)) instead of hardcoded color helpers. The guardrail property is maintained because Style.Apply only wraps text in ANSI codes. colorizePatch applies per-line theme coloring (DiffAdd/DiffRemove/DiffHunk) to unified diff output. See [color mode](./output.drift.md#color_mode) and [color palette](./output.drift.md#color_palette).
 
 ## json_presenter
 
@@ -42,23 +42,11 @@ cli/output/guardrail_test.go holds the spot-check tests: stripANSI(ColorPresente
 
 ## theme_types
 
-cli/output/theme.go defines Style{Color string; Bold bool; Dim bool} and Theme{Name string; MarkerID, SpecID, Filepath, LineNumber, Hash, StatusOK, StatusWarn, StatusError, SectionHeader, Command, Hint, DiffAdd, DiffRemove, DiffHunk, CodeComment, CodeString, CodeKeyword, CodeNumber Style}. Style.Apply(s string) string composes the ANSI SGR sequence: codes are collected in order — dim ("2"), bold ("1"), Color (raw SGR parameter) — joined by semicolons, wrapped as \x1b[CODESm + s + \x1b[0m. Zero-value Style (all fields empty/false) returns s unchanged — no escape codes emitted. Color accepts basic ("31"), bright ("91"), 256-color ("38;5;37"), and true color ("38;2;R;G;B") SGR parameters. The CodeXxx elements apply to syntax-highlighted code content (see [code colorization](./output.drift.md#code_colorization)). See [theme system](./output.drift.md#theme_system).
-
-## theme_definitions
-
-cli/output/themes.go exports 12 Theme vars and a map AllThemes = map[string]Theme{"default": DefaultTheme, "minimal": MinimalTheme, "monochrome": MonochromeTheme, "high-contrast": HighContrastTheme, "dark": DarkTheme, "light": LightTheme, "protanopia": ProtanopiaTheme, "solarized-dark": SolarizedDarkTheme, "solarized-light": SolarizedLightTheme, "gruvbox": GruvboxTheme, "nord": NordTheme, "dracula": DraculaTheme}. lookupTheme(name string) (Theme, bool) looks up by name (case-sensitive). Designer palette themes use 256-color SGR codes with attribution comments citing the original palette and its MIT license. See [built-in themes](./output.drift.md#built_in_themes).
-
-## theme_loader
-
-cli/output/theme_load.go exports ParseCustomTheme(data []byte) (Theme, error) — the pure parser for theme.xml bytes (malformed XML or a missing element is an error naming the first missing element) — and LoadCustomTheme(sess *fileio.Session) (Theme, error), which reads .drift/theme.xml via the Session and parses with ParseCustomTheme. Requires all 18 element IDs present; returns an error naming the first missing element if any are absent. Returns (Theme{}, os.ErrNotExist) if the file does not exist — caller treats this as "no custom theme, use built-in". The returned Theme has Name="custom". The pre-dispatch theme probe (SelectPresenter) uses ParseCustomTheme over plain reads, not LoadCustomTheme (see [custom theme](./output.drift.md#custom_theme) and [fileio.Session](../../internal/fileio/fileio.drift.md#session)).
+cli/output/theme.go defines Style{Color string; Bold bool; Dim bool} and Theme{Name string; MarkerID, SpecID, Filepath, LineNumber, Hash, StatusOK, StatusWarn, StatusError, SectionHeader, Command, Hint, DiffAdd, DiffRemove, DiffHunk, CodeComment, CodeString, CodeKeyword, CodeNumber Style}. Style.Apply(s string) string composes the ANSI SGR sequence: codes are collected in order — dim ("2"), bold ("1"), Color (raw SGR parameter) — joined by semicolons, wrapped as \x1b[CODESm + s + \x1b[0m. Zero-value Style (all fields empty/false) returns s unchanged — no escape codes emitted. Style.Color holds an SGR parameter; the 2.0 palette uses only the standard colors "31" (red), "32" (green), and "35" (magenta), plus bold. The CodeXxx elements apply to syntax-highlighted code content (see [code colorization](./output.drift.md#code_colorization)). See [color palette](./output.drift.md#color_palette).
 
 ## tokenizer
 
 cli/output/tokenize.go exports tokenizeLine(line string) []Token where Token{Type string; Text string} and Type is one of: "comment", "string", "keyword", "number", "plain". The tokenizer is a single-pass character scanner with states for string tracking (double-quote, single-quote, backtick) and comment detection (//, #, -- at word boundaries). Comment markers require preceding whitespace, start-of-line, or semicolon to avoid false positives on URLs and operators. The keyword set is a package-level map of ~80 common cross-language words (if, else, for, return, func, def, class, import, const, nil, true, false, etc.). Number detection matches digit sequences optionally containing a single dot. The tokenizer is language-agnostic by design — no file extension lookup, no per-language grammar. See [code colorization](./output.drift.md#code_colorization) and [language agnostic](../../principles.drift.md#language_agnostic).
-
-## user_settings
-
-cli/output/user_settings.go exports UserSettings{Theme string}, ParseUserSettings(data []byte) (UserSettings, error) — the pure parser for user-settings.xml bytes — LoadUserSettings(sess *fileio.Session) (UserSettings, error), which reads .drift/user-settings.xml via the Session (returning (UserSettings{}, nil) when the file does not exist — the normal case for fresh projects), and SaveUserSettings(sess *fileio.Session, settings UserSettings) error. File format: &lt;settings&gt;&lt;theme&gt;NAME&lt;/theme&gt;&lt;/settings&gt;. The file is NOT committed to git (listed in .drift/.gitignore, created by drift init). Created by `drift config theme NAME` under the dispatch Session. Consumed by theme resolution — pre-dispatch via ParseUserSettings over plain reads, in-command via LoadUserSettings (see [theme resolution](./output.drift.md#custom_theme) and [fileio.Session](../../internal/fileio/fileio.drift.md#session)).
 
 ## id_predicates
 

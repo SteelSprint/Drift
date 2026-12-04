@@ -6,24 +6,20 @@ Drift supports exactly three output modes — Plain, Color, JSON. Plain is the b
 
 ## color_default
 
-The default mode is Color when (stdout is a TTY) AND (NO_COLOR env var is unset). In all other cases the default mode is Plain. The user can force Color with --color=always (overrides non-TTY and NO_COLOR) or force Plain with --no-color / --color=never. See [TTY detection](#tty_detection) and [flag precedence](#flag_precedence).
-
+The default mode is Color when stdout is a terminal and no rule turns color off. Color is off when any of these is true, checked in this order (DESIGN.md 7.1): (1) `NO_COLOR` is set to a non-empty value; (2) `options.noColor` is `true` in `drift.jsonc`; (3) `TERM` is `dumb`; (4) stdout is not a terminal. There are no color flags in 2.0: `--no-color` and `--color=` are removed, and `--json` selects JSON. See [TTY detection](#tty_detection).
 ## tty_detection
 
-TTY detection uses os.Stdout.Stat() and checks (mode &amp; os.ModeCharDevice) != 0. This is the stdlib-only test; golang.org/x/term is NOT used (see [the output layer's stdlib-only rule](./output_intent.drift.md#stdlib_only)). NO_COLOR is honored per https://no-color.org/: any non-empty value disables color when set, unless explicitly overridden by --color=always. See [flag precedence](#flag_precedence).
-
+TTY detection uses `os.Stdout.Stat()` and checks `(mode &amp; os.ModeCharDevice) != 0`. This is the stdlib-only test; `golang.org/x/term` is NOT used (see [the output layer's stdlib-only rule](./output_intent.drift.md#stdlib_only)). `NO_COLOR` is honored per https://no-color.org/: any non-empty value disables color. `options.noColor` from `drift.jsonc` disables color (see [settings.load](../../internal/settings/settings.drift.md#load)). `TERM=dumb` disables color; Windows does not set `TERM`, so the check is harmless there. Agents read output through pipes, so stdout is not a terminal and agents never get escape codes.
 ## global_flags
 
-Three global flags — the [user override](./output_intent.drift.md#user_override) mechanism are accepted on EVERY subcommand (including help, skill, version): --json, --no-color, --color={auto,always,never}. These are stripped from args by a global pre-pass BEFORE per-subcommand flag validation runs. They never appear in any command's Meta().Flags list. They never trigger unknown_flag_rejection. See [unknown flag rejection](../cli.drift.md#unknown_flag_rejection) for the updated rule.
-
+The only global flag is `--json`, accepted on every subcommand (including help, skill, and version). It is stripped from args by a global pre-pass before per-subcommand flag validation runs, so it never triggers unknown_flag_rejection. See [global flag stripping](#global_flag_stripping) and [JSON always plain](#json_always_plain).
 ## global_flag_stripping
 
 The global flag pre-pass scans args[1:] for the three global flags and removes them from the slice that the dispatched command sees. The pre-pass does NOT validate combinations (e.g. --json + --no-color is allowed; precedence is resolved later by SelectPresenter). The pre-pass handles both --color=VALUE and standalone --no-color / --json forms.
 
 ## flag_precedence
 
-When multiple output mode indicators are present, the precedence (highest to lowest) is: (1) --json → JSON mode (ANSI never emitted); (2) --no-color → Plain mode; (3) --color=never → Plain; (4) --color=always → Color with resolved theme; (5) NO_COLOR env var set → Plain; (6) stdout is not a TTY → Plain; (7) default → Color with resolved theme. Theme resolution (see [custom theme](#custom_theme)) is independent of flag precedence and applies only when Color mode is active. See [JSON always plain](#json_always_plain).
-
+`--json` gives JSON mode and no ANSI. Otherwise the presenter depends only on the color rules: `NO_COLOR`, then `options.noColor`, then `TERM=dumb`, then the terminal check. See [color default](#color_default).
 ## plain_mode
 
 Plain mode is the byte-identical continuation of pre-output-layer output. PlainPresenter migrates the existing format* functions (formatTodo, formatList, formatShow*, formatDiff*, unlinkedMarkerWarning) verbatim. Plain output NEVER emits ANSI sequences — the [pipe-safe](./output_intent.drift.md#pipe_safe) guarantee. Plain output is the baseline for the [guardrail property](#guardrail_property).
@@ -34,8 +30,7 @@ Color is the default mode when stdout is a TTY (see [color default](#color_defau
 
 ## color_palette
 
-The DEFAULT theme's palette: diff + lines = bright green (92); diff - lines = bright red (91); hunk @@ headers = bright cyan + bold (96;1); [DRIFTED], [deleted], error messages = bright red (91); [TODO], [unlinked], drift status lines = bright yellow (93); [synced], Status: in sync, No changes detected = bright green (92); section headers (=== Spec/Marker ===) = bold (1); marker IDs = bright blue + bold (94;1); spec IDs = bright magenta + bold (95;1); filepaths/locations = dim (2); hashes = dim (2); commands/CTAs = bright green (92); hints = bright cyan (96). This spec describes ONE theme; all elements are configurable via the [theme system](#theme_system).
-
+The one fixed palette of 2.0 (see [fixed palette](../../DESIGN.md)). It uses only the 8 standard ANSI foreground colors, and never color alone: each colored item carries a word or a symbol. Removed, broken, and failed items are red (SGR 31). Added, clean, and passed items are green (32). Changed items are magenta (35). References and the next command are bold. Everything else uses the default foreground. There are no bright colors, no 256-color or truecolor codes, no yellow, cyan, blue, white, or black, and no background colors. The palette is declared once in `cli/output/themes.go`.
 ## guardrail_property
 
 For every Result r and every Presenter method X, stripANSI(ColorPresenter.X(r)) MUST equal PlainPresenter.X(r) byte-for-byte. This is the correctness invariant that makes Color safe to implement independently of Plain. It is enforced by spot-check tests (cli/output/guardrail_test.go, stripANSI helper) covering change summaries (all three node kinds + edge kinds), coverage reports with and without a policy check verdict, and the text-shaped results. The audit-documented A1 padding violation (ChangeSummary kinds) is fixed in the Color presenter: raw text is padded BEFORE Style.Apply so stripping recovers Plain bytes. See [guardrail test](./output_impl.drift.md#guardrail_test).
@@ -72,18 +67,6 @@ Before any subcommand dispatches, three uniform checks run: (1) global_flag_stri
 
 The version command flows through the dispatch pipeline like every other command (was previously a main.go pre-check). Returns VersionResult{Version}. Plain prints "drift version &lt;X&gt;"; JSON prints {"version":"&lt;X&gt;"}. --version and -v at args[0] are normalized to "version" by main.go before dispatch.
 
-## theme_system
-
-The ColorPresenter renders output using a Theme — a mapping from 18 named elements to Style values. Each element represents a distinct visual category: marker_id, spec_id, filepath, line_number, hash, status_ok, status_warn, status_error, section_header, command, hint, diff_add, diff_remove, diff_hunk, code_comment, code_string, code_keyword, code_number. A Style composes ANSI attributes: a Color SGR parameter (e.g. "92" for bright green, "38;5;37" for 256-color), a Bold flag, and a Dim flag. Style.Apply(s) wraps s in the composed ANSI sequence; a zero-value Style returns s unchanged. The [guardrail property](#guardrail_property) holds for every theme because Apply only wraps text in ANSI codes — it never changes the text content. See [themable output](./output_intent.drift.md#themable_output).
-
-## built_in_themes
-
-Drift ships 12 built-in themes: default (vibrant bright ANSI), minimal (status colors only), monochrome (bold/dim only, no color), high-contrast (max brightness, no dimming), dark (tuned for dark backgrounds), light (tuned for light backgrounds, basic colors, no dim), protanopia (red-green color blind friendly: blue/yellow/cyan only), solarized-dark, solarized-light, gruvbox, nord, dracula (designer palettes using 256-color codes, all MIT-licensed). Users select via `drift config theme NAME` which writes to [user-settings.xml](./output_impl.drift.md#user_settings). The default theme when color is active and no preference is set is "default". See [theme system](#theme_system).
-
-## custom_theme
-
-Theme resolution uses a 3-level precedence: (1) .drift/theme.xml — a FULL override with all 18 elements specified as <element id="X" color="Y" bold="true" dim="true"/> entries. If any element is missing, the file is rejected with an error naming the first missing element. This file is committed to git and shared by all developers on the project. (2) .drift/user-settings.xml — per-user preference storing the built-in theme name (e.g. "gruvbox"). This file is NOT committed (listed in .drift/.gitignore). (3) DefaultTheme — the fallback when neither file exists or specifies a valid theme. If user-settings.xml contains an invalid theme name, drift prints a warning to stderr and falls back to DefaultTheme. Theme files are read with plain file reads (os.ReadFile), NOT via a fileio.Session — theme resolution runs on EVERY invocation before dispatch (including bare `drift` and unknown commands), so it must never create .drift/ or take the state lock (see principles.no_read_side_effects). Writers use atomic rename, so a concurrent reader sees the old or the new file, never a torn read; on any read or parse error the resolver falls back to DefaultTheme. See [theme system](#theme_system) and [no read side effects](../../principles.drift.md#no_read_side_effects).
-
 ## json_always_plain
 
 JSON mode NEVER applies themes or colors. JSONPresenter output is always structured JSON data — no ANSI escape codes, no theme lookup, no color of any kind. This is non-negotiable: JSON output must be parseable by any JSON consumer without stripping escape codes. --json overrides --color=always, the user's theme preference, and every other color-related setting. See [JSON mode](#json_mode).
@@ -91,10 +74,6 @@ JSON mode NEVER applies themes or colors. JSONPresenter output is always structu
 ## code_colorization
 
 Code content displayed in drift inspect, drift status -vv, and drift inspect --verbose is syntax-highlighted using a language-agnostic token classifier. Four token types are recognized: comments (line prefixes //, #, --), strings (quoted sequences), keywords (~80 common cross-language words like if, func, return, import), and numbers (numeric literals). Each token type maps to a theme element (code_comment, code_string, code_keyword, code_number). The classifier is deliberately approximate — no language grammar, no block comments, no type inference. False positives in non-code files are acceptable since highlighting is cosmetic. This is language-agnostic by design: no file extension lookup, no per-language configuration. See [language agnostic](../../principles.drift.md#language_agnostic).
-
-## config_theme
-
-The `drift config theme NAME` command sets the user's theme preference by writing the theme name to .drift/user-settings.xml (not committed to git). `drift config theme` with no name prints the current effective theme. The theme name must be one of the 12 built-in themes (see [built-in themes](#built_in_themes)); unknown names are rejected with an error listing available themes. The setting is per-user and per-project — two developers on the same project can have different themes. This preference is overridden by .drift/theme.xml (project-level, committed) per the [theme resolution precedence](#custom_theme). See [user settings](./output_impl.drift.md#user_settings).
 
 ## diff_seed_label
 

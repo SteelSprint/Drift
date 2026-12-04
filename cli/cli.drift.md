@@ -114,10 +114,6 @@ The skill guide includes a "Decision tree" section that gives explicit guidance 
 
 The skill guide includes a "Marker placement" section that gives guidance for marker placement during refactors and routine edits. Conventions: keep the marker on the public entry-point function that the spec describes; helpers stay outside the marked range unless they warrant their own spec + marker; nested markers are supported but produce noisier diffs and are not preferred. Drift is content-addressed — a marker reports changes to the bytes inside its range. Refactors that move code across a marker boundary without changing behavior still produce NODE_CHANGED events (intentional); the reviewer's job is to confirm the move didn't change semantics. There is no "this was just a refactor" annotation; the reviewer must judge.
 
-## config_command
-
-The config command provides a namespace for user-specific preferences. Currently supports one subcommand: `drift config theme NAME` which writes the theme preference to .drift/user-settings.xml (not committed to git; .drift/.gitignore is created by drift init to exclude it). `drift config theme` with no NAME argument prints the current effective theme. Unknown theme names are rejected with an error listing the 12 available themes. Missing the subcommand (e.g. bare `drift config`) returns a usage error. See [config theme](./output/output.drift.md#config_theme) and [user settings](./output/output_impl.drift.md#user_settings).
-
 ## todo_alignment_vs_correctness
 
 Overview: A clean `drift check` certifies ONLY that every linked marker's content hash matches its linked spec's hash AND that no closures are derived. It does NOT certify that the code is correct, that it runs, that it satisfies implicit requirements, or that the task is complete.
@@ -206,14 +202,6 @@ stripGlobalFlags(args) filters the input slice and returns a new slice with `--j
 ## command_flag_helpers
 
 hasFlag(args, flag) is a small helper that reports whether an exact flag appears in args[1:]. It does a linear scan and returns true on the first exact match. fileExists(path) reports whether a path exists and is a regular file; the inspect command uses it to reject a file location that does not exist. Both live in cli/commands/command.go. The cli/commands layer has no shared flag-parsing utility: each command parses its own flags from ctx.Args inline (see cli.unknown_flag_rejection for the dispatcher-side validation that catches typos). See cli.inspect_command.
-
-## gitignore_bootstrap
-
-ensureGitignore(dir) creates .drift/.gitignore if (and only if) it does not already exist. The written content ignores user-settings.xml (per-user theme preference), drift-session.lock (runtime advisory lock file), and friction.json (rate-limit telemetry). The function is best-effort: a stat error other than "not exist" silently returns without writing (the existing file is left alone); a write failure is also silent. ensureGitignore is called by ConfigCommand.configTheme after a successful theme write so accidental commits of per-user state are prevented from the very first config invocation. drift init's own writeInitFile helper creates the same .gitignore with the same three entries (plus a comment header) at project initialization time — the two paths converge on the same content. See cli.init_template, output_impl.user_settings.
-
-## theme_listing
-
-listThemeNames() returns the comma-separated, alphabetically-sorted list of all registered built-in theme names. It iterates output.AllThemes (the package-level map of theme name → Theme value), collects the keys into a slice, sorts them with sort.Strings, and joins them with ", ". Used by ConfigCommand.configTheme to populate the "Available themes: …" hint in the unknown-theme error message — so the user can copy-paste a valid name without re-running another command. The list mirrors the canonical theme roster documented in cli.config_command and the help text. See output.built_in_themes, cli.config_command.
 
 ## friction_constants
 

@@ -1,10 +1,10 @@
 package output
 
 import (
-	"fmt"
 	"os"
-	"path/filepath"
 	"strings"
+
+	"drift/internal/settings"
 )
 
 // d~start(+otty, :output.tty_detection)
@@ -42,104 +42,30 @@ func hasFlag(args []string, flag string) bool {
 	return false
 }
 
-// colorModeValue returns the value of --color=X from args, or "" if not present.
-func colorModeValue(args []string) string {
-	for _, a := range args {
-		if strings.HasPrefix(a, "--color=") {
-			return strings.TrimPrefix(a, "--color=")
-		}
-	}
-	return ""
-}
-
-// SelectPresenter determines the output mode based on global flags,
-// environment variables, TTY status, and resolved theme. Precedence
-// (highest → lowest):
-//  1. --json           → JSONPresenter (theme ignored)
-//  2. --no-color       → PlainPresenter (theme ignored)
-//  3. --color=never    → PlainPresenter (theme ignored)
-//  4. --color=always   → ColorPresenter with resolved theme
-//  5. NO_COLOR env set → PlainPresenter
-//  6. stdout not TTY   → PlainPresenter
-//  7. default          → ColorPresenter with resolved theme
-//
-// Theme resolution (see output.custom_theme spec):
-//  1. .drift/theme.xml (project-level, committed)
-//  2. .drift/user-settings.xml (user-level, NOT committed)
-//  3. DefaultTheme
-//
-// Theme files are read with plain file reads (os.ReadFile) — NOT via a
-// fileio.Session. Theme resolution must never create .drift/ or take the
-// state lock: it runs for every invocation (including bare `drift`, `drift
-// help`, and unknown commands) before dispatch. Writers of these files use
-// atomic rename, so a concurrent reader sees either the old or the new file —
-// never a torn read.
+// SelectPresenter chooses the presenter. Color is off when any of these is
+// true, checked in this order (DESIGN.md 7.1): NO_COLOR is set to a non-empty
+// value; options.noColor is true in drift.jsonc; TERM is dumb; standard
+// output is not a terminal. Otherwise it uses the fixed palette. --json always
+// gives JSON with no color. See output.color_rules.
 func SelectPresenter(args []string, stdout *os.File, env []string, dir string) Presenter {
 	if hasFlag(args, "--json") {
 		return JSONPresenter{}
 	}
-	if hasFlag(args, "--no-color") {
+	if hasNoColor(env) {
 		return PlainPresenter{}
 	}
-	colorAlways := false
-	switch colorModeValue(args) {
-	case "never":
+	if cfg, err := settings.Load(dir); err == nil && cfg.Options.NoColor {
 		return PlainPresenter{}
-	case "always":
-		colorAlways = true
 	}
-	if !colorAlways {
-		if hasNoColor(env) {
-			return PlainPresenter{}
-		}
-		if !IsTerminal(stdout) {
+	for _, e := range env {
+		if e == "TERM=dumb" {
 			return PlainPresenter{}
 		}
 	}
-	return ColorPresenter{Theme: resolveThemeFromDir(dir)}
-}
-
-// readDriftFile returns the bytes of .drift/<name>, or a not-exist error when
-// the file (or the .drift/ directory itself) is absent. Plain read — no lock.
-func readDriftFile(dir, name string) ([]byte, error) {
-	return os.ReadFile(filepath.Join(dir, ".drift", name))
-}
-
-// resolveThemeFromDir resolves the theme by reading .drift/theme.xml and
-// .drift/user-settings.xml directly from disk. It never locks and never
-// creates anything; missing files simply mean lower-precedence defaults.
-func resolveThemeFromDir(dir string) Theme {
-	return resolveTheme(func(name string) ([]byte, error) {
-		return readDriftFile(dir, name)
-	})
-}
-
-// resolveTheme returns the effective Theme using the 3-level precedence,
-// reading each level through the supplied reader:
-//  1. .drift/theme.xml (project-level full definition, committed)
-//  2. .drift/user-settings.xml (user preference, NOT committed)
-//  3. DefaultTheme
-//
-// If user-settings.xml contains an invalid theme name, a warning is printed
-// to stderr and DefaultTheme is used.
-func resolveTheme(read func(name string) ([]byte, error)) Theme {
-	// 1. Project-level custom theme (all 18 elements)
-	if data, err := read("theme.xml"); err == nil {
-		if custom, err := ParseCustomTheme(data); err == nil {
-			return custom
-		}
+	if !IsTerminal(stdout) {
+		return PlainPresenter{}
 	}
-	// 2. User preference (built-in theme name)
-	if data, err := read("user-settings.xml"); err == nil {
-		if settings, err := ParseUserSettings(data); err == nil && settings.Theme != "" {
-			if theme, ok := lookupTheme(settings.Theme); ok {
-				return theme
-			}
-			fmt.Fprintf(os.Stderr, "warning: unknown theme %q in user-settings.xml, using default\n", settings.Theme)
-		}
-	}
-	// 3. Default
-	return DefaultTheme
+	return ColorPresenter{Theme: DefaultTheme}
 }
 
 // d~end(+otty)

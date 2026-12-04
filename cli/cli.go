@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"path/filepath"
-	"strings"
 
 	"drift/cli/commands"
 	"drift/cli/output"
@@ -184,19 +183,16 @@ func stripDryRun(args []string) ([]string, bool) {
 	return out, found
 }
 
-// stripGlobalFlags removes recognized global flags (--json, --no-color,
-// --color=...) from args. These flags are handled before dispatch and must
-// not appear in any command's recognized flag list or trigger
-// unknown_flag_rejection.
+// stripGlobalFlags removes the global flag (--json) from args. It is handled
+// before dispatch and must not appear in any command's recognized flag list
+// or trigger unknown_flag_rejection. The color flags are removed in 2.0; see
+// output.color_rules.
 // d~end(+cglobals)
 
 func stripGlobalFlags(args []string) []string {
 	out := make([]string, 0, len(args))
 	for _, a := range args {
-		if a == "--json" || a == "--no-color" {
-			continue
-		}
-		if strings.HasPrefix(a, "--color=") {
+		if a == "--json" {
 			continue
 		}
 		out = append(out, a)

@@ -22,8 +22,6 @@ Commands:
   a, accept --dry-run <hash>    Preview the accept change summary without writing (exit 3)
   a, accept --dangerously-override-friction <hash>
                                 Bypass the accept rate-limit block (see cli.accept_friction_block)
-  config theme <name>           Set theme preference (default, gruvbox, nord, dracula, etc.)
-  config theme                  Show current theme preference
   doctor version-migrate        Migrate a 1.x project to the Drift 2.0 format
   doctor version-migrate --dry-run  Print the migration report without writing (exit 3)
   help                          Show this help
@@ -34,8 +32,6 @@ Global flags (accepted by every command):
   --json                        Output structured JSON instead of text
   --dry-run                     Write nothing; a writer exits 3, a reader runs as normal
   -v, -vv, -vvv                 Verbosity: default, add events, add diffs or content
-  --no-color                    Disable color output
-  --color=auto|always|never     Control color mode (default: auto)
   --help, -h                    Show command-specific help
 
 Exit codes (all commands):
@@ -43,12 +39,6 @@ Exit codes (all commands):
   1                             drift check only: not clean
   2                             Error (bad args, corrupt state, I/O failure)
   3                             Dry-run preview (no changes written) — exit 3 alerts LLM consumers that no state mutation occurred
-
-Themes:
-  12 built-in: default, minimal, monochrome, high-contrast, dark, light,
-    protanopia, solarized-dark, solarized-light, gruvbox, nord, dracula
-  drift config theme <name>     Set your theme (stored in .drift/user-settings.xml)
-  .drift/theme.xml              Project-level custom theme (all 18 elements, committed)
 
 Marker syntax:
   // D! id=<markerid> range-start    Place above the code that implements a spec
@@ -88,4 +78,3 @@ Examples:
   drift status a3f7b2c1            # show one closure by hash
   drift accept a3f7b2c1           # mark closure as reviewed
   drift coverage                  # how much of the tree is spec-covered
-  drift config theme gruvbox      # set theme preference

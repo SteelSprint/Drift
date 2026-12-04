@@ -2,7 +2,7 @@ package output
 
 import "strings"
 
-// d~start(+otheme, :output.theme_system, :output_impl.theme_types)
+// d~start(+otheme, :output_impl.theme_types)
 
 // Style describes how to render one theme element. It composes ANSI SGR
 // attributes: a Color parameter (SGR code like "92" for bright green or
@@ -63,16 +63,6 @@ type Theme struct {
 	CodeString    Style // quoted strings in code
 	CodeKeyword   Style // language keywords (if, func, return, etc.)
 	CodeNumber    Style // numeric literals
-}
-
-// AllElementIDs lists the 18 element IDs in Theme field order. Used by
-// LoadCustomTheme to validate that .drift/theme.xml specifies all elements.
-var AllElementIDs = []string{
-	"marker_id", "spec_id", "filepath", "line_number", "hash",
-	"status_ok", "status_warn", "status_error",
-	"section_header", "command", "hint",
-	"diff_add", "diff_remove", "diff_hunk",
-	"code_comment", "code_string", "code_keyword", "code_number",
 }
 
 // d~end(+otheme)

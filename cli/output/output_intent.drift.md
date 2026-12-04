@@ -16,10 +16,6 @@ Software consuming drift — particularly LLM coding agents — must be able to 
 
 When drift output is piped, redirected, or consumed by another process, color codes MUST NOT appear in the output. ANSI escape sequences corrupt pipelines, files, and structured parsers. This is non-negotiable: pipe-safety is enforced by automatic TTY detection, not by user opt-in. A user should never have to remember --no-color when running `drift status | grep marker`. See [TTY detection](./output.drift.md#tty_detection) and [flag precedence](./output.drift.md#flag_precedence). See also [the CI persona](../../business/goals/build_open_source_tools/drift/open_source_tools.drift.md#ci_persona).
 
-## user_override
-
-Users must be able to override drift's automatic mode selection. --no-color forces Plain; --json forces JSON; --color=always forces Color even when not a TTY. These overrides respect the precedence rules in [flag precedence](./output.drift.md#flag_precedence).
-
 ## explicit_contract
 
 Every command's output in every mode is a defined contract. There are no "best effort" or "implementation-defined" outputs. Plain, Color, and JSON outputs are all specified; the cross-mode equivalence (Color modulo ANSI == Plain) is an enforced invariant, not a coincidence. See [the guardrail property](./output.drift.md#guardrail_property).
@@ -44,6 +40,3 @@ The output layer adds no external dependencies: it imports no external module di
 
 The output layer is itself drift-tracked. Every new spec has a marker in the implementing code; every behavior change updates a spec first; drift check is clean before every commit. See [dogfooding](../../principles.drift.md#self_hosting).
 
-## themable_output
-
-Drift's visual identity is configurable, not hardcoded. Different users have different terminals (dark vs light backgrounds, specific color schemes), different aesthetic preferences (minimal vs vibrant), and different accessibility needs (color blindness). A theming system with 18 independently-configurable elements lets each user get output that works for them without modifying drift's source code. Themes are selectable via `drift config theme &lt;name&gt;` (stored in .drift/user-settings.xml) or fully overridden via .drift/theme.xml. The guardrail property ([guardrail](./output.drift.md#guardrail_property)) holds for every theme. See [the dual audience constraint](../../business/goals/build_open_source_tools/drift/open_source_tools.drift.md#dual_audience_constraint).

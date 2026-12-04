@@ -205,12 +205,11 @@ Closures are strictly disjoint across seeds. Two seeds produce two closures, eve
 | `drift coverage` | Read-only spec coverage report: lines covered by marker ranges, spec-enforced vs unenforced, plus the size of the spec layer. Exits 0 on every successful run; exit 1 on error. `--json` for build tools. |
 | `drift check` | The build gate: exits 1 while coverage is below the `coverage.target` in `drift.jsonc`, or another reason. See the earlier `drift check` row | `drift accept <hash>` | Resolve a closure. |
 | `drift accept --dangerously-override-friction <hash>` | Resolve a closure, bypassing the rate-limit block (see cli.accept_friction_block). Intended for tests and CI. |
-| `drift config theme <name>` | Set theme. |
 | `drift skill` | Print this guide. |
 | `drift help` | Print command reference. |
 | `drift version` | Show version. |
 
-Global flags: `--json`, `--no-color`, `--color={auto,always,never}`, `--help`.
+Global flags: `--json`, `--help`. Color is off when `NO_COLOR` is set, `options.noColor` is true, `TERM` is `dumb`, or the output is not a terminal. There are no color flags.
 
 ## Drift events
 
@@ -264,40 +263,28 @@ Three verbosity levels: `-v` (the default), `-vv`, and `-vvv`. A higher level ad
 - `drift inspect <ref> -v`: the graph, without content. `-vv`: the content of the item. `-vvv`: the content of its neighbors.
 - `drift check -v`: one line per reason. `-vv`: the items behind each reason.
 
-Every command accepts `--dry-run`. A command that reads (`status`, `check`, `inspect`, `coverage`, `help`, `skill`, `version`) ignores the flag and keeps its normal exit code, so `drift check --dry-run` still fails on a dirty tree. A command that writes (`init`, `accept`, `config`, `doctor version-migrate`) prints what it would change, writes nothing, and exits 3.
+Every command accepts `--dry-run`. A command that reads (`status`, `check`, `inspect`, `coverage`, `help`, `skill`, `version`) ignores the flag and keeps its normal exit code, so `drift check --dry-run` still fails on a dirty tree. A command that writes (`init`, `accept`, `doctor version-migrate`) prints what it would change, writes nothing, and exits 3.
 
 ## Output modes
 
 Every command supports three modes:
 
 - **Plain** (default when piped) — stable text, no ANSI.
-- **Color** (default in TTY) — themed ANSI + syntax highlighting.
+- **Color** (default in TTY) — one fixed palette and syntax highlighting.
 - **JSON** (`--json`) — structured output.
 
 JSON guidance for agents: use `--json` where you want structure to parse — `drift status --json` for closure hashes, `drift inspect --json` for inventory, `drift coverage --json` for coverage numbers in build tools (raw counts only, no presentation fields). Do NOT default to it for `drift status <hash>`: the human-readable unified diff is the review artifact, and reading it is the review step. Parsing the diff as JSON to skip reading it defeats the point.
 
-## Theming
+## Color
 
-Drift ships 12 built-in themes: `default`, `minimal`, `monochrome`, `high-contrast`, `dark`, `light`, `protanopia`, `solarized-dark`, `solarized-light`, `gruvbox`, `nord`, `dracula`.
+Drift has one fixed palette, readable on white and black terminals. It uses only the standard ANSI colors: red for removed, broken, and failed; green for added, clean, and passed; magenta for changed; bold for references and the next command. Color never carries meaning alone. Color is off when `NO_COLOR` is set, when `options.noColor` is true in `drift.jsonc`, when `TERM` is `dumb`, or when the output is not a terminal. There are no themes and no color flags.
 
-Theme resolution uses a 3-level precedence:
-
-1. `.drift/theme.xml` — project-level full override (all 18 elements). Committed to git.
-2. `.drift/user-settings.xml` — per-user built-in theme name. Not committed (gitignored).
-3. `default` — the fallback when neither file exists.
-
-```sh
-drift config theme gruvbox      # set theme preference
-drift config theme              # show current theme
-```
 
 ## The `.drift/` directory
 
 - `state.xml` — baseline (v4). Specs, markers, edges. No resolutions table. Commit to git.
 - `baselines.bin` — gob-encoded packfile of content-addressed baseline snapshots. Commit to git.
-- `theme.xml` — project-level custom theme. Commit to git.
 - `drift.jsonc` — optional project settings (at the project root, not in `.drift/`): `options.noColor` and the `coverage` policy that `drift check` enforces. Commit to git.
-- `user-settings.xml` — per-user theme preference. Do NOT commit (gitignored).
 - `drift-session.lock` — runtime lock acquired for the duration of each CLI invocation. Do NOT commit (gitignored).
 - `friction.json` — rate-limit telemetry: Unix-second timestamps of recent successful non-dry-run accepts, used to block rapid batch dismissal (see cli.accept_friction_block). Do NOT commit (gitignored).
 
@@ -323,7 +310,6 @@ A runtime rate-limit layer additionally blocks the 4th accept within any 30-seco
 
 ## Edge cases
 
-- **`drift config theme` requires an initialized project**: since the no-read-side-effects change (v1.4.1), state commands — including `drift config` — fail with "project not initialized here. Run 'drift init' first." (exit 2) in a folder without `.drift/state.xml`. Previously `drift config` would create `.drift/` to store the preference; it no longer creates anything outside `drift init`. Initialize first, then set the theme.
 - **A 1.x project**: a `*.drift.xml` spec file or a `D! id=` marker line is not read. The scan fails on an XML spec file and names `drift doctor version-migrate`. Run that command to convert the project.
 - **Unpaired declarations**: a `start` without a matching `end` (or vice versa) is an error. The error names the file and the line.
 - **Nested/overlapping markers**: supported. Declaration lines inside a region are cut at the sigil before hashing.
@@ -353,9 +339,6 @@ drift accept a3f7b2c1
 
 # Use JSON for programmatic consumption.
 drift status --json
-
-# Set theme.
-drift config theme gruvbox
 
 # Check spec coverage (read-only, exit 0 without a policy file).
 drift coverage

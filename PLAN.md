@@ -240,6 +240,8 @@ This step comes before colors, so `options.noColor` already exists when colors r
 - Add the fixed palette from DESIGN.md section 7.
 - Color is off when `NO_COLOR` is set, then when `options.noColor` is true, then when `TERM` is `dumb`, then when stdout is not a terminal. Test each case.
 
+**Status: done.** One fixed palette in `cli/output/themes.go` (`DefaultTheme`): red, green, magenta, bold, default. `SelectPresenter` checks `NO_COLOR`, then `options.noColor`, then `TERM=dumb`, then the terminal. Removed: `config`, `theme.xml`, `user-settings.xml`, the 12 themes, `theme_load.go`, `themes.go` (replaced), `user_settings.go`, and the color flags. Tests `TestColorRules_*` in `cli/output/color_rules_test.go`; specs `output.color_palette`, `output.color_default`, `output.tty_detection`. Gate on Drift: 254 specs, 192 markers, 387 edges.
+
 ### Step 14. `init`
 
 - `init` writes `.drift/`, a starter `main.drift.md`, and `drift.jsonc` from the template.

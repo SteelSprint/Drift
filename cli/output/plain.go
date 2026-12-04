@@ -117,9 +117,9 @@ func unlinkedMarkerWarning(state core.EvaluatedState) string {
 		return ""
 	}
 	if unlinked == 1 {
-		return "1 unlinked marker found — run `drift list` to review."
+		return "1 unlinked marker found — run `drift inspect` to review."
 	}
-	return fmt.Sprintf("%d unlinked markers found — run `drift list` to review.", unlinked)
+	return fmt.Sprintf("%d unlinked markers found — run `drift inspect` to review.", unlinked)
 }
 
 // orphanSpecsBlock returns the grouped orphan-specs block, or "" when there

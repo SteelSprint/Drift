@@ -37,7 +37,7 @@ type Context struct {
 //	LockNone     the command never touches .drift/ (help, skill, version).
 //	             No session is opened; Context.Sess is nil.
 //	LockRequire  the command reads or writes state of an initialized project
-//	             (todo, list, show, coverage, diff, link, unlink, reset,
+//	             (status, check, inspect, coverage, accept,
 //	             config). The dispatcher locks via fileio.Begin; an
 //	             uninitialized project fails with exit code 2 and a "run
 //	             'drift init' first" message. No .drift/ is created.

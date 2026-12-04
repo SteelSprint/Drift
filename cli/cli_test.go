@@ -422,7 +422,9 @@ func TestCLI_InitWritesMarkdownStarter(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.HasPrefix(string(main), "# main\n\n## first_spec\n") || !strings.Contains(string(main), ":main.first_spec)") {
+	// Normalize CRLF: a Windows checkout of the embedded template may use it.
+	starter := strings.ReplaceAll(string(main), "\r\n", "\n")
+	if !strings.HasPrefix(starter, "# main\n\n## first_spec\n") || !strings.Contains(starter, ":main.first_spec)") {
 		t.Fatalf("starter:\n%s", main)
 	}
 	ignore, err := os.ReadFile(filepath.Join(dir, ".drift", ".gitignore"))

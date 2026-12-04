@@ -20,7 +20,7 @@ import (
 // the cycle, and refused. Since closures are derived from the baseline
 // graph, no EDGE_REMOVED closure could ever be derived to repair it — the
 // only escape was hand-editing state.xml. See principles.red_before_green
-// and the core.reset_action spec.
+// and the core.accept_action spec.
 func TestCycleFormingReset_Refused(t *testing.T) {
 	dir := t.TempDir()
 

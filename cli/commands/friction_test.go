@@ -100,8 +100,8 @@ func TestCheckFriction_BlockMessageDoesNotAdvertiseOverride(t *testing.T) {
 func TestRecordReset_AppendsTimestamp(t *testing.T) {
 	sess, driftDir := newFrictionSession(t)
 	before := time.Now().Unix()
-	if err := recordReset(sess); err != nil {
-		t.Fatalf("recordReset: %v", err)
+	if err := recordAccept(sess); err != nil {
+		t.Fatalf("recordAccept: %v", err)
 	}
 	data, err := os.ReadFile(filepath.Join(driftDir, frictionFileName))
 	if err != nil {
@@ -115,7 +115,7 @@ func TestRecordReset_AppendsTimestamp(t *testing.T) {
 		t.Fatalf("expected 1 timestamp, got %d", len(ff.Resets))
 	}
 	if ff.Resets[0] < before {
-		t.Errorf("timestamp %d before recordReset call %d", ff.Resets[0], before)
+		t.Errorf("timestamp %d before recordAccept call %d", ff.Resets[0], before)
 	}
 }
 
@@ -128,8 +128,8 @@ func TestRecordReset_PrunesOldEntries(t *testing.T) {
 		pruneCutoff - 50,  // ancient: prune
 		now - 5,           // recent: keep
 	}})
-	if err := recordReset(sess); err != nil {
-		t.Fatalf("recordReset: %v", err)
+	if err := recordAccept(sess); err != nil {
+		t.Fatalf("recordAccept: %v", err)
 	}
 	data, err := os.ReadFile(filepath.Join(driftDir, frictionFileName))
 	if err != nil {
@@ -149,8 +149,8 @@ func TestRecordReset_RecoverFromMalformedFile(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(driftDir, frictionFileName), []byte("{bogus"), 0644); err != nil {
 		t.Fatal(err)
 	}
-	if err := recordReset(sess); err != nil {
-		t.Fatalf("recordReset on malformed file: %v", err)
+	if err := recordAccept(sess); err != nil {
+		t.Fatalf("recordAccept on malformed file: %v", err)
 	}
 	data, err := os.ReadFile(filepath.Join(driftDir, frictionFileName))
 	if err != nil {
@@ -158,7 +158,7 @@ func TestRecordReset_RecoverFromMalformedFile(t *testing.T) {
 	}
 	var ff frictionFile
 	if err := json.Unmarshal(data, &ff); err != nil {
-		t.Fatalf("file should be valid JSON after recordReset, got: %v", err)
+		t.Fatalf("file should be valid JSON after recordAccept, got: %v", err)
 	}
 	if len(ff.Resets) != 1 {
 		t.Errorf("expected 1 timestamp (recovered + new), got %d", len(ff.Resets))

@@ -54,8 +54,8 @@ type Theme struct {
 	StatusWarn    Style // [TODO], [unlinked], drift status, "no baseline snapshot"
 	StatusError   Style // [DRIFTED], [deleted], "deleted from disk", error messages
 	SectionHeader Style // "Specs (N):", "=== Spec: ID ==="
-	Command       Style // call-to-action commands ("drift reset ...")
-	Hint          Style // "→ Run 'drift diff ...'" lines
+	Command       Style // call-to-action commands ("drift accept ...")
+	Hint          Style // "→ Run 'drift status ...'" lines
 	DiffAdd       Style // "+" lines in unified diff
 	DiffRemove    Style // "-" lines in unified diff
 	DiffHunk      Style // "@@" hunk header lines

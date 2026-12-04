@@ -61,16 +61,16 @@ type TodoAction struct {
 
 func (TodoAction) isAction() {}
 
-// ResetClosureAction targets a closure by its 8-character hash. The closure
+// AcceptClosureAction targets a closure by its 8-character hash. The closure
 // is re-derived from scan+baseline, then its seed events are synced into
 // baseline (baseline hash → scan hash, edge added/removed, etc.). Broken-edge
-// events are no-ops on reset and persist until the user fixes the scan.
-type ResetClosureAction struct {
+// events are no-ops on accept and persist until the user fixes the scan.
+type AcceptClosureAction struct {
 	Hash string
 	Scan Scan
 }
 
-func (ResetClosureAction) isAction() {}
+func (AcceptClosureAction) isAction() {}
 
 type CoreAlgorithmContext struct {
 	Specs   []Spec
@@ -152,7 +152,7 @@ var (
 	ErrScanUnknownMarkerHash   = errors.New("scan contains unknown marker hash")
 	ErrUnknownAction           = errors.New("unknown action")
 	ErrClosureNotFound         = errors.New("closure hash not found in derived closures")
-	ErrBrokenEdgeNotResettable = errors.New("closure contains only broken-edge events, which require scan fix")
+	ErrBrokenEdgeNotAcceptable = errors.New("closure contains only broken-edge events, which require scan fix")
 )
 
 // d~end(+ctypes)
@@ -205,8 +205,8 @@ func (ctx CoreAlgorithmContext) Validate() error {
 // DetectEdgeCycle reports the first directed cycle among spec-spec edges as
 // an error wrapping ErrEdgeCycle. Marker edges are ignored (markers cannot
 // be cited, so they cannot participate in a cycle). Exported for the
-// orchestrator's reset guard: baseline-edge mutations must be validated
-// BEFORE they are written, or a cycle-forming reset deadlocks todo (the
+// orchestrator's accept guard: baseline-edge mutations must be validated
+// BEFORE they are written, or a cycle-forming accept deadlocks status (the
 // baseline graph is what todo validates, and closures are derived from it).
 func DetectEdgeCycle(edges []Edge) error {
 	return detectEdgeCycle(edges)
@@ -351,8 +351,8 @@ func (algorithm *CoreAlgorithm) EvaluateState(ctx CoreAlgorithmContext) (Evaluat
 	switch action := ctx.Action.(type) {
 	case TodoAction:
 		return algorithm.evaluateTodoAction(ctx, action)
-	case ResetClosureAction:
-		return algorithm.evaluateResetClosureAction(ctx, action)
+	case AcceptClosureAction:
+		return algorithm.evaluateAcceptClosureAction(ctx, action)
 	default:
 		return EvaluatedState{}, fmt.Errorf("%w: %T", ErrUnknownAction, ctx.Action)
 	}
@@ -389,7 +389,7 @@ func (algorithm *CoreAlgorithm) evaluateTodoAction(ctx CoreAlgorithmContext, act
 // Both kinds of edge come from the current scan, so reachability reflects
 // the LIVE graph, not a stale baseline snapshot. In 1.x mode the
 // orchestrator adds the stored links to the scan (see links.scanned_links).
-// Deleted specs (baseline-only, awaiting a NODE_REMOVED reset) are excluded
+// Deleted specs (baseline-only, awaiting a NODE_REMOVED accept) are excluded
 // from the orphan universe.
 //
 // This is the static complement of the closure model: a spec is an orphan
@@ -462,11 +462,11 @@ func LinkEdges(edges []Edge) []Edge {
 
 // d~end(+clinks)
 
-// d~start(+crst, :core.reset_action)
-// evaluateResetClosureAction locates the closure by hash in the
+// d~start(+crst, :core.accept_action)
+// evaluateAcceptClosureAction locates the closure by hash in the
 // freshly-derived set, then applies each of its events to baseline.
 // Broken-edge-only closures are refused (require scan fix).
-func (algorithm *CoreAlgorithm) evaluateResetClosureAction(ctx CoreAlgorithmContext, action ResetClosureAction) (EvaluatedState, error) {
+func (algorithm *CoreAlgorithm) evaluateAcceptClosureAction(ctx CoreAlgorithmContext, action AcceptClosureAction) (EvaluatedState, error) {
 	if err := validateScanCoversAllNodes(action.Scan, ctx.Specs, ctx.Markers); err != nil {
 		return EvaluatedState{}, err
 	}
@@ -493,7 +493,7 @@ func (algorithm *CoreAlgorithm) evaluateResetClosureAction(ctx CoreAlgorithmCont
 		}
 	}
 	if allBroken && len(target.Events) > 0 {
-		return EvaluatedState{}, fmt.Errorf("%w: closure %q", ErrBrokenEdgeNotResettable, action.Hash)
+		return EvaluatedState{}, fmt.Errorf("%w: closure %q", ErrBrokenEdgeNotAcceptable, action.Hash)
 	}
 
 	specsByID := copySpecsToMutableMap(ctx.Specs)
@@ -510,7 +510,7 @@ func (algorithm *CoreAlgorithm) evaluateResetClosureAction(ctx CoreAlgorithmCont
 			}
 		case EventNodeAdded:
 			// New node — establish baseline hash from scan. The reconciler
-			// put the node in the baseline list with Hash=""; reset persists
+			// put the node in the baseline list with Hash=""; accept persists
 			// the scan hash so the next todo is clean.
 			if s, ok := specsByID[ev.NodeID]; ok {
 				s.Hash = ev.NewHash
@@ -569,7 +569,7 @@ func (algorithm *CoreAlgorithm) evaluateResetClosureAction(ctx CoreAlgorithmCont
 //
 // Closure membership is per-seed. Two seeds with overlapping citer chains
 // produce two closures that share non-seed citers — that's intentional and
-// the closures remain independently resettable.
+// the closures remain independently acceptable.
 func DeriveClosures(specs []Spec, markers []Marker, baselineEdges []Edge, scan Scan) []Closure {
 	specsByID := copySpecsToMutableMap(specs)
 	markersByID := copyMarkersToMutableMap(markers)

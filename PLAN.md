@@ -188,7 +188,7 @@ Each step changes the commands on a repository that is already 2.0. Each step ha
 - `accept <hash>` replaces `reset`. The rate limit stays. `--dangerously-override-friction` moves to `accept`.
 - Remove `reset`.
 
-**Status: done.** `cli/commands/accept.go` replaces `reset.go`. Spec `cli.accept_format` replaces `cli.reset_format`, `cli.accept_friction_block` replaces `cli.reset_friction_block`, and `cli.no_bulk_accept` replaces `cli.no_bulk_reset`. `drift reset` is removed. The spec IDs, the help text, skill.md, and the tests use `accept`. The internal orchestrator method stays `ResetClosure`, because it syncs the closure; the command is the accepted action. The gate on Drift: 260 specs, 193 markers, 405 edges.
+**Status: done.** `cli/commands/accept.go` replaces `reset.go`. Spec `cli.accept_format` replaces `cli.reset_format`, `cli.accept_friction_block` replaces `cli.reset_friction_block`, and `cli.no_bulk_accept` replaces `cli.no_bulk_reset`. `drift reset` is removed. The spec IDs, the help text, skill.md, and the tests use `accept`. The internal names were renamed to accept in a later cleanup: `AcceptClosure`, `AcceptClosureWithSummary`, `PreviewAcceptClosure`, `acceptClosureInner`, `AcceptClosureAction`, `ErrAcceptClosure*`, `recordAccept`, spec `orch.accept_closure`, and spec `core.accept_action`. The gate on Drift: 260 specs, 193 markers, 405 edges.
 
 ### Step 8. References in arguments and output
 
@@ -214,20 +214,20 @@ Each step changes the commands on a repository that is already 2.0. Each step ha
 - A unit test walks the registry and fails when a command has no class.
 - A CLI-level test runs every writer with `--dry-run` on a fixture project, and checks that no file changed and that the exit code is 3.
 
-### Step 12. Colors
-
-- Remove the themes, `config`, `.drift/theme.xml`, `.drift/user-settings.xml`, `--no-color`, and `--color=`.
-- Add the fixed palette from DESIGN.md section 7.
-- Color is off when `NO_COLOR` is set, then when `options.noColor` is true, then when `TERM` is `dumb`, then when stdout is not a terminal. Test each case.
-
-### Step 13. `drift.jsonc`
+### Step 12. `drift.jsonc`
 
 - The JSONC reader: remove comments and trailing commas outside strings, then use the Go JSON decoder.
 - Unknown keys are an error, except `$schema`.
 - `options.noColor` and `coverage`. `check` fails on an unmet coverage target. Remove `.drift/coverage.xml` support and `coverage --check`.
 - Publish the JSON schema at `schema/drift.schema.json`. A test checks that the template, the schema, and the reader accept the same keys.
 
-Step 12 needs `options.noColor`. If step 13 is not done, step 12 tests only the other three cases, and step 13 adds the fourth.
+This step comes before colors, so `options.noColor` already exists when colors reads it.
+
+### Step 13. Colors
+
+- Remove the themes, `config`, `.drift/theme.xml`, `.drift/user-settings.xml`, `--no-color`, and `--color=`.
+- Add the fixed palette from DESIGN.md section 7.
+- Color is off when `NO_COLOR` is set, then when `options.noColor` is true, then when `TERM` is `dumb`, then when stdout is not a terminal. Test each case.
 
 ### Step 14. `init`
 

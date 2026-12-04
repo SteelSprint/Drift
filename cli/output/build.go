@@ -40,7 +40,7 @@ func readMarkerContent(dir, markerFilepath string, startLine, endLine int) (stri
 // d~start(+oblde, :build.edge_predicates)
 
 // EntityExists reports whether the given ID exists in state as a spec or
-// marker. Used by the dispatch to set the exit code for `drift show`.
+// marker. Used by the dispatch to set the exit code for a reference lookup.
 func EntityExists(state core.EvaluatedState, id string) bool {
 	if isSpecID(id) {
 		for _, s := range state.Specs {

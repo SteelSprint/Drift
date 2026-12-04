@@ -12,14 +12,14 @@ import (
 	"drift/internal/testutil"
 )
 
-// TestConcurrentResetClosureRace sets up a workspace with 3 distinct drift
+// TestConcurrentAcceptClosureRace sets up a workspace with 3 distinct drift
 // closures (3 drifted markers), then resets all 3 concurrently. The state
 // file lock must serialize the Load→modify→Save windows; without the lock,
 // concurrent resets would silently overwrite each other and lose work.
 //
 // Regression guard: this test FAILS if locking is removed or broken, because
 // some closures would remain unresolved after the parallel burst.
-func TestConcurrentResetClosureRace(t *testing.T) {
+func TestConcurrentAcceptClosureRace(t *testing.T) {
 	dir := t.TempDir()
 	for name, content := range testutil.ModuleSpecFiles("m", [2]string{"a", "A spec."}, [2]string{"b", "B spec."}, [2]string{"c", "C spec."}) {
 		testutil.WriteSpecFile(t, dir, name, content)

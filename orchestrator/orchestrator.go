@@ -13,11 +13,11 @@ import (
 
 // d~start(+oerr, :orch.error_sentinels)
 var (
-	ErrDiffClosureNotFound    = fmt.Errorf("closure hash not found in current drift")
-	ErrDiffNodeNotFound       = fmt.Errorf("no spec or marker found for diff")
-	ErrAlreadyInitialized     = fmt.Errorf("project already initialized")
-	ErrResetClosureNotFound   = fmt.Errorf("closure hash not found; run `drift todo` to list current closures")
-	ErrResetClosureOnlyBroken = fmt.Errorf("closure contains only broken-edge events; fix the spec text or restore the missing spec")
+	ErrDiffClosureNotFound     = fmt.Errorf("closure hash not found in current drift")
+	ErrDiffNodeNotFound        = fmt.Errorf("no spec or marker found for diff")
+	ErrAlreadyInitialized      = fmt.Errorf("project already initialized")
+	ErrAcceptClosureNotFound   = fmt.Errorf("closure hash not found; run `drift status` to list current closures")
+	ErrAcceptClosureOnlyBroken = fmt.Errorf("closure contains only broken-edge events; fix the spec text or restore the missing spec")
 )
 
 // d~end(+oerr)
@@ -67,7 +67,7 @@ type DiffResult struct {
 
 // ChangeSummary describes the mutations a state-changing operation would
 // apply (or did apply, in dry-run vs post-apply modes). Returned by
-// ResetClosure in both preview and post-apply forms. See cli.accept_format.
+// AcceptClosure in both preview and post-apply forms. See cli.accept_format.
 type ChangeSummary struct {
 	Operation   string // human-readable: "resolve closure a3f7b2c1"
 	NodeChanges []NodeChange
@@ -176,32 +176,32 @@ func (o *Orchestrator) Todo(sess *fileio.Session) (core.EvaluatedState, error) {
 
 // d~end(+otodo)
 
-// d~start(+orest, :orch.reset_closure)
-// ResetClosure locates the closure by hash, applies its seed events to
+// d~start(+orest, :orch.accept_closure)
+// AcceptClosure locates the closure by hash, applies its seed events to
 // baseline (sync baseline hash → scan hash for NODE_CHANGED, add/remove
 // edges for EDGE_ADDED/REMOVED, remove node for NODE_REMOVED), and saves.
 // Broken-edge events are no-ops; closures with only broken-edge events
 // are refused.
-func (o *Orchestrator) ResetClosure(sess *fileio.Session, hash string) (core.EvaluatedState, error) {
-	evaluated, _, err := o.ResetClosureWithSummary(sess, hash)
+func (o *Orchestrator) AcceptClosure(sess *fileio.Session, hash string) (core.EvaluatedState, error) {
+	evaluated, _, err := o.AcceptClosureWithSummary(sess, hash)
 	return evaluated, err
 }
 
-// ResetClosureWithSummary does the same work as ResetClosure and additionally
+// AcceptClosureWithSummary does the same work as AcceptClosure and additionally
 // returns a ChangeSummary describing what mutated. Used by the CLI to print
 // the per-event change summary after applying (see cli.accept_format).
-func (o *Orchestrator) ResetClosureWithSummary(sess *fileio.Session, hash string) (core.EvaluatedState, ChangeSummary, error) {
-	return o.resetClosureInner(sess, hash, true)
+func (o *Orchestrator) AcceptClosureWithSummary(sess *fileio.Session, hash string) (core.EvaluatedState, ChangeSummary, error) {
+	return o.acceptClosureInner(sess, hash, true)
 }
 
-// PreviewResetClosure computes the ChangeSummary that ResetClosure would
+// PreviewAcceptClosure computes the ChangeSummary that AcceptClosure would
 // apply, WITHOUT saving state. Used by --dry-run. See cli.accept_format.
-func (o *Orchestrator) PreviewResetClosure(sess *fileio.Session, hash string) (ChangeSummary, error) {
-	_, summary, err := o.resetClosureInner(sess, hash, false)
+func (o *Orchestrator) PreviewAcceptClosure(sess *fileio.Session, hash string) (ChangeSummary, error) {
+	_, summary, err := o.acceptClosureInner(sess, hash, false)
 	return summary, err
 }
 
-func (o *Orchestrator) resetClosureInner(sess *fileio.Session, hash string, save bool) (core.EvaluatedState, ChangeSummary, error) {
+func (o *Orchestrator) acceptClosureInner(sess *fileio.Session, hash string, save bool) (core.EvaluatedState, ChangeSummary, error) {
 	beforeState, err := o.stateStore.Load(sess)
 	if err != nil {
 		return core.EvaluatedState{}, ChangeSummary{}, err
@@ -228,16 +228,16 @@ func (o *Orchestrator) resetClosureInner(sess *fileio.Session, hash string, save
 		Specs:   reconciledSpecs,
 		Markers: reconciledMarkers,
 		Edges:   beforeState.Edges,
-		Action:  core.ResetClosureAction{Hash: hash, Scan: scan},
+		Action:  core.AcceptClosureAction{Hash: hash, Scan: scan},
 	}
 
 	evaluated, err := o.core.EvaluateState(ctx)
 	if err != nil {
 		if errors.Is(err, core.ErrClosureNotFound) {
-			return core.EvaluatedState{}, ChangeSummary{}, ErrResetClosureNotFound
+			return core.EvaluatedState{}, ChangeSummary{}, ErrAcceptClosureNotFound
 		}
-		if errors.Is(err, core.ErrBrokenEdgeNotResettable) {
-			return core.EvaluatedState{}, ChangeSummary{}, ErrResetClosureOnlyBroken
+		if errors.Is(err, core.ErrBrokenEdgeNotAcceptable) {
+			return core.EvaluatedState{}, ChangeSummary{}, ErrAcceptClosureOnlyBroken
 		}
 		return core.EvaluatedState{}, ChangeSummary{}, err
 	}
@@ -248,9 +248,9 @@ func (o *Orchestrator) resetClosureInner(sess *fileio.Session, hash string, save
 	// EDGE_REMOVED / NODE_REMOVED effects. The core guarantees every edge
 	// endpoint resolves (EDGE_ADDED requires the To spec in scan;
 	// NODE_REMOVED filters edges touching the removed node), so no scan-edge
-	// merge is needed — and none is permitted: resetting one closure must
+	// merge is needed — and none is permitted: accepting one closure must
 	// never baseline or drop another closure's pending edge events. See
-	// model.provenance closure properties, orch.reset_closure,
+	// model.provenance closure properties, orch.accept_closure,
 	// principles.friction.
 	afterState := statestore.State{
 		Specs:   evaluated.Specs,
@@ -258,12 +258,12 @@ func (o *Orchestrator) resetClosureInner(sess *fileio.Session, hash string, save
 		Edges:   evaluated.Edges,
 	}
 
-	// Cycle guard: the post-reset baseline graph MUST stay acyclic. Writing
-	// a cycle deadlocks every mutating command (todo, reset, list all
+	// Cycle guard: the post-accept baseline graph MUST stay acyclic. Writing
+	// a cycle deadlocks every mutating command (status, accept, inspect all
 	// validate the baseline graph before acting, and closures are derived
 	// from it), leaving hand-editing of state.xml as the only repair. Refuse
 	// BEFORE the write — this applies to dry-run previews too: a preview of
-	// a reset that would be refused IS a refusal. See core.reset_action,
+	// a reset that would be refused IS a refusal. See core.accept_action,
 	// principles.red_before_green.
 	if err := core.DetectEdgeCycle(afterState.Edges); err != nil {
 		return core.EvaluatedState{}, ChangeSummary{}, fmt.Errorf(
@@ -322,7 +322,7 @@ func findMarkerByID(markers []core.Marker, id string) (core.Marker, bool) {
 
 // d~start(+ocsum2, :orch.change_summary)
 // computeChangeSummary diffs two statestore.State values and returns a
-// ChangeSummary describing the mutations. Used by reset in both
+// ChangeSummary describing the mutations. Used by accept in both
 // preview (dry-run) and post-apply forms. See output.change_summary_format.
 func computeChangeSummary(before, after statestore.State, operation string) ChangeSummary {
 	summary := ChangeSummary{Operation: operation}

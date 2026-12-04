@@ -104,10 +104,10 @@ func buildNSpecs(n int) [][2]string {
 	return specs
 }
 
-// TestResetFrictionBlock_BlocksFourthReset verifies that the 4th rapid reset
+// TestAcceptFrictionBlock_BlocksFourthReset verifies that the 4th rapid reset
 // is blocked with exit 2 and the message names the friction principle but
 // does NOT advertise the override flag.
-func TestResetFrictionBlock_BlocksFourthReset(t *testing.T) {
+func TestAcceptFrictionBlock_BlocksFourthReset(t *testing.T) {
 	dir, hashes := setupFrictionProject(t, 4)
 	run := func(args ...string) (string, int) {
 		return cli.RunWithRender(args, dir, output.PlainPresenter{})
@@ -134,10 +134,10 @@ func TestResetFrictionBlock_BlocksFourthReset(t *testing.T) {
 	}
 }
 
-// TestResetFrictionBlock_OverrideBypassesAndSquawks verifies that
+// TestAcceptFrictionBlock_OverrideBypassesAndSquawks verifies that
 // --dangerously-override-friction bypasses the block, emits a stderr
 // squawk, and populates the Warning field in JSON output.
-func TestResetFrictionBlock_OverrideBypassesAndSquawks(t *testing.T) {
+func TestAcceptFrictionBlock_OverrideBypassesAndSquawks(t *testing.T) {
 	dir, hashes := setupFrictionProject(t, 4)
 	run := func(args ...string) (string, int) {
 		return cli.RunWithRender(args, dir, output.PlainPresenter{})
@@ -166,9 +166,9 @@ func TestResetFrictionBlock_OverrideBypassesAndSquawks(t *testing.T) {
 	}
 }
 
-// TestResetFrictionBlock_DryRunDoesNotCount verifies that --dry-run resets
+// TestAcceptFrictionBlock_DryRunDoesNotCount verifies that --dry-run resets
 // neither trip the rate limit nor record a timestamp.
-func TestResetFrictionBlock_DryRunDoesNotCount(t *testing.T) {
+func TestAcceptFrictionBlock_DryRunDoesNotCount(t *testing.T) {
 	dir, hashes := setupFrictionProject(t, 4)
 	run := func(args ...string) (string, int) {
 		return cli.RunWithRender(args, dir, output.PlainPresenter{})
@@ -190,9 +190,9 @@ func TestResetFrictionBlock_DryRunDoesNotCount(t *testing.T) {
 	}
 }
 
-// TestResetFrictionBlock_AfterWindowExpires confirms the limit resets
+// TestAcceptFrictionBlock_AfterWindowExpires confirms the limit resets
 // after the window passes. Uses a mutated friction.json with old timestamps.
-func TestResetFrictionBlock_AfterWindowExpires(t *testing.T) {
+func TestAcceptFrictionBlock_AfterWindowExpires(t *testing.T) {
 	dir, hashes := setupFrictionProject(t, 4)
 	run := func(args ...string) (string, int) {
 		return cli.RunWithRender(args, dir, output.PlainPresenter{})
@@ -217,10 +217,10 @@ func TestResetFrictionBlock_AfterWindowExpires(t *testing.T) {
 	}
 }
 
-// TestResetFrictionBlock_RapidResetsUnderLockConcurrent confirms that
+// TestAcceptFrictionBlock_RapidResetsUnderLockConcurrent confirms that
 // concurrent resets don't corrupt friction.json — the Session lock
 // serializes the read-modify-write window.
-func TestResetFrictionBlock_RapidResetsUnderLockConcurrent(t *testing.T) {
+func TestAcceptFrictionBlock_RapidResetsUnderLockConcurrent(t *testing.T) {
 	dir, hashes := setupFrictionProject(t, 8)
 	var wg sync.WaitGroup
 	results := make([]int, len(hashes))

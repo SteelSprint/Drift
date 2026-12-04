@@ -106,8 +106,8 @@ func (p ColorPresenter) formatClosureColor(c core.Closure, suggestions map[strin
 			sb.WriteString(fmt.Sprintf("    %s %s\n", t.SectionHeader.Apply("markers:"), t.MarkerID.Apply(strings.Join(markers, ", "))))
 		}
 	}
-	sb.WriteString(fmt.Sprintf("  %s %s\n", t.SectionHeader.Apply("Inspect:"), t.Command.Apply("drift diff "+c.Hash)))
-	sb.WriteString(fmt.Sprintf("  %s %s\n", t.SectionHeader.Apply("Resolve:"), t.Command.Apply("drift reset "+c.Hash)))
+	sb.WriteString(fmt.Sprintf("  %s %s\n", t.SectionHeader.Apply("Inspect:"), t.Command.Apply("drift status "+c.Hash)))
+	sb.WriteString(fmt.Sprintf("  %s %s\n", t.SectionHeader.Apply("Accept:"), t.Command.Apply("drift accept "+c.Hash)))
 	sb.WriteString("\n")
 	return sb.String()
 }

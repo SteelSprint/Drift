@@ -257,8 +257,8 @@ func TestClosure_MarkerRemoved(t *testing.T) {
 	}
 }
 
-// TestResetClosure_NodeAdded: reset a NODE_ADDED closure → baseline hash established.
-func TestResetClosure_NodeAdded(t *testing.T) {
+// TestAcceptClosure_NodeAdded: reset a NODE_ADDED closure → baseline hash established.
+func TestAcceptClosure_NodeAdded(t *testing.T) {
 	specs := []core.Spec{testutil.NewSpec("m.s", "")} // empty baseline hash
 	scan := makeScan(map[string]string{"m.s": hash("new")}, nil, nil)
 	closures := core.DeriveClosures(specs, nil, nil, scan)
@@ -267,7 +267,7 @@ func TestResetClosure_NodeAdded(t *testing.T) {
 	}
 	ctx := core.CoreAlgorithmContext{
 		Specs:  specs,
-		Action: core.ResetClosureAction{Hash: closures[0].Hash, Scan: scan},
+		Action: core.AcceptClosureAction{Hash: closures[0].Hash, Scan: scan},
 	}
 	alg := core.NewCoreAlgorithm()
 	evaluated, err := alg.EvaluateState(ctx)
@@ -279,8 +279,8 @@ func TestResetClosure_NodeAdded(t *testing.T) {
 	}
 }
 
-// TestResetClosure_NodeRemoved: reset a NODE_REMOVED closure → node gone from baseline.
-func TestResetClosure_NodeRemoved(t *testing.T) {
+// TestAcceptClosure_NodeRemoved: reset a NODE_REMOVED closure → node gone from baseline.
+func TestAcceptClosure_NodeRemoved(t *testing.T) {
 	specs := []core.Spec{{ID: "m.s", Hash: "old", Filepath: "m.xml", Deleted: true}}
 	markers := []core.Marker{testutil.NewMarker("cval", hash("m"))}
 	baselineEdges := []core.Edge{testutil.NewLink("m.s", "cval")}
@@ -294,7 +294,7 @@ func TestResetClosure_NodeRemoved(t *testing.T) {
 		Specs:   specs,
 		Markers: markers,
 		Edges:   baselineEdges,
-		Action:  core.ResetClosureAction{Hash: closures[0].Hash, Scan: scan},
+		Action:  core.AcceptClosureAction{Hash: closures[0].Hash, Scan: scan},
 	}
 	alg := core.NewCoreAlgorithm()
 	evaluated, err := alg.EvaluateState(ctx)
@@ -364,8 +364,8 @@ func TestClosure_CycleRejected(t *testing.T) {
 	}
 }
 
-// TestResetClosure_NodeChanged: reset a NODE_CHANGED closure → baseline hash syncs.
-func TestResetClosure_NodeChanged(t *testing.T) {
+// TestAcceptClosure_NodeChanged: reset a NODE_CHANGED closure → baseline hash syncs.
+func TestAcceptClosure_NodeChanged(t *testing.T) {
 	specs := []core.Spec{testutil.NewSpec("m.s", hash("old"))}
 	baselineEdges := []core.Edge{}
 	scan := makeScan(map[string]string{"m.s": hash("new")}, nil, nil)
@@ -376,7 +376,7 @@ func TestResetClosure_NodeChanged(t *testing.T) {
 	ctx := core.CoreAlgorithmContext{
 		Specs:  specs,
 		Edges:  baselineEdges,
-		Action: core.ResetClosureAction{Hash: closures[0].Hash, Scan: scan},
+		Action: core.AcceptClosureAction{Hash: closures[0].Hash, Scan: scan},
 	}
 	alg := core.NewCoreAlgorithm()
 	evaluated, err := alg.EvaluateState(ctx)
@@ -388,13 +388,13 @@ func TestResetClosure_NodeChanged(t *testing.T) {
 	}
 }
 
-// TestResetClosure_NotFound: bad hash → ErrClosureNotFound.
-func TestResetClosure_NotFound(t *testing.T) {
+// TestAcceptClosure_NotFound: bad hash → ErrClosureNotFound.
+func TestAcceptClosure_NotFound(t *testing.T) {
 	specs := []core.Spec{testutil.NewSpec("m.s", hash("old"))}
 	scan := makeScan(map[string]string{"m.s": hash("new")}, nil, nil)
 	ctx := core.CoreAlgorithmContext{
 		Specs:  specs,
-		Action: core.ResetClosureAction{Hash: "deadbeef", Scan: scan},
+		Action: core.AcceptClosureAction{Hash: "deadbeef", Scan: scan},
 	}
 	alg := core.NewCoreAlgorithm()
 	_, err := alg.EvaluateState(ctx)
@@ -403,8 +403,8 @@ func TestResetClosure_NotFound(t *testing.T) {
 	}
 }
 
-// TestResetClosure_BrokenEdgeOnlyRefused: closure with only broken edges → error.
-func TestResetClosure_BrokenEdgeOnlyRefused(t *testing.T) {
+// TestAcceptClosure_BrokenEdgeOnlyRefused: closure with only broken edges → error.
+func TestAcceptClosure_BrokenEdgeOnlyRefused(t *testing.T) {
 	specs := []core.Spec{testutil.NewSpec("m.a", hash("a"))}
 	scanEdges := []core.Edge{testutil.NewRef("m.a", "m.b")}
 	scan := makeScan(map[string]string{"m.a": hash("a")}, nil, scanEdges)
@@ -414,12 +414,12 @@ func TestResetClosure_BrokenEdgeOnlyRefused(t *testing.T) {
 	}
 	ctx := core.CoreAlgorithmContext{
 		Specs:  specs,
-		Action: core.ResetClosureAction{Hash: closures[0].Hash, Scan: scan},
+		Action: core.AcceptClosureAction{Hash: closures[0].Hash, Scan: scan},
 	}
 	alg := core.NewCoreAlgorithm()
 	_, err := alg.EvaluateState(ctx)
-	if !errors.Is(err, core.ErrBrokenEdgeNotResettable) {
-		t.Fatalf("expected ErrBrokenEdgeNotResettable, got %v", err)
+	if !errors.Is(err, core.ErrBrokenEdgeNotAcceptable) {
+		t.Fatalf("expected ErrBrokenEdgeNotAcceptable, got %v", err)
 	}
 }
 
@@ -457,7 +457,7 @@ func TestGuardrail_BrokenEdgePersistsThroughReset(t *testing.T) {
 	// Reset should succeed at the core level (mixed closure, not pure-broken).
 	ctx := core.CoreAlgorithmContext{
 		Specs:  specs,
-		Action: core.ResetClosureAction{Hash: closures[0].Hash, Scan: scan},
+		Action: core.AcceptClosureAction{Hash: closures[0].Hash, Scan: scan},
 	}
 	alg := core.NewCoreAlgorithm()
 	evaluated, err := alg.EvaluateState(ctx)

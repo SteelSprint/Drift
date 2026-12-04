@@ -46,7 +46,7 @@ func (c AcceptCommand) Run(ctx Context) (output.Result, int) {
 	}
 	// d~start(+cnobulk, :cli.no_bulk_accept, :principles.friction)
 	if dryRun {
-		summary, err := ctx.Orch.PreviewResetClosure(ctx.Sess, hash)
+		summary, err := ctx.Orch.PreviewAcceptClosure(ctx.Sess, hash)
 		if err != nil {
 			return output.ErrorResult{Command: "accept", Message: err.Error(), Exit: 1}, 1
 		}
@@ -65,12 +65,12 @@ func (c AcceptCommand) Run(ctx Context) (output.Result, int) {
 		// ChangeSummaryResult.Warning.
 		fmt.Fprint(os.Stderr, frictionOverrideSquawk)
 	}
-	evaluated, summary, err := ctx.Orch.ResetClosureWithSummary(ctx.Sess, hash)
+	evaluated, summary, err := ctx.Orch.AcceptClosureWithSummary(ctx.Sess, hash)
 	if err != nil {
 		return output.ErrorResult{Command: "accept", Message: err.Error(), Exit: 1}, 1
 	}
 	_ = evaluated
-	if err := recordReset(ctx.Sess); err != nil {
+	if err := recordAccept(ctx.Sess); err != nil {
 		// Recording failure MUST NOT fail the reset — the baseline mutation
 		// already succeeded. Log to stderr and continue.
 		fmt.Fprintf(os.Stderr, "warning: failed to record friction telemetry: %s\n", err.Error())

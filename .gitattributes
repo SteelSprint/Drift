@@ -1,0 +1,3 @@
+*.drift.md text eol=lf
+cli/skill.md text eol=lf
+cli/help.txt text eol=lf

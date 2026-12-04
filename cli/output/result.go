@@ -128,7 +128,7 @@ type CoverageFailure struct {
 func (c *CoverageCheckResult) Passed() bool { return len(c.Failures) == 0 }
 
 // OkResult is a generic success message for commands that don't produce
-// structured data (init, link, unlink, reset).
+// structured data (init, accept).
 type OkResult struct {
 	Command string
 	Message string

@@ -61,7 +61,7 @@ func TestScannedLinks_AddLink(t *testing.T) {
 		t.Fatalf("scanned link must cover the spec, orphans=%v", state.Orphans)
 	}
 
-	_, err = orch.ResetClosure(nil, state.Closures[0].Hash)
+	_, err = orch.AcceptClosure(nil, state.Closures[0].Hash)
 	testutil.AssertNoError(t, err)
 	if len(store.state.Edges) != 1 || store.state.Edges[0] != link {
 		t.Fatalf("link not stored: %+v", store.state.Edges)
@@ -100,7 +100,7 @@ func TestScannedLinks_RemoveLink(t *testing.T) {
 		t.Fatalf("want orphan m.a, got %v", state.Orphans)
 	}
 
-	_, err = orch.ResetClosure(nil, state.Closures[0].Hash)
+	_, err = orch.AcceptClosure(nil, state.Closures[0].Hash)
 	testutil.AssertNoError(t, err)
 	if len(store.state.Edges) != 0 {
 		t.Fatalf("link not dropped: %+v", store.state.Edges)
@@ -133,7 +133,7 @@ func TestScannedLinks_LinkToRemovedSpec(t *testing.T) {
 	}
 	testutil.AssertNodeInClosure(t, state.Closures[0], "cval")
 
-	_, err = orch.ResetClosure(nil, state.Closures[0].Hash)
+	_, err = orch.AcceptClosure(nil, state.Closures[0].Hash)
 	testutil.AssertNoError(t, err)
 	state, err = orch.Todo(nil)
 	testutil.AssertNoError(t, err)

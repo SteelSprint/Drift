@@ -1,466 +1,465 @@
 <drift version="4">
   <specs>
-    <spec id="glossary.spec" hash="ea4fabdeb45863748bbf8b57724f90cf4fa7023e" filepath="glossary.drift.md" line="0"></spec>
-    <spec id="glossary.scan" hash="b06cefd459df21421d383189502a807c5d43bd25" filepath="glossary.drift.md" line="0"></spec>
-    <spec id="orch.error_sentinels" hash="fbe9f2d08eb46003a06eacd8d1ddb3037d1b5190" filepath="orchestrator/orchestrator.drift.md" line="0"></spec>
-    <spec id="lines.ignore_spans" hash="a345f81eadc1e211b47829774382b5a3a99f02cf" filepath="scanner/lines.drift.md" line="0"></spec>
-    <spec id="output.json_always_plain" hash="7b80e54b05a127aef0437961af638d3431953026" filepath="cli/output/output.drift.md" line="0"></spec>
-    <spec id="lines.multiline" hash="5e3ef1ff254417d338dff79bf90a93f993d369dc" filepath="scanner/lines.drift.md" line="0"></spec>
-    <spec id="orch.reset_closure" hash="899e09eb7ceddd12f4bff5e088c8bfc577d4426a" filepath="orchestrator/orchestrator.drift.md" line="0"></spec>
-    <spec id="cli.config_command" hash="4a85c462114afa7394ed8eae057dbf8dd456298d" filepath="cli/cli.drift.md" line="0"></spec>
-    <spec id="orch.orchestrator_construction" hash="6990f3da6c4cf02046df660d9495ab1fae1c1e9c" filepath="orchestrator/orchestrator.drift.md" line="0"></spec>
-    <spec id="output.built_in_themes" hash="e21959763af58c7f56272b156b581011c927c9f5" filepath="cli/output/output.drift.md" line="0"></spec>
-    <spec id="output_impl.guardrail_test" hash="08b75f051f6514257707c0fe801450570e53ca28" filepath="cli/output/output_impl.drift.md" line="0"></spec>
-    <spec id="core.validate" hash="c999b3c08a35db649966f448c48f19250c253e80" filepath="core/core.drift.md" line="0"></spec>
-    <spec id="cli.friction_constants" hash="564ca2f350ff744b2d9f8c52ad2bc86400ac0605" filepath="cli/cli.drift.md" line="0"></spec>
-    <spec id="docs.concept_spec" hash="87495f47115e441a2a13d40dadd8e12943053932" filepath="docs.drift.md" line="0"></spec>
-    <spec id="docs.concept_citer_chain" hash="5d9c3101b14e9b0a0d39265f63463909dcc5494f" filepath="docs.drift.md" line="0"></spec>
-    <spec id="pinstore.state_shape" hash="05a4988a8caa2d3dd735f6d1a52dbc68de9bf4c2" filepath="statestore/statestore.drift.md" line="0"></spec>
-    <spec id="docs.chapter_06_refactor" hash="0e6d579ea0067dbbb73e9a34aecd182fa2fe5dfd" filepath="docs.drift.md" line="0"></spec>
-    <spec id="glossary.session" hash="0a06182fd01239881b4f795a18daa3b4387b6d48" filepath="glossary.drift.md" line="0"></spec>
-    <spec id="orch.reconcile_specs" hash="211089ae30ef117acae62e6290dd4736841a7a23" filepath="orchestrator/orchestrator.drift.md" line="0"></spec>
-    <spec id="cli.help_flag" hash="899bd115b1d852fa1f62edb2445c61e63428cc5e" filepath="cli/cli.drift.md" line="0"></spec>
-    <spec id="lines.hash_rule" hash="4ce6e767b6e87b7055ff0401ead1bd8f9dc0cbbc" filepath="scanner/lines.drift.md" line="0"></spec>
-    <spec id="pinstore.xml_types" hash="27e610d254b8d58b0d5fbc5306020f0b2b0ee5d3" filepath="statestore/statestore.drift.md" line="0"></spec>
-    <spec id="migrate.baseline_carry" hash="f8541121f7d67b7fdb98defcfc4283dfc19c2927" filepath="migrate/migrate.drift.md" line="0"></spec>
-    <spec id="output_intent.metadata_single_source" hash="80c318a48d69a010893826f7536bd3e8d6577e0b" filepath="cli/output/output_intent.drift.md" line="0"></spec>
-    <spec id="docs.chapter_04_add_feature" hash="06eb22c42fe857cc045badcdbaed50fe5c4e5540" filepath="docs.drift.md" line="0"></spec>
-    <spec id="migrate.verify" hash="644a7f9cf5869abd75969bb3ce4b4790077fa483" filepath="migrate/migrate.drift.md" line="0"></spec>
-    <spec id="docs.concept_scan" hash="9506f1e969324091dfa8a0963ef62994858466c7" filepath="docs.drift.md" line="0"></spec>
-    <spec id="principles.language_agnostic" hash="8779e68558595530029c367fc2f0ab930fa74b20" filepath="principles.drift.md" line="0"></spec>
-    <spec id="scanner.ref_parsing" hash="c79926a16c5382221f5fbd3c023a73a94c9f3b33" filepath="scanner/scanner.drift.md" line="0"></spec>
-    <spec id="docs.chapter_02_getting_started" hash="11b4a15c4305a06b778b6e75bce2458b26d8fb52" filepath="docs.drift.md" line="0"></spec>
-    <spec id="core.provenance_closure" hash="4833bf318272ac0cd64e8ec5ca95b3e63d33a746" filepath="core/core.drift.md" line="0"></spec>
-    <spec id="markdown.spec_section" hash="4a9164d9110a24c92f87bfd4e70bacacecf4ff82" filepath="scanner/markdown.drift.md" line="0"></spec>
-    <spec id="output_impl.result_types" hash="8ebb8e4fa4100472ca40c1b5873d0c7ab5335929" filepath="cli/output/output_impl.drift.md" line="0"></spec>
-    <spec id="lines.commands" hash="a98e9ede8f2d97f288a81832992815dc6f7fc64f" filepath="scanner/lines.drift.md" line="0"></spec>
-    <spec id="lines.locations" hash="1788a733685075f3877cd60119194955b8218df5" filepath="scanner/lines.drift.md" line="0"></spec>
-    <spec id="output_intent.user_override" hash="3dd9484ea09c89f9593e72d490ca9d919a68a01d" filepath="cli/output/output_intent.drift.md" line="0"></spec>
-    <spec id="build.inspect_result" hash="500da7b2dab1b512e3ea3a3078d707da650c227c" filepath="cli/output/build.drift.md" line="0"></spec>
-    <spec id="output_impl.registry" hash="432c3bf2e30d9c89cd2752e394651df13a154e87" filepath="cli/output/output_impl.drift.md" line="0"></spec>
-    <spec id="principles.friction" hash="14101a3c92b301cbdf7d7e34b649bdcc29e007aa" filepath="principles.drift.md" line="0"></spec>
-    <spec id="scanner.scan_orchestration" hash="605b0a3a15a29f505f86c0dc5202272aa5d53314" filepath="scanner/scanner.drift.md" line="0"></spec>
-    <spec id="markdown.ref_link" hash="77a1c64dbf9d77aff3aaad99f65a73b7a1900d5e" filepath="scanner/markdown.drift.md" line="0"></spec>
-    <spec id="fileio.platform_syscalls" hash="1f6169e53a01a3e39a79a9b927a3d71d8c1609d1" filepath="internal/fileio/fileio.drift.md" line="0"></spec>
-    <spec id="migrate.spec_conversion" hash="ad95f2bdb6b9a17f2398822158230f8b294dcb51" filepath="migrate/migrate.drift.md" line="0"></spec>
-    <spec id="output.change_summary_format" hash="cb29e83a8796fc3eb1c88a1beed4ea88e6ec5bc7" filepath="cli/output/output.drift.md" line="0"></spec>
-    <spec id="eval.entry_point" hash="3cc2f34ff4e65abee5499d2c679c530dd4dec0bc" filepath="eval/eval.drift.md" line="0"></spec>
-    <spec id="principles.self_hosting" hash="63d8d5a9a08e8d1caa9989a35c0fb81b484ba555" filepath="principles.drift.md" line="0"></spec>
-    <spec id="links.link_edges" hash="ec8161872c08358ba48688cacc7f06f3aee21239" filepath="core/links.drift.md" line="0"></spec>
-    <spec id="scan2.one_x" hash="9a4d7d8abab955572075e551839b7ea2af3f43e6" filepath="scanner/v2.drift.md" line="0"></spec>
-    <spec id="fileio.write_atomicity" hash="b191afa8a8086eced95fd6542a3b7299073ca49e" filepath="internal/fileio/fileio.drift.md" line="0"></spec>
-    <spec id="output.result_types" hash="d9ba860c93be93ff88e1b7bc66259e0887dc4e7e" filepath="cli/output/output.drift.md" line="0"></spec>
-    <spec id="output_impl.help_generator" hash="740c77c7b6aefef08026be5ac38273c0325fa386" filepath="cli/output/output_impl.drift.md" line="0"></spec>
-    <spec id="output_impl.theme_loader" hash="8e1d96b98a1ecf72fa96ba7718b2ae39e00874fb" filepath="cli/output/output_impl.drift.md" line="0"></spec>
-    <spec id="principles.specs_are_truth" hash="b446e6ddc058349ac2f35b090e96fb3580f1cec1" filepath="principles.drift.md" line="0"></spec>
-    <spec id="core.evaluate_state" hash="9fcd46ddedb7291fe394c8f725a597ba4e9ceb0c" filepath="core/core.drift.md" line="0"></spec>
-    <spec id="output_intent.uniform_dispatch" hash="52475e0518be82ccdb5c312d9410ae3994153480" filepath="cli/output/output_intent.drift.md" line="0"></spec>
-    <spec id="docs.chapter_08_remove_feature" hash="40642ff68160b3a65716cb9e0fae1c778204d392" filepath="docs.drift.md" line="0"></spec>
-    <spec id="glossary.seed" hash="0238ed1be89e5295f9f61d33b181f5aa440638a0" filepath="glossary.drift.md" line="0"></spec>
-    <spec id="business_goals.build_open_source_tools" hash="a9131c04ed732414cf696621bff1b54e693a3321" filepath="business/goals/goals.drift.md" line="0"></spec>
-    <spec id="scanner.specs_wrapper_rejection" hash="7c16e621fe03786f2bce8632a1220745c9c2c964" filepath="scanner/scanner.drift.md" line="0"></spec>
-    <spec id="scanner.ignore_span" hash="5d7ed980a24cf85a61c51215931aa82bf1dda206" filepath="scanner/scanner.drift.md" line="0"></spec>
-    <spec id="cli.coverage_config" hash="9edc8a419823ea2238a574affc03d3d18fc42356" filepath="cli/cli.drift.md" line="0"></spec>
-    <spec id="cli.references" hash="107f2bd0170aceeb9eefb4fd76add001753e0064" filepath="cli/cli.drift.md" line="0"></spec>
-    <spec id="cli.marker_example" hash="6a2b445cf00e3e81775074abd18258bb3ee285aa" filepath="cli/cli.drift.md" line="0"></spec>
-    <spec id="cli.prescriptive_error_contract" hash="972e1c3b52f403f79051df079c0195fd3dbe4596" filepath="cli/cli.drift.md" line="0"></spec>
-    <spec id="glossary.baseline" hash="cc65fe4a16f8e68d4742a83b2602727315992f28" filepath="glossary.drift.md" line="0"></spec>
-    <spec id="orch.init" hash="5cc3524fa3bddb27b6ed006f7ac25c7f6d37d396" filepath="orchestrator/orchestrator.drift.md" line="0"></spec>
-    <spec id="output_intent.interactive_default" hash="e5efeb9aaec881898dbc5889897c9509b351836c" filepath="cli/output/output_intent.drift.md" line="0"></spec>
-    <spec id="output.tty_detection" hash="f34718be8d426bd090d4d0b8ce21896376834582" filepath="cli/output/output.drift.md" line="0"></spec>
-    <spec id="output.theme_system" hash="d12f877036a3e130711a4869f866a0e30cb7f8e2" filepath="cli/output/output.drift.md" line="0"></spec>
-    <spec id="docs.page_navigation" hash="d7be6f79040ec73494cb44e06e20ce36f0e6bcc8" filepath="docs.drift.md" line="0"></spec>
-    <spec id="cli.theme_listing" hash="6f85566fb37ebc195d07296c5c21e017fccbb0dc" filepath="cli/cli.drift.md" line="0"></spec>
-    <spec id="output.version_in_dispatch" hash="680afcb5702e316862576414baa4b576ec4d20d3" filepath="cli/output/output.drift.md" line="0"></spec>
-    <spec id="orch.diff_closure" hash="86a325b7d7e23d825032501692ecf9adf56cedc9" filepath="orchestrator/orchestrator.drift.md" line="0"></spec>
-    <spec id="orch.scan_building" hash="f4d722b564c584681f19a16730bb24e11a9fe523" filepath="orchestrator/orchestrator.drift.md" line="0"></spec>
-    <spec id="migrate.sigil_conflicts" hash="a6f05eb2639b52fed978845a75c752446d87c05e" filepath="migrate/migrate.drift.md" line="0"></spec>
-    <spec id="output_impl.plain_presenter" hash="c9e8448c3fd8433daf3a6fa327de783a1da8f096" filepath="cli/output/output_impl.drift.md" line="0"></spec>
-    <spec id="thesis.conceptual_core" hash="93d4b75cb3b020cd6a316fdc4bd63148b6965de6" filepath="thesis.drift.md" line="0"></spec>
-    <spec id="business_goals.premise" hash="4ab3f27a43f155d0560b15405e0ea570a62c3b51" filepath="business/goals/goals.drift.md" line="0"></spec>
-    <spec id="scanner.range_markers" hash="649206d7f9fd233aac29911770f13853ac2ccf7e" filepath="scanner/scanner.drift.md" line="0"></spec>
-    <spec id="cli.friction_error_type" hash="790384f7f654879fc629548bf3c58c5edd3ae259" filepath="cli/cli.drift.md" line="0"></spec>
-    <spec id="output_intent.stdlib_only" hash="d17138a14aeded6dfed52b28f9d3ae7cd42f7aca" filepath="cli/output/output_intent.drift.md" line="0"></spec>
-    <spec id="principles.no_read_side_effects" hash="1502ec83d1cd83a23162c53d15f521d1a4476da5" filepath="principles.drift.md" line="0"></spec>
-    <spec id="cli.dispatch" hash="c1021b6288104799791657e6c7b7abb213fcc9e6" filepath="cli/cli.drift.md" line="0"></spec>
-    <spec id="output.custom_theme" hash="577f93eda77f612b6bc69abe0cbcfdaa1bab51fb" filepath="cli/output/output.drift.md" line="0"></spec>
-    <spec id="docs.concept_friction" hash="4841c54cc71438eceea7ed50ec75341a47c48bde" filepath="docs.drift.md" line="0"></spec>
-    <spec id="open_source_tools_drift.ci_persona" hash="5f855330eeb01a542b4292d279c8157d311b6a2a" filepath="business/goals/build_open_source_tools/drift/open_source_tools.drift.md" line="0"></spec>
-    <spec id="cli.spec_audit_pattern" hash="762bd4c4d59ed70909c52ff4c993688841e7024d" filepath="cli/cli.drift.md" line="0"></spec>
-    <spec id="output_impl.tokenizer" hash="41308c7c54b199a4ebb42fb9faa4b96a022ad8e2" filepath="cli/output/output_impl.drift.md" line="0"></spec>
-    <spec id="business_goals.explore_and_discover" hash="871752e488d8dddeff726d9e41fcf8f53fc19700" filepath="business/goals/goals.drift.md" line="0"></spec>
-    <spec id="cli.gitignore_bootstrap" hash="1ca22690b8b5fdd62582385970e4c808e2e9941f" filepath="cli/cli.drift.md" line="0"></spec>
-    <spec id="output.global_flag_stripping" hash="32892ed08199d8274db4c87ee947d3fc1b997734" filepath="cli/output/output.drift.md" line="0"></spec>
-    <spec id="scanner.spec_discovery" hash="342b56de1ac4caf402e128264efcdbdba05c4200" filepath="scanner/scanner.drift.md" line="0"></spec>
-    <spec id="scanner.import_loader" hash="2c5cdb3da8cdd62adcc6818afa98688792ed753a" filepath="scanner/scanner.drift.md" line="0"></spec>
-    <spec id="orch.reconcile_markers" hash="5a29c92b3620bf4b8088356af9f3c08641115c74" filepath="orchestrator/orchestrator.drift.md" line="0"></spec>
-    <spec id="cli.accept_format" hash="7b22cb143798d73de7d9276020d32e1f0650f77b" filepath="cli/cli.drift.md" line="0"></spec>
-    <spec id="output_impl.color_presenter" hash="b640faaf0f48ba37a286669e7ce0607fd053a9a9" filepath="cli/output/output_impl.drift.md" line="0"></spec>
-    <spec id="principles.red_before_green" hash="8747684bcd3d2055220740fb8df9511c8b02cc70" filepath="principles.drift.md" line="0"></spec>
-    <spec id="pinstore.load" hash="c38b843b56261810bed4242498a399d93fd97403" filepath="statestore/statestore.drift.md" line="0"></spec>
-    <spec id="cli.unknown_flag_rejection" hash="3e9847dc3d33e27fcabf35534d1a9b76d8b41402" filepath="cli/cli.drift.md" line="0"></spec>
-    <spec id="cli.friction_override_constants" hash="33ee0d00931c374de0f9fdcc874230d3c4019115" filepath="cli/cli.drift.md" line="0"></spec>
-    <spec id="lines.sigil" hash="6e5230752ecad44f2f99ac672f68681316f0301d" filepath="scanner/lines.drift.md" line="0"></spec>
-    <spec id="fileio.remove" hash="ca07345e82c844a876aa7ff332a10f1b177fdf09" filepath="internal/fileio/fileio.drift.md" line="0"></spec>
-    <spec id="cli.init_idempotent" hash="f38baaeb339c90db5cf3214720b4ef323d95a48a" filepath="cli/cli.drift.md" line="0"></spec>
-    <spec id="output.diff_seed_label" hash="0ba4776ce085249e5589510fee0121faaff2ffdc" filepath="cli/output/output.drift.md" line="0"></spec>
-    <spec id="cli.init_import_hint" hash="3f374bd411076b72962bd06cfe67510add2b5ad2" filepath="cli/cli.drift.md" line="0"></spec>
-    <spec id="cli.embedded_assets" hash="76261c222fa2106fd0611d474be2df83868a35d8" filepath="cli/cli.drift.md" line="0"></spec>
-    <spec id="scanner.duplicate_marker" hash="0cad411d64a61cfec4a3ca575a268e6265a48e92" filepath="scanner/scanner.drift.md" line="0"></spec>
-    <spec id="scan2.spec_files" hash="a0e64fadcad6cb0d411f509bc4e54876de3b9f87" filepath="scanner/v2.drift.md" line="0"></spec>
-    <spec id="migrate.plan_then_write" hash="77ebd58af50dd00433b9d351947e6f312a5bd831" filepath="migrate/migrate.drift.md" line="0"></spec>
-    <spec id="output.dispatch_pipeline" hash="f32a540f803578f5baea6d3aff00019fba38ce2b" filepath="cli/output/output.drift.md" line="0"></spec>
-    <spec id="fileio.session" hash="408d6f36c3798a02fe1bfd4a7ebebb8f2bcced44" filepath="internal/fileio/fileio.drift.md" line="0"></spec>
-    <spec id="fileio.read" hash="b4c13f90656abefef396b1303e2568312639f769" filepath="internal/fileio/fileio.drift.md" line="0"></spec>
-    <spec id="pinstore.dangling_edge_invariant" hash="74c5f826c84cf48807b1c198cf078ae85b7d57f5" filepath="statestore/statestore.drift.md" line="0"></spec>
-    <spec id="migrate.id_lowercase" hash="e66e2bf15f54b609f099cb4913b2071cb8904afb" filepath="migrate/migrate.drift.md" line="0"></spec>
-    <spec id="business_goals.communicate" hash="6f0cdc334f419712488da3170354df4e1620f648" filepath="business/goals/goals.drift.md" line="0"></spec>
-    <spec id="lines.counts" hash="4347cced118db37807b7519c6f137fd1e2864596" filepath="scanner/lines.drift.md" line="0"></spec>
-    <spec id="lines.id_rule" hash="2c1a8fa49b7bb2438d167b96149fb30313c01337" filepath="scanner/lines.drift.md" line="0"></spec>
-    <spec id="orch.coverage_report" hash="015916622208d0b2f24601653003ceb6d341db3e" filepath="orchestrator/orchestrator.drift.md" line="0"></spec>
-    <spec id="cli.coverage_command" hash="014989c10f9a5f7c0f5217d963445aa342a0d7ba" filepath="cli/cli.drift.md" line="0"></spec>
-    <spec id="cli.init_template" hash="fdd5575dbdd08af4dff04bed59cdbc563dc1fbc8" filepath="cli/cli.drift.md" line="0"></spec>
-    <spec id="output_intent.explicit_contract" hash="54bacb5b12b50d999c848f3f4025a34d3520171c" filepath="cli/output/output_intent.drift.md" line="0"></spec>
-    <spec id="ci.release_on_tag" hash="b61f7c6a77e0748eceacd5ef87b3d36d50c6ba82" filepath=".github/ci.drift.md" line="0"></spec>
-    <spec id="scanner.files_walked" hash="fb3333e05b07e8b3edd263130ac39a07fe23309b" filepath="scanner/scanner.drift.md" line="0"></spec>
-    <spec id="markdown.entry_file" hash="aa55ddce6db1152f1a9513b8f3d8ed999538491d" filepath="scanner/markdown.drift.md" line="0"></spec>
-    <spec id="output_intent.self_hosting_preserved" hash="c1ec698147affa45b23022ca2f820aa4e042d2f3" filepath="cli/output/output_intent.drift.md" line="0"></spec>
-    <spec id="output.color_mode" hash="7ca1746e04d0172066b6fad183aefa7875d639c5" filepath="cli/output/output.drift.md" line="0"></spec>
-    <spec id="scanner.hash_sha1" hash="b8621666e0108002b4c6df66a5aa22acca078e28" filepath="scanner/scanner.drift.md" line="0"></spec>
-    <spec id="core.todo_action" hash="42630c2a4f1a9c5e58df18a84f5d87826fe42d7d" filepath="core/core.drift.md" line="0"></spec>
-    <spec id="lines.line_endings" hash="0a505e65d2cf7b586239464e7e27732e2698c8d1" filepath="scanner/lines.drift.md" line="0"></spec>
-    <spec id="scanner.marker_discovery" hash="03eb568aa241af59163c05efa7dfbc2447a3d273" filepath="scanner/scanner.drift.md" line="0"></spec>
-    <spec id="migrate.preconditions" hash="298fd78a9fd2fa4d63fdaec89716a2107f1c3aa5" filepath="migrate/migrate.drift.md" line="0"></spec>
-    <spec id="cli.skill_marker_placement" hash="9dc7dbc4387a453eed6bb9cfb55b1ac64c6bc25a" filepath="cli/cli.drift.md" line="0"></spec>
-    <spec id="glossary.citer" hash="1220a31db15745c8ec0433e9198778d930610b89" filepath="glossary.drift.md" line="0"></spec>
-    <spec id="open_source_tools_drift.llm_agent_persona" hash="eadebbbac1d632924bdd7a9ff2dd8b0b6722c226" filepath="business/goals/build_open_source_tools/drift/open_source_tools.drift.md" line="0"></spec>
-    <spec id="core.copy_helpers" hash="7edf53232c1f4de5ad706f2a0aac45cefc1de666" filepath="core/core.drift.md" line="0"></spec>
-    <spec id="output.uniform_prechecks" hash="d047a88104ad245fabb6fd03dc173454877f7845" filepath="cli/output/output.drift.md" line="0"></spec>
-    <spec id="output_impl.json_presenter" hash="70aab7f1be23e36beac1b65f3e68b827b14be309" filepath="cli/output/output_impl.drift.md" line="0"></spec>
-    <spec id="testutil.sha1_helper" hash="1fa94851dbdf3de417daa7a1ef45c5347259306e" filepath="internal/testutil/testutil.drift.md" line="0"></spec>
-    <spec id="docs.concept_baseline" hash="e3930c75c8eb363826090a20dda4e516ffbd4eaa" filepath="docs.drift.md" line="0"></spec>
-    <spec id="cli.dispatch_lock_modes" hash="76692b3606eecf2eb48d64ed5edaa7a962a8e488" filepath="cli/cli.drift.md" line="0"></spec>
-    <spec id="principles.pinned_dependencies" hash="cc3784c557af105b88fa2a94964b815ba64a869d" filepath="principles.drift.md" line="0"></spec>
-    <spec id="scanner.spec_content_read" hash="b4afbb0f790fbff80ebc5a8ff509a7777438836c" filepath="scanner/scanner.drift.md" line="0"></spec>
-    <spec id="output_impl.user_settings" hash="60d28655c4ea8c81d6310f396b831067f4534c9f" filepath="cli/output/output_impl.drift.md" line="0"></spec>
-    <spec id="output.plain_mode" hash="1e7120fc0c5cb7c5f30f26ec98e617adc20133ee" filepath="cli/output/output.drift.md" line="0"></spec>
-    <spec id="docs.concept_edge" hash="e44da6ee34311c574f4be701a088ae93bccf2c0a" filepath="docs.drift.md" line="0"></spec>
-    <spec id="docs.chapter_07_change_spec" hash="baadc6ac580d10d5fe1892868bbdf51dafdaf114" filepath="docs.drift.md" line="0"></spec>
-    <spec id="testutil.assertions" hash="a55530ddc0d46c0fac87ebaf02eda52ef37b232d" filepath="internal/testutil/testutil.drift.md" line="0"></spec>
-    <spec id="migrate.command" hash="5be844c0ce5816795529c4925f9e5e7747910eb2" filepath="migrate/migrate.drift.md" line="0"></spec>
-    <spec id="output.color_default" hash="fb7bde936c3197a322c413812900b58fb7836c34" filepath="cli/output/output.drift.md" line="0"></spec>
-    <spec id="output.code_colorization" hash="4f851d26139cdb21e1c82c8d5f465a197ad90357" filepath="cli/output/output.drift.md" line="0"></spec>
-    <spec id="docs.concept_marker" hash="44932932bcf141bf198e909ec7c010287b58771a" filepath="docs.drift.md" line="0"></spec>
-    <spec id="glossary.ref" hash="2a4d6478a09583d80ba78d88b6b9fc401f21a72d" filepath="glossary.drift.md" line="0"></spec>
-    <spec id="open_source_tools_drift.spec_code_sync_model" hash="d741aa194d3845285008f4eb962a6463b1d523c2" filepath="business/goals/build_open_source_tools/drift/open_source_tools.drift.md" line="0"></spec>
-    <spec id="links.scanned_links" hash="c16bd0c25b43893c8d9a86d118a304e2453d9812" filepath="core/links.drift.md" line="0"></spec>
-    <spec id="pinstore.initialized" hash="e7f00fc14b750d96df781195fe5b346765248e2e" filepath="statestore/statestore.drift.md" line="0"></spec>
-    <spec id="cli.skill" hash="f87c7ff31645b96ee6742ed5004343e095f42529" filepath="cli/cli.drift.md" line="0"></spec>
-    <spec id="output.guardrail_property" hash="ec7cb084b51c872119ce7576860fa504e32e237d" filepath="cli/output/output.drift.md" line="0"></spec>
-    <spec id="open_source_tools_drift.purpose" hash="466bcda61ef137bc6fe2c814bd6fed1e102d3e87" filepath="business/goals/build_open_source_tools/drift/open_source_tools.drift.md" line="0"></spec>
     <spec id="open_source_tools_drift.dual_audience_constraint" hash="f7822ee1e74aeeecf3735a881679e25bb99e4834" filepath="business/goals/build_open_source_tools/drift/open_source_tools.drift.md" line="0"></spec>
-    <spec id="orch.diff_all" hash="63c682bd30573dcb463cf42a0d001779a7b7dcdf" filepath="orchestrator/orchestrator.drift.md" line="0"></spec>
-    <spec id="output_impl.theme_definitions" hash="c72aee584003c937dc64be36ff0066a917ce3c4b" filepath="cli/output/output_impl.drift.md" line="0"></spec>
-    <spec id="core.edge_helpers" hash="134cab7f68c71d36790c4f457c5423880bd63b99" filepath="core/core.drift.md" line="0"></spec>
-    <spec id="migrate.broken_refs" hash="935955376b3ec4ffb222a91cf4fda5de9d7f0475" filepath="migrate/migrate.drift.md" line="0"></spec>
-    <spec id="cli.legacy_run_entries" hash="06791a033f1b932bac1b900f5dbf7ed88216dd5c" filepath="cli/cli.drift.md" line="0"></spec>
-    <spec id="core.reset_action" hash="c3245975826c60695ea365ab6eda18066528cb2c" filepath="core/core.drift.md" line="0"></spec>
-    <spec id="scanner.marker_content_read" hash="2b16d91a49d119fcffa6d2904ce066d354311266" filepath="scanner/scanner.drift.md" line="0"></spec>
-    <spec id="migrate.drift_folder" hash="a66b478cd90241e6e9edb2dc0437b8afdd64e9a8" filepath="migrate/migrate.drift.md" line="0"></spec>
-    <spec id="output_impl.theme_types" hash="5ac66fcf0003bfb96d79a031b8b817ad9516eb84" filepath="cli/output/output_impl.drift.md" line="0"></spec>
+    <spec id="orch.init" hash="5cc3524fa3bddb27b6ed006f7ac25c7f6d37d396" filepath="orchestrator/orchestrator.drift.md" line="0"></spec>
+    <spec id="output_impl.tokenizer" hash="41308c7c54b199a4ebb42fb9faa4b96a022ad8e2" filepath="cli/output/output_impl.drift.md" line="0"></spec>
     <spec id="scanner.unimported_spec_files" hash="599238d88e9efea7fa23d433fdba43cfa58fc50a" filepath="scanner/scanner.drift.md" line="0"></spec>
-    <spec id="scan2.links" hash="e2eb1069c8d027c8c82ec41e6eaee984f863ce93" filepath="scanner/v2.drift.md" line="0"></spec>
-    <spec id="testutil.fixtures" hash="99ccbbe0628dd250ca554613cef121603a1e1db5" filepath="internal/testutil/testutil.drift.md" line="0"></spec>
-    <spec id="output_intent.machine_readable" hash="5eb371350537c9e9abbcb760e44308b46d21c2f2" filepath="cli/output/output_intent.drift.md" line="0"></spec>
-    <spec id="output.color_palette" hash="509da31d2f74660ef6fd31dddaa226627dee6d3c" filepath="cli/output/output.drift.md" line="0"></spec>
-    <spec id="output.json_mode" hash="97909e6e396b76edc4e088cc5107b8730de83549" filepath="cli/output/output.drift.md" line="0"></spec>
-    <spec id="ci.manual_build" hash="43c6225f333c9d2e79a62b4965343b999b854494" filepath=".github/ci.drift.md" line="0"></spec>
-    <spec id="glossary.edge" hash="fe85028c9f110c4f3e9c16d7f0a5356579f122f6" filepath="glossary.drift.md" line="0"></spec>
-    <spec id="scanner.ignore_file" hash="f51d857875860e69ce1d7b71fcb21b6f32f6c6a6" filepath="scanner/scanner.drift.md" line="0"></spec>
-    <spec id="lines.shape" hash="abc2f2314e81a6522ff75a7728768275970beffa" filepath="scanner/lines.drift.md" line="0"></spec>
-    <spec id="orch.write_baseline_helper" hash="0eb56d55629a03ac740f1fc32fc8d93e4f370361" filepath="orchestrator/orchestrator.drift.md" line="0"></spec>
-    <spec id="output_intent.error_uniformity" hash="e254b8a0d0d9ad0ece79ec9383f8eaab47bafda8" filepath="cli/output/output_intent.drift.md" line="0"></spec>
-    <spec id="output_impl.command_interface_impl" hash="d9ffc0b6e3324477d09fd689882091ef2a1003fa" filepath="cli/output/output_impl.drift.md" line="0"></spec>
-    <spec id="scanner.marker_id_format" hash="f787489ed84e5eb6ead850a2007548dd917c2ac5" filepath="scanner/scanner.drift.md" line="0"></spec>
-    <spec id="scanner.marker_blanking" hash="6dbeca515c5c7ae0bc9b0840c88d0981267bdf2c" filepath="scanner/scanner.drift.md" line="0"></spec>
-    <spec id="orch.diff_types" hash="325a5a627e2ac14323eb36f8abf4c1e662b74a01" filepath="orchestrator/orchestrator.drift.md" line="0"></spec>
-    <spec id="migrate.report" hash="5468969762f74572b4fdc3139cb13704c35e64e6" filepath="migrate/migrate.drift.md" line="0"></spec>
-    <spec id="cli.coverage_output" hash="eb677fbb66b594737d5e9cd7df6ae852a8ef8fd7" filepath="cli/cli.drift.md" line="0"></spec>
-    <spec id="output.command_interface" hash="ec7275954cd96f930478bfe93b365b1dc7344166" filepath="cli/output/output.drift.md" line="0"></spec>
-    <spec id="cli.accept_friction_block" hash="b1d2762fbea8555e7ef8803bbcca21a1d9c884cc" filepath="cli/cli.drift.md" line="0"></spec>
-    <spec id="build.edge_predicates" hash="ab1c9537870f561157df7a0686106e7e71d79bb3" filepath="cli/output/build.drift.md" line="0"></spec>
+    <spec id="diff.range_format" hash="8e3788acff724474bd9ec23a4d1ee6d8e59cf9af" filepath="internal/diff/diff.drift.md" line="0"></spec>
+    <spec id="orch.write_baseline_helper" hash="419f75766a155ac462d7e408b4d07df9662d569f" filepath="orchestrator/orchestrator.drift.md" line="0"></spec>
+    <spec id="docs.concept_citer_chain" hash="5d9c3101b14e9b0a0d39265f63463909dcc5494f" filepath="docs.drift.md" line="0"></spec>
+    <spec id="open_source_tools_drift.llm_agent_persona" hash="eadebbbac1d632924bdd7a9ff2dd8b0b6722c226" filepath="business/goals/build_open_source_tools/drift/open_source_tools.drift.md" line="0"></spec>
+    <spec id="output_intent.self_hosting_preserved" hash="c1ec698147affa45b23022ca2f820aa4e042d2f3" filepath="cli/output/output_intent.drift.md" line="0"></spec>
+    <spec id="docs.concept_scan" hash="9506f1e969324091dfa8a0963ef62994858466c7" filepath="docs.drift.md" line="0"></spec>
+    <spec id="docs.chapter_06_refactor" hash="0e6d579ea0067dbbb73e9a34aecd182fa2fe5dfd" filepath="docs.drift.md" line="0"></spec>
+    <spec id="pinstore.xml_types" hash="27e610d254b8d58b0d5fbc5306020f0b2b0ee5d3" filepath="statestore/statestore.drift.md" line="0"></spec>
+    <spec id="cli.init_idempotent" hash="f38baaeb339c90db5cf3214720b4ef323d95a48a" filepath="cli/cli.drift.md" line="0"></spec>
+    <spec id="output_intent.themable_output" hash="8e0492c72eff8910179dc393b948b336a39a1cf9" filepath="cli/output/output_intent.drift.md" line="0"></spec>
+    <spec id="output.guardrail_property" hash="ec7cb084b51c872119ce7576860fa504e32e237d" filepath="cli/output/output.drift.md" line="0"></spec>
+    <spec id="scanner.import_loader" hash="2c5cdb3da8cdd62adcc6818afa98688792ed753a" filepath="scanner/scanner.drift.md" line="0"></spec>
+    <spec id="cli.skill_decision_tree" hash="b967714d7ff514bc34c8b5949ba804134c4c99d0" filepath="cli/cli.drift.md" line="0"></spec>
     <spec id="output.flag_precedence" hash="0e1039ef4d4f3d495a51c45af8e046d16793890b" filepath="cli/output/output.drift.md" line="0"></spec>
-    <spec id="output.error_result_invariant" hash="bb67721881cfeb1f5f1e0d4678d0351354f7d8b9" filepath="cli/output/output.drift.md" line="0"></spec>
     <spec id="output.config_theme" hash="d85ab0c59d0acb7ed7c38044c6972dfcc2efb4f3" filepath="cli/output/output.drift.md" line="0"></spec>
-    <spec id="scanner.missing_id" hash="d8ca2869b16a4fc245b98db778ee175fca63f2ed" filepath="scanner/scanner.drift.md" line="0"></spec>
+    <spec id="glossary.edge" hash="fe85028c9f110c4f3e9c16d7f0a5356579f122f6" filepath="glossary.drift.md" line="0"></spec>
+    <spec id="testutil.sha1_helper" hash="1fa94851dbdf3de417daa7a1ef45c5347259306e" filepath="internal/testutil/testutil.drift.md" line="0"></spec>
+    <spec id="migrate.sigil_conflicts" hash="a6f05eb2639b52fed978845a75c752446d87c05e" filepath="migrate/migrate.drift.md" line="0"></spec>
+    <spec id="docs.concept_edge" hash="e44da6ee34311c574f4be701a088ae93bccf2c0a" filepath="docs.drift.md" line="0"></spec>
+    <spec id="scanner.duplicate_spec" hash="975dac06993895731e96e0f92669ddb2f1fcb6ba" filepath="scanner/scanner.drift.md" line="0"></spec>
+    <spec id="markdown.commonmark_only" hash="0f861a0801a3bfd1f456388e5ff68383e2701fc7" filepath="scanner/markdown.drift.md" line="0"></spec>
+    <spec id="scan2.markers" hash="39d536f38f6d2b60eb571558dc417d71c6a6d728" filepath="scanner/v2.drift.md" line="0"></spec>
+    <spec id="cli.skill" hash="f87c7ff31645b96ee6742ed5004343e095f42529" filepath="cli/cli.drift.md" line="0"></spec>
+    <spec id="core.edge_helpers" hash="4db801c90284b483d8c67751ff0610d878cc65ca" filepath="core/core.drift.md" line="0"></spec>
+    <spec id="lines.commands" hash="a98e9ede8f2d97f288a81832992815dc6f7fc64f" filepath="scanner/lines.drift.md" line="0"></spec>
+    <spec id="orch.todo" hash="35e4ff9c1a7e85af442f29a944d984a30b4c19f0" filepath="orchestrator/orchestrator.drift.md" line="0"></spec>
+    <spec id="orch.orchestrator_construction" hash="59524e47564e2f08c0c4e4653d96efb04184bd48" filepath="orchestrator/orchestrator.drift.md" line="0"></spec>
+    <spec id="cli.coverage_config" hash="9edc8a419823ea2238a574affc03d3d18fc42356" filepath="cli/cli.drift.md" line="0"></spec>
+    <spec id="output_impl.presenter_interface" hash="8f265b285568ce03a2e6bd41c427935a8792ff16" filepath="cli/output/output_impl.drift.md" line="0"></spec>
+    <spec id="docs.concept_spec" hash="87495f47115e441a2a13d40dadd8e12943053932" filepath="docs.drift.md" line="0"></spec>
+    <spec id="open_source_tools_drift.spec_code_sync_model" hash="d741aa194d3845285008f4eb962a6463b1d523c2" filepath="business/goals/build_open_source_tools/drift/open_source_tools.drift.md" line="0"></spec>
+    <spec id="core.todo_action" hash="42630c2a4f1a9c5e58df18a84f5d87826fe42d7d" filepath="core/core.drift.md" line="0"></spec>
+    <spec id="scanner.text_file_detection" hash="66d72f2daac58965a69b2ccaeab953f7493fd5d8" filepath="scanner/scanner.drift.md" line="0"></spec>
+    <spec id="testutil.assertions" hash="a55530ddc0d46c0fac87ebaf02eda52ef37b232d" filepath="internal/testutil/testutil.drift.md" line="0"></spec>
+    <spec id="pinstore.save" hash="64b7d5e468bbe26a58f6ea570494fc8be90affc7" filepath="statestore/statestore.drift.md" line="0"></spec>
+    <spec id="migrate.drift_folder" hash="a66b478cd90241e6e9edb2dc0437b8afdd64e9a8" filepath="migrate/migrate.drift.md" line="0"></spec>
+    <spec id="output.json_mode" hash="97909e6e396b76edc4e088cc5107b8730de83549" filepath="cli/output/output.drift.md" line="0"></spec>
+    <spec id="output_impl.theme_definitions" hash="c72aee584003c937dc64be36ff0066a917ce3c4b" filepath="cli/output/output_impl.drift.md" line="0"></spec>
+    <spec id="glossary.marker" hash="87f4d5d7c9f5f7fcc48bf34440fd811395bf2022" filepath="glossary.drift.md" line="0"></spec>
+    <spec id="open_source_tools_drift.developer_persona" hash="952004bd77845d666f526f5005281cdd0083ca42" filepath="business/goals/build_open_source_tools/drift/open_source_tools.drift.md" line="0"></spec>
+    <spec id="lines.errors" hash="5c0528492c6b798dad4cc980ec5b8beaeed5755b" filepath="scanner/lines.drift.md" line="0"></spec>
+    <spec id="cli.friction_telemetry_shape" hash="755f6ff0e917639191e3fa9007094e16fddc3e9a" filepath="cli/cli.drift.md" line="0"></spec>
+    <spec id="output.command_interface" hash="ec7275954cd96f930478bfe93b365b1dc7344166" filepath="cli/output/output.drift.md" line="0"></spec>
+    <spec id="output_impl.user_settings" hash="60d28655c4ea8c81d6310f396b831067f4534c9f" filepath="cli/output/output_impl.drift.md" line="0"></spec>
+    <spec id="business_goals.premise" hash="4ab3f27a43f155d0560b15405e0ea570a62c3b51" filepath="business/goals/goals.drift.md" line="0"></spec>
+    <spec id="scanner.spec_discovery" hash="342b56de1ac4caf402e128264efcdbdba05c4200" filepath="scanner/scanner.drift.md" line="0"></spec>
+    <spec id="lines.after_close" hash="3973d3bf72e77c9c85e982279db517dd74e5c6d7" filepath="scanner/lines.drift.md" line="0"></spec>
+    <spec id="orch.scan_building" hash="87f5021036e11847aa5e11dbe5850ae110c47d0c" filepath="orchestrator/orchestrator.drift.md" line="0"></spec>
+    <spec id="output_impl.theme_types" hash="5ac66fcf0003bfb96d79a031b8b817ad9516eb84" filepath="cli/output/output_impl.drift.md" line="0"></spec>
+    <spec id="markdown.content_read" hash="7df52209b8b61360c12838e684398d2442512a6f" filepath="scanner/markdown.drift.md" line="0"></spec>
+    <spec id="pinstore.load" hash="c38b843b56261810bed4242498a399d93fd97403" filepath="statestore/statestore.drift.md" line="0"></spec>
+    <spec id="build.edge_predicates" hash="ab1c9537870f561157df7a0686106e7e71d79bb3" filepath="cli/output/build.drift.md" line="0"></spec>
+    <spec id="output.modes" hash="69dc62bc5b2770c1cf82081a012f8f6a8bd4815c" filepath="cli/output/output.drift.md" line="0"></spec>
+    <spec id="principles.portable_binary" hash="db7e9c30f52195ee6a988036856f22593f1d9d48" filepath="principles.drift.md" line="0"></spec>
+    <spec id="lines.shape" hash="abc2f2314e81a6522ff75a7728768275970beffa" filepath="scanner/lines.drift.md" line="0"></spec>
+    <spec id="orch.reconcile_specs" hash="211089ae30ef117acae62e6290dd4736841a7a23" filepath="orchestrator/orchestrator.drift.md" line="0"></spec>
+    <spec id="build.inspect_result" hash="500da7b2dab1b512e3ea3a3078d707da650c227c" filepath="cli/output/build.drift.md" line="0"></spec>
+    <spec id="output_impl.result_types" hash="8ebb8e4fa4100472ca40c1b5873d0c7ab5335929" filepath="cli/output/output_impl.drift.md" line="0"></spec>
+    <spec id="core.scan_coverage" hash="cb3ebe0ccbe2066e1654c16a987dc741125e89f4" filepath="core/core.drift.md" line="0"></spec>
+    <spec id="migrate.verify" hash="644a7f9cf5869abd75969bb3ce4b4790077fa483" filepath="migrate/migrate.drift.md" line="0"></spec>
+    <spec id="cli.coverage_output" hash="eb677fbb66b594737d5e9cd7df6ae852a8ef8fd7" filepath="cli/cli.drift.md" line="0"></spec>
+    <spec id="output_impl.package_layout" hash="71dcc759e6ebfe6378d6505c51b957b928afcfca" filepath="cli/output/output_impl.drift.md" line="0"></spec>
+    <spec id="principles.self_hosting" hash="63d8d5a9a08e8d1caa9989a35c0fb81b484ba555" filepath="principles.drift.md" line="0"></spec>
+    <spec id="markdown.entry_file" hash="aa55ddce6db1152f1a9513b8f3d8ed999538491d" filepath="scanner/markdown.drift.md" line="0"></spec>
+    <spec id="cli.init_import_hint" hash="3f374bd411076b72962bd06cfe67510add2b5ad2" filepath="cli/cli.drift.md" line="0"></spec>
+    <spec id="ci.manual_build" hash="43c6225f333c9d2e79a62b4965343b999b854494" filepath=".github/ci.drift.md" line="0"></spec>
+    <spec id="glossary.spec" hash="ea4fabdeb45863748bbf8b57724f90cf4fa7023e" filepath="glossary.drift.md" line="0"></spec>
+    <spec id="scanner.marker_discovery" hash="03eb568aa241af59163c05efa7dfbc2447a3d273" filepath="scanner/scanner.drift.md" line="0"></spec>
+    <spec id="scanner.marker_id_format" hash="f787489ed84e5eb6ead850a2007548dd917c2ac5" filepath="scanner/scanner.drift.md" line="0"></spec>
+    <spec id="lines.multiline" hash="5e3ef1ff254417d338dff79bf90a93f993d369dc" filepath="scanner/lines.drift.md" line="0"></spec>
+    <spec id="orch.node_lookup_helpers" hash="0a3921b442ff21a3a1634a2491bff0dedc6b6a36" filepath="orchestrator/orchestrator.drift.md" line="0"></spec>
+    <spec id="ci.release_on_tag" hash="b61f7c6a77e0748eceacd5ef87b3d36d50c6ba82" filepath=".github/ci.drift.md" line="0"></spec>
+    <spec id="migrate.markdown_links" hash="f7c23ce9fe4d384091e6f5a428f500a1042f89e6" filepath="migrate/migrate.drift.md" line="0"></spec>
+    <spec id="migrate.id_lowercase" hash="e66e2bf15f54b609f099cb4913b2071cb8904afb" filepath="migrate/migrate.drift.md" line="0"></spec>
+    <spec id="output.result_types" hash="d9ba860c93be93ff88e1b7bc66259e0887dc4e7e" filepath="cli/output/output.drift.md" line="0"></spec>
+    <spec id="output.error_result_invariant" hash="bb67721881cfeb1f5f1e0d4678d0351354f7d8b9" filepath="cli/output/output.drift.md" line="0"></spec>
+    <spec id="glossary.seed" hash="0238ed1be89e5295f9f61d33b181f5aa440638a0" filepath="glossary.drift.md" line="0"></spec>
+    <spec id="principles.specs_are_truth" hash="b446e6ddc058349ac2f35b090e96fb3580f1cec1" filepath="principles.drift.md" line="0"></spec>
+    <spec id="docs.concept_baseline" hash="e3930c75c8eb363826090a20dda4e516ffbd4eaa" filepath="docs.drift.md" line="0"></spec>
+    <spec id="business_goals.build_open_source_tools" hash="a9131c04ed732414cf696621bff1b54e693a3321" filepath="business/goals/goals.drift.md" line="0"></spec>
+    <spec id="scanner.spec_content_read" hash="b4afbb0f790fbff80ebc5a8ff509a7777438836c" filepath="scanner/scanner.drift.md" line="0"></spec>
+    <spec id="migrate.baseline_carry" hash="f8541121f7d67b7fdb98defcfc4283dfc19c2927" filepath="migrate/migrate.drift.md" line="0"></spec>
+    <spec id="docs.page_navigation" hash="d7be6f79040ec73494cb44e06e20ce36f0e6bcc8" filepath="docs.drift.md" line="0"></spec>
+    <spec id="scanner.specs_wrapper_rejection" hash="7c16e621fe03786f2bce8632a1220745c9c2c964" filepath="scanner/scanner.drift.md" line="0"></spec>
+    <spec id="fileio.write_atomicity" hash="b191afa8a8086eced95fd6542a3b7299073ca49e" filepath="internal/fileio/fileio.drift.md" line="0"></spec>
+    <spec id="output_intent.machine_readable" hash="5eb371350537c9e9abbcb760e44308b46d21c2f2" filepath="cli/output/output_intent.drift.md" line="0"></spec>
+    <spec id="output.diff_seed_label" hash="0ba4776ce085249e5589510fee0121faaff2ffdc" filepath="cli/output/output.drift.md" line="0"></spec>
+    <spec id="docs.chapter_04_add_feature" hash="06eb22c42fe857cc045badcdbaed50fe5c4e5540" filepath="docs.drift.md" line="0"></spec>
+    <spec id="model.provenance" hash="522683474224040f0f0a9c9d9b96ca49a6b3c924" filepath="model.drift.md" line="0"></spec>
+    <spec id="scanner.duplicate_marker" hash="0cad411d64a61cfec4a3ca575a268e6265a48e92" filepath="scanner/scanner.drift.md" line="0"></spec>
+    <spec id="cli.dispatch_lock_modes" hash="76692b3606eecf2eb48d64ed5edaa7a962a8e488" filepath="cli/cli.drift.md" line="0"></spec>
+    <spec id="cli.accept_format" hash="7b22cb143798d73de7d9276020d32e1f0650f77b" filepath="cli/cli.drift.md" line="0"></spec>
+    <spec id="output_intent.user_override" hash="3dd9484ea09c89f9593e72d490ca9d919a68a01d" filepath="cli/output/output_intent.drift.md" line="0"></spec>
+    <spec id="docs.concept_drift_event" hash="c79c76bc3b6ba5fe73b8482baa734755c5fce118" filepath="docs.drift.md" line="0"></spec>
+    <spec id="principles.no_read_side_effects" hash="1502ec83d1cd83a23162c53d15f521d1a4476da5" filepath="principles.drift.md" line="0"></spec>
+    <spec id="migrate.command" hash="5be844c0ce5816795529c4925f9e5e7747910eb2" filepath="migrate/migrate.drift.md" line="0"></spec>
+    <spec id="links.link_edges" hash="ec8161872c08358ba48688cacc7f06f3aee21239" filepath="core/links.drift.md" line="0"></spec>
+    <spec id="scanner.marker_content_read" hash="2b16d91a49d119fcffa6d2904ce066d354311266" filepath="scanner/scanner.drift.md" line="0"></spec>
+    <spec id="testutil.fixtures" hash="99ccbbe0628dd250ca554613cef121603a1e1db5" filepath="internal/testutil/testutil.drift.md" line="0"></spec>
+    <spec id="pinstore.baselines" hash="5a752aa24ec8754380e9d9d81431085cf67c0b48" filepath="statestore/statestore.drift.md" line="0"></spec>
+    <spec id="cli.coverage_command" hash="014989c10f9a5f7c0f5217d963445aa342a0d7ba" filepath="cli/cli.drift.md" line="0"></spec>
+    <spec id="orch.diff_closure" hash="86a325b7d7e23d825032501692ecf9adf56cedc9" filepath="orchestrator/orchestrator.drift.md" line="0"></spec>
+    <spec id="output_intent.explicit_contract" hash="54bacb5b12b50d999c848f3f4025a34d3520171c" filepath="cli/output/output_intent.drift.md" line="0"></spec>
+    <spec id="output.built_in_themes" hash="e21959763af58c7f56272b156b581011c927c9f5" filepath="cli/output/output.drift.md" line="0"></spec>
+    <spec id="core.closure_identity" hash="ef0ac0a06b04d6c0e2d176a3bfd27a997bf66341" filepath="core/core.drift.md" line="0"></spec>
+    <spec id="lines.hash_rule" hash="4ce6e767b6e87b7055ff0401ead1bd8f9dc0cbbc" filepath="scanner/lines.drift.md" line="0"></spec>
+    <spec id="orch.reconcile_markers" hash="5a29c92b3620bf4b8088356af9f3c08641115c74" filepath="orchestrator/orchestrator.drift.md" line="0"></spec>
+    <spec id="output.json_schema" hash="1f12608853b0613a5281112458757cebd5fc24d8" filepath="cli/output/output.drift.md" line="0"></spec>
+    <spec id="business_goals.communicate" hash="6f0cdc334f419712488da3170354df4e1620f648" filepath="business/goals/goals.drift.md" line="0"></spec>
+    <spec id="scanner.ref_parsing" hash="c79926a16c5382221f5fbd3c023a73a94c9f3b33" filepath="scanner/scanner.drift.md" line="0"></spec>
+    <spec id="lines.line_endings" hash="0a505e65d2cf7b586239464e7e27732e2698c8d1" filepath="scanner/lines.drift.md" line="0"></spec>
     <spec id="scanner.scanner_interface" hash="67c87af85060677ae23488fb403fd51f598b176f" filepath="scanner/scanner.drift.md" line="0"></spec>
-    <spec id="cli.no_bulk_accept" hash="df77539ddd39cc778d4096dc8c45c5a057c6c3c5" filepath="cli/cli.drift.md" line="0"></spec>
+    <spec id="markdown.ref_link" hash="77a1c64dbf9d77aff3aaad99f65a73b7a1900d5e" filepath="scanner/markdown.drift.md" line="0"></spec>
+    <spec id="cli.marker_example" hash="6a2b445cf00e3e81775074abd18258bb3ee285aa" filepath="cli/cli.drift.md" line="0"></spec>
+    <spec id="output.tty_detection" hash="f34718be8d426bd090d4d0b8ce21896376834582" filepath="cli/output/output.drift.md" line="0"></spec>
+    <spec id="principles.language_agnostic" hash="8779e68558595530029c367fc2f0ab930fa74b20" filepath="principles.drift.md" line="0"></spec>
+    <spec id="pinstore.initialized" hash="e7f00fc14b750d96df781195fe5b346765248e2e" filepath="statestore/statestore.drift.md" line="0"></spec>
+    <spec id="orch.diff_types" hash="b443a2b4a4e3e094b43366eeba5da5d7811465fe" filepath="orchestrator/orchestrator.drift.md" line="0"></spec>
+    <spec id="cli.init_template" hash="fdd5575dbdd08af4dff04bed59cdbc563dc1fbc8" filepath="cli/cli.drift.md" line="0"></spec>
+    <spec id="output_intent.metadata_single_source" hash="80c318a48d69a010893826f7536bd3e8d6577e0b" filepath="cli/output/output_intent.drift.md" line="0"></spec>
+    <spec id="fileio.session" hash="408d6f36c3798a02fe1bfd4a7ebebb8f2bcced44" filepath="internal/fileio/fileio.drift.md" line="0"></spec>
+    <spec id="output_intent.uniform_dispatch" hash="52475e0518be82ccdb5c312d9410ae3994153480" filepath="cli/output/output_intent.drift.md" line="0"></spec>
+    <spec id="core.reachability" hash="cc1b7a30a81dbc0ad9764ea57be962eb93bc3e80" filepath="core/core.drift.md" line="0"></spec>
+    <spec id="lines.pairing" hash="cd5e267a4f1900a8ddfe9c95ad7974683369d656" filepath="scanner/lines.drift.md" line="0"></spec>
+    <spec id="pinstore.dangling_edge_invariant" hash="74c5f826c84cf48807b1c198cf078ae85b7d57f5" filepath="statestore/statestore.drift.md" line="0"></spec>
+    <spec id="orch.error_sentinels" hash="79bd32366837c4bce2964fc654f306924b7b199b" filepath="orchestrator/orchestrator.drift.md" line="0"></spec>
+    <spec id="migrate.report" hash="5468969762f74572b4fdc3139cb13704c35e64e6" filepath="migrate/migrate.drift.md" line="0"></spec>
+    <spec id="cli.skill_marker_placement" hash="9dc7dbc4387a453eed6bb9cfb55b1ac64c6bc25a" filepath="cli/cli.drift.md" line="0"></spec>
+    <spec id="output_intent.interactive_default" hash="e5efeb9aaec881898dbc5889897c9509b351836c" filepath="cli/output/output_intent.drift.md" line="0"></spec>
+    <spec id="docs.concept_marker" hash="44932932bcf141bf198e909ec7c010287b58771a" filepath="docs.drift.md" line="0"></spec>
+    <spec id="cli.unknown_flag_rejection" hash="3e9847dc3d33e27fcabf35534d1a9b76d8b41402" filepath="cli/cli.drift.md" line="0"></spec>
+    <spec id="cli.todo_alignment_vs_correctness" hash="530c421f4b9d8cb0970eba61070ff44963aa5ff2" filepath="cli/cli.drift.md" line="0"></spec>
+    <spec id="output.theme_system" hash="d12f877036a3e130711a4869f866a0e30cb7f8e2" filepath="cli/output/output.drift.md" line="0"></spec>
+    <spec id="output_impl.id_predicates" hash="8ad3b5c97d08d18defe2ab427f08e5149d47e48d" filepath="cli/output/output_impl.drift.md" line="0"></spec>
+    <spec id="docs.chapter_07_change_spec" hash="baadc6ac580d10d5fe1892868bbdf51dafdaf114" filepath="docs.drift.md" line="0"></spec>
+    <spec id="output_intent.error_uniformity" hash="e254b8a0d0d9ad0ece79ec9383f8eaab47bafda8" filepath="cli/output/output_intent.drift.md" line="0"></spec>
+    <spec id="ci.test_matrix" hash="f8be1656be929b07ff4bd1873a8b32228a4755a7" filepath=".github/ci.drift.md" line="0"></spec>
+    <spec id="cli.help" hash="904b9204961eb39f355e235b81923cfb17df40d8" filepath="cli/cli.drift.md" line="0"></spec>
+    <spec id="output_intent.audiences" hash="77b86e96254c5db8fd8e000abfb51bae9d45a1e4" filepath="cli/output/output_intent.drift.md" line="0"></spec>
+    <spec id="output_intent.pipe_safe" hash="5fef2697cb3290df09f43a5fb770d5ae82b893f0" filepath="cli/output/output_intent.drift.md" line="0"></spec>
+    <spec id="output_impl.color_presenter" hash="b640faaf0f48ba37a286669e7ce0607fd053a9a9" filepath="cli/output/output_impl.drift.md" line="0"></spec>
+    <spec id="glossary.session" hash="0a06182fd01239881b4f795a18daa3b4387b6d48" filepath="glossary.drift.md" line="0"></spec>
+    <spec id="open_source_tools_drift.purpose" hash="466bcda61ef137bc6fe2c814bd6fed1e102d3e87" filepath="business/goals/build_open_source_tools/drift/open_source_tools.drift.md" line="0"></spec>
+    <spec id="cli.friction_override_constants" hash="33ee0d00931c374de0f9fdcc874230d3c4019115" filepath="cli/cli.drift.md" line="0"></spec>
+    <spec id="output_impl.theme_loader" hash="8e1d96b98a1ecf72fa96ba7718b2ae39e00874fb" filepath="cli/output/output_impl.drift.md" line="0"></spec>
+    <spec id="business_goals.create_best_practices" hash="f898b0cd49f633a0b5fc82ab8a765ecfcf5d9afd" filepath="business/goals/goals.drift.md" line="0"></spec>
+    <spec id="markdown.spec_section" hash="4a9164d9110a24c92f87bfd4e70bacacecf4ff82" filepath="scanner/markdown.drift.md" line="0"></spec>
+    <spec id="scan2.links" hash="e2eb1069c8d027c8c82ec41e6eaee984f863ce93" filepath="scanner/v2.drift.md" line="0"></spec>
+    <spec id="cli.command_meta" hash="5c25696c485562fd7d4c6e1f0c79f194d50ea219" filepath="cli/cli.drift.md" line="0"></spec>
+    <spec id="cli.status_and_check" hash="d4be7b86765dbf45ca35c3a3078b60e36debf659" filepath="cli/cli.drift.md" line="0"></spec>
+    <spec id="glossary.baseline" hash="cc65fe4a16f8e68d4742a83b2602727315992f28" filepath="glossary.drift.md" line="0"></spec>
+    <spec id="glossary.scan" hash="b06cefd459df21421d383189502a807c5d43bd25" filepath="glossary.drift.md" line="0"></spec>
+    <spec id="core.accept_action" hash="7c44ba6f6f89698c44c1debb9652efe8150092fd" filepath="core/core.drift.md" line="0"></spec>
+    <spec id="scanner.scan_orchestration" hash="605b0a3a15a29f505f86c0dc5202272aa5d53314" filepath="scanner/scanner.drift.md" line="0"></spec>
+    <spec id="cli.embedded_assets" hash="76261c222fa2106fd0611d474be2df83868a35d8" filepath="cli/cli.drift.md" line="0"></spec>
+    <spec id="output_impl.command_interface_impl" hash="d9ffc0b6e3324477d09fd689882091ef2a1003fa" filepath="cli/output/output_impl.drift.md" line="0"></spec>
+    <spec id="cli.help_flag" hash="899bd115b1d852fa1f62edb2445c61e63428cc5e" filepath="cli/cli.drift.md" line="0"></spec>
+    <spec id="output.global_flags" hash="6a2a597d3d8c9173860fbe2070f79a7519a86617" filepath="cli/output/output.drift.md" line="0"></spec>
+    <spec id="output.color_palette" hash="509da31d2f74660ef6fd31dddaa226627dee6d3c" filepath="cli/output/output.drift.md" line="0"></spec>
+    <spec id="eval.entry_point" hash="3cc2f34ff4e65abee5499d2c679c530dd4dec0bc" filepath="eval/eval.drift.md" line="0"></spec>
+    <spec id="glossary.closure" hash="84ab18e8f0f4d11c017bba8e57d14b7458dd72e4" filepath="glossary.drift.md" line="0"></spec>
+    <spec id="links.scanned_links" hash="c16bd0c25b43893c8d9a86d118a304e2453d9812" filepath="core/links.drift.md" line="0"></spec>
+    <spec id="scanner.marker_blanking" hash="6dbeca515c5c7ae0bc9b0840c88d0981267bdf2c" filepath="scanner/scanner.drift.md" line="0"></spec>
+    <spec id="pinstore.state_shape" hash="05a4988a8caa2d3dd735f6d1a52dbc68de9bf4c2" filepath="statestore/statestore.drift.md" line="0"></spec>
+    <spec id="orch.change_summary" hash="d50021146a6ce657b49bb8d96cbaa9019f78259b" filepath="orchestrator/orchestrator.drift.md" line="0"></spec>
+    <spec id="cli.command_flag_helpers" hash="1d802f984890413ade71c82e7b85265d9c5a55d0" filepath="cli/cli.drift.md" line="0"></spec>
+    <spec id="output.change_summary_format" hash="cb29e83a8796fc3eb1c88a1beed4ea88e6ec5bc7" filepath="cli/output/output.drift.md" line="0"></spec>
+    <spec id="output_impl.registry" hash="432c3bf2e30d9c89cd2752e394651df13a154e87" filepath="cli/output/output_impl.drift.md" line="0"></spec>
+    <spec id="business_goals.explore_and_discover" hash="871752e488d8dddeff726d9e41fcf8f53fc19700" filepath="business/goals/goals.drift.md" line="0"></spec>
+    <spec id="migrate.marker_rewrite" hash="c0afa64b5bf00969aaa54880fe9080244f86369f" filepath="migrate/migrate.drift.md" line="0"></spec>
+    <spec id="cli.friction_constants" hash="fa85692a3338ef200fb205090aa4a14889a716ff" filepath="cli/cli.drift.md" line="0"></spec>
+    <spec id="docs.chapter_08_remove_feature" hash="40642ff68160b3a65716cb9e0fae1c778204d392" filepath="docs.drift.md" line="0"></spec>
+    <spec id="thesis.conceptual_core" hash="93d4b75cb3b020cd6a316fdc4bd63148b6965de6" filepath="thesis.drift.md" line="0"></spec>
+    <spec id="lines.id_rule" hash="2c1a8fa49b7bb2438d167b96149fb30313c01337" filepath="scanner/lines.drift.md" line="0"></spec>
+    <spec id="cli.dispatch" hash="c1021b6288104799791657e6c7b7abb213fcc9e6" filepath="cli/cli.drift.md" line="0"></spec>
+    <spec id="cli.flag_stripping_impl" hash="4996e2ae9b933f80469b3d90bc33c8583a2901dc" filepath="cli/cli.drift.md" line="0"></spec>
+    <spec id="scanner.marker_pairing" hash="7042d2c77bdcdcfa5afdcf2324b1d17238d60efa" filepath="scanner/scanner.drift.md" line="0"></spec>
+    <spec id="markdown.module_file" hash="aea31168bc691f0f8942f4feba23e34d84257ec4" filepath="scanner/markdown.drift.md" line="0"></spec>
     <spec id="scanner.spec_id_format" hash="468ec547876bc619d74fa96e444cf995c5f70229" filepath="scanner/scanner.drift.md" line="0"></spec>
     <spec id="diff.unified_format" hash="dd30667300b7c0bdcc66cb659320c7231bba94c7" filepath="internal/diff/diff.drift.md" line="0"></spec>
+    <spec id="orch.accept_closure" hash="b1e0066c5f594c64c2addd86c62b7105bc2d89b9" filepath="orchestrator/orchestrator.drift.md" line="0"></spec>
+    <spec id="cli.prescriptive_error_contract" hash="972e1c3b52f403f79051df079c0195fd3dbe4596" filepath="cli/cli.drift.md" line="0"></spec>
+    <spec id="cli.legacy_run_entries" hash="06791a033f1b932bac1b900f5dbf7ed88216dd5c" filepath="cli/cli.drift.md" line="0"></spec>
+    <spec id="cli.gitignore_bootstrap" hash="1ca22690b8b5fdd62582385970e4c808e2e9941f" filepath="cli/cli.drift.md" line="0"></spec>
+    <spec id="output.dispatch_pipeline" hash="f32a540f803578f5baea6d3aff00019fba38ce2b" filepath="cli/output/output.drift.md" line="0"></spec>
+    <spec id="docs.chapter_02_getting_started" hash="11b4a15c4305a06b778b6e75bce2458b26d8fb52" filepath="docs.drift.md" line="0"></spec>
+    <spec id="cli.spec_audit_pattern" hash="762bd4c4d59ed70909c52ff4c993688841e7024d" filepath="cli/cli.drift.md" line="0"></spec>
+    <spec id="output.custom_theme" hash="577f93eda77f612b6bc69abe0cbcfdaa1bab51fb" filepath="cli/output/output.drift.md" line="0"></spec>
+    <spec id="principles.red_before_green" hash="8747684bcd3d2055220740fb8df9511c8b02cc70" filepath="principles.drift.md" line="0"></spec>
+    <spec id="core.evaluate_state" hash="91653aa08066a0952627d550b66213f64b290fdd" filepath="core/core.drift.md" line="0"></spec>
+    <spec id="output_impl.guardrail_test" hash="08b75f051f6514257707c0fe801450570e53ca28" filepath="cli/output/output_impl.drift.md" line="0"></spec>
+    <spec id="orch.diff_all" hash="63c682bd30573dcb463cf42a0d001779a7b7dcdf" filepath="orchestrator/orchestrator.drift.md" line="0"></spec>
     <spec id="cli.inspect_command" hash="170225dea954407b7f5f89c739a4cdbf6ad4cf1a" filepath="cli/cli.drift.md" line="0"></spec>
-    <spec id="open_source_tools_drift.developer_persona" hash="952004bd77845d666f526f5005281cdd0083ca42" filepath="business/goals/build_open_source_tools/drift/open_source_tools.drift.md" line="0"></spec>
-    <spec id="markdown.module_file" hash="aea31168bc691f0f8942f4feba23e34d84257ec4" filepath="scanner/markdown.drift.md" line="0"></spec>
-    <spec id="orch.node_lookup_helpers" hash="b718af63c4e3c65e07ce0fad9683304150972519" filepath="orchestrator/orchestrator.drift.md" line="0"></spec>
-    <spec id="cli.command_meta" hash="5c25696c485562fd7d4c6e1f0c79f194d50ea219" filepath="cli/cli.drift.md" line="0"></spec>
-    <spec id="cli.help" hash="904b9204961eb39f355e235b81923cfb17df40d8" filepath="cli/cli.drift.md" line="0"></spec>
-    <spec id="cli.todo_alignment_vs_correctness" hash="530c421f4b9d8cb0970eba61070ff44963aa5ff2" filepath="cli/cli.drift.md" line="0"></spec>
-    <spec id="output.global_flags" hash="6a2a597d3d8c9173860fbe2070f79a7519a86617" filepath="cli/output/output.drift.md" line="0"></spec>
-    <spec id="docs.chapter_05_fix_bug" hash="3b487994b2a10603040b0d083a7952b030c1892b" filepath="docs.drift.md" line="0"></spec>
-    <spec id="core.scan_coverage" hash="cb3ebe0ccbe2066e1654c16a987dc741125e89f4" filepath="core/core.drift.md" line="0"></spec>
-    <spec id="core.algorithm_types" hash="357a843f7de189dd2c567a0e8af7c7acb9217b24" filepath="core/core.drift.md" line="0"></spec>
-    <spec id="output_intent.pipe_safe" hash="5fef2697cb3290df09f43a5fb770d5ae82b893f0" filepath="cli/output/output_intent.drift.md" line="0"></spec>
-    <spec id="cli.status_and_check" hash="fe12dfa37b203c629f49a0dcb3569276d05dfbd1" filepath="cli/cli.drift.md" line="0"></spec>
-    <spec id="cli.friction_telemetry_shape" hash="fcd0910554944f5844da5ea1fbe6efa0d06e226a" filepath="cli/cli.drift.md" line="0"></spec>
-    <spec id="output.json_schema" hash="1f12608853b0613a5281112458757cebd5fc24d8" filepath="cli/output/output.drift.md" line="0"></spec>
-    <spec id="output_impl.id_predicates" hash="8ad3b5c97d08d18defe2ab427f08e5149d47e48d" filepath="cli/output/output_impl.drift.md" line="0"></spec>
-    <spec id="ci.release_snapshot" hash="7bb100f7e1b47a9b75efc1ffcb1408be270e42a6" filepath=".github/ci.drift.md" line="0"></spec>
-    <spec id="testutil.constructors" hash="73a2e6fc6bcf51f428f4351189908688a7e93ada" filepath="internal/testutil/testutil.drift.md" line="0"></spec>
-    <spec id="output_intent.themable_output" hash="8e0492c72eff8910179dc393b948b336a39a1cf9" filepath="cli/output/output_intent.drift.md" line="0"></spec>
-    <spec id="docs.concept_drift_event" hash="c79c76bc3b6ba5fe73b8482baa734755c5fce118" filepath="docs.drift.md" line="0"></spec>
-    <spec id="scanner.duplicate_spec" hash="975dac06993895731e96e0f92669ddb2f1fcb6ba" filepath="scanner/scanner.drift.md" line="0"></spec>
-    <spec id="fileio.name_validation" hash="c9dbc436bb8a4607bbbf6def7bb3d6e4fd4c5410" filepath="internal/fileio/fileio.drift.md" line="0"></spec>
-    <spec id="docs.concept_closure" hash="6fbd43129a22f7bb8e9816e32730007f1019bcba" filepath="docs.drift.md" line="0"></spec>
-    <spec id="glossary.marker" hash="87f4d5d7c9f5f7fcc48bf34440fd811395bf2022" filepath="glossary.drift.md" line="0"></spec>
-    <spec id="glossary.closure" hash="84ab18e8f0f4d11c017bba8e57d14b7458dd72e4" filepath="glossary.drift.md" line="0"></spec>
-    <spec id="business_goals.create_best_practices" hash="f898b0cd49f633a0b5fc82ab8a765ecfcf5d9afd" filepath="business/goals/goals.drift.md" line="0"></spec>
-    <spec id="scanner.marker_pairing" hash="7042d2c77bdcdcfa5afdcf2324b1d17238d60efa" filepath="scanner/scanner.drift.md" line="0"></spec>
-    <spec id="markdown.imports_section" hash="d6eb3e47abe5916e0d1b78207b00e52eaf56bdd1" filepath="scanner/markdown.drift.md" line="0"></spec>
-    <spec id="pinstore.baselines" hash="5a752aa24ec8754380e9d9d81431085cf67c0b48" filepath="statestore/statestore.drift.md" line="0"></spec>
-    <spec id="orch.change_summary" hash="0d618706088ceb1ffaf9cad270ede690bb71e71e" filepath="orchestrator/orchestrator.drift.md" line="0"></spec>
-    <spec id="output.modes" hash="69dc62bc5b2770c1cf82081a012f8f6a8bd4815c" filepath="cli/output/output.drift.md" line="0"></spec>
-    <spec id="markdown.content_read" hash="7df52209b8b61360c12838e684398d2442512a6f" filepath="scanner/markdown.drift.md" line="0"></spec>
-    <spec id="pinstore.save" hash="64b7d5e468bbe26a58f6ea570494fc8be90affc7" filepath="statestore/statestore.drift.md" line="0"></spec>
-    <spec id="docs.pedagogy" hash="efe578f21811c9edc9d4c95d28c3c817413a58c2" filepath="docs.drift.md" line="0"></spec>
-    <spec id="docs.chapter_01_why_drift_exists" hash="7ef827b67a2a91a554518d22c0ee41e61b73bc5b" filepath="docs.drift.md" line="0"></spec>
-    <spec id="lines.pairing" hash="cd5e267a4f1900a8ddfe9c95ad7974683369d656" filepath="scanner/lines.drift.md" line="0"></spec>
-    <spec id="diff.range_format" hash="8e3788acff724474bd9ec23a4d1ee6d8e59cf9af" filepath="internal/diff/diff.drift.md" line="0"></spec>
-    <spec id="pinstore.not_found" hash="eebffb0fa1ccf334f6905c03c35ae1d5a68aef77" filepath="statestore/statestore.drift.md" line="0"></spec>
-    <spec id="migrate.old_commands" hash="67e45389045a085f09d7863c027e5d7dd8ed68fd" filepath="migrate/migrate.drift.md" line="0"></spec>
-    <spec id="output_impl.presenter_interface" hash="8f265b285568ce03a2e6bd41c427935a8792ff16" filepath="cli/output/output_impl.drift.md" line="0"></spec>
-    <spec id="markdown.commonmark_only" hash="0f861a0801a3bfd1f456388e5ff68383e2701fc7" filepath="scanner/markdown.drift.md" line="0"></spec>
-    <spec id="lines.after_close" hash="3973d3bf72e77c9c85e982279db517dd74e5c6d7" filepath="scanner/lines.drift.md" line="0"></spec>
-    <spec id="migrate.marker_rewrite" hash="c0afa64b5bf00969aaa54880fe9080244f86369f" filepath="migrate/migrate.drift.md" line="0"></spec>
-    <spec id="output_intent.audiences" hash="77b86e96254c5db8fd8e000abfb51bae9d45a1e4" filepath="cli/output/output_intent.drift.md" line="0"></spec>
-    <spec id="output_impl.package_layout" hash="71dcc759e6ebfe6378d6505c51b957b928afcfca" filepath="cli/output/output_impl.drift.md" line="0"></spec>
-    <spec id="testutil.finders" hash="c588964a58acafe7ba9623b5efa0c4f00c30d2aa" filepath="internal/testutil/testutil.drift.md" line="0"></spec>
-    <spec id="cli.command_flag_helpers" hash="1d802f984890413ade71c82e7b85265d9c5a55d0" filepath="cli/cli.drift.md" line="0"></spec>
-    <spec id="docs.chapter_03_add_drift_to_project" hash="80803a73e8ed70de626b75ff00f4818e95faa441" filepath="docs.drift.md" line="0"></spec>
-    <spec id="principles.portable_binary" hash="db7e9c30f52195ee6a988036856f22593f1d9d48" filepath="principles.drift.md" line="0"></spec>
-    <spec id="core.reachability" hash="cc1b7a30a81dbc0ad9764ea57be962eb93bc3e80" filepath="core/core.drift.md" line="0"></spec>
-    <spec id="scanner.text_file_detection" hash="66d72f2daac58965a69b2ccaeab953f7493fd5d8" filepath="scanner/scanner.drift.md" line="0"></spec>
+    <spec id="principles.pinned_dependencies" hash="cc3784c557af105b88fa2a94964b815ba64a869d" filepath="principles.drift.md" line="0"></spec>
+    <spec id="migrate.plan_then_write" hash="77ebd58af50dd00433b9d351947e6f312a5bd831" filepath="migrate/migrate.drift.md" line="0"></spec>
+    <spec id="output.color_default" hash="fb7bde936c3197a322c413812900b58fb7836c34" filepath="cli/output/output.drift.md" line="0"></spec>
+    <spec id="output_impl.help_generator" hash="740c77c7b6aefef08026be5ac38273c0325fa386" filepath="cli/output/output_impl.drift.md" line="0"></spec>
+    <spec id="docs.concept_friction" hash="4841c54cc71438eceea7ed50ec75341a47c48bde" filepath="docs.drift.md" line="0"></spec>
+    <spec id="core.closure_event_ordering" hash="d893bf3848be6f0cf5f9a3ddc191d2dc19a16333" filepath="core/core.drift.md" line="0"></spec>
     <spec id="lines.parameters" hash="ef0a0e6c7bac6c7910df0eaf439dc6f995267ca8" filepath="scanner/lines.drift.md" line="0"></spec>
-    <spec id="orch.todo" hash="35e4ff9c1a7e85af442f29a944d984a30b4c19f0" filepath="orchestrator/orchestrator.drift.md" line="0"></spec>
-    <spec id="cli.skill_decision_tree" hash="b967714d7ff514bc34c8b5949ba804134c4c99d0" filepath="cli/cli.drift.md" line="0"></spec>
-    <spec id="model.provenance" hash="978c2add659ebe693610311b238fec077ab762ef" filepath="model.drift.md" line="0"></spec>
-    <spec id="core.closure_event_ordering" hash="560b39a9f66137ec6a28e5f031bacbcfc33860b8" filepath="core/core.drift.md" line="0"></spec>
-    <spec id="core.closure_identity" hash="ef0ac0a06b04d6c0e2d176a3bfd27a997bf66341" filepath="core/core.drift.md" line="0"></spec>
-    <spec id="scan2.markers" hash="39d536f38f6d2b60eb571558dc417d71c6a6d728" filepath="scanner/v2.drift.md" line="0"></spec>
-    <spec id="migrate.markdown_links" hash="f7c23ce9fe4d384091e6f5a428f500a1042f89e6" filepath="migrate/migrate.drift.md" line="0"></spec>
+    <spec id="fileio.read" hash="b4c13f90656abefef396b1303e2568312639f769" filepath="internal/fileio/fileio.drift.md" line="0"></spec>
+    <spec id="output.color_mode" hash="7ca1746e04d0172066b6fad183aefa7875d639c5" filepath="cli/output/output.drift.md" line="0"></spec>
+    <spec id="glossary.citer" hash="1220a31db15745c8ec0433e9198778d930610b89" filepath="glossary.drift.md" line="0"></spec>
+    <spec id="core.provenance_closure" hash="4833bf318272ac0cd64e8ec5ca95b3e63d33a746" filepath="core/core.drift.md" line="0"></spec>
     <spec id="scanner.spec_xml_types" hash="2a1b281e9fbc34531a8e416e7a2f51f29817dd58" filepath="scanner/scanner.drift.md" line="0"></spec>
-    <spec id="lines.errors" hash="5c0528492c6b798dad4cc980ec5b8beaeed5755b" filepath="scanner/lines.drift.md" line="0"></spec>
-    <spec id="cli.flag_stripping_impl" hash="4996e2ae9b933f80469b3d90bc33c8583a2901dc" filepath="cli/cli.drift.md" line="0"></spec>
-    <spec id="ci.test_matrix" hash="f8be1656be929b07ff4bd1873a8b32228a4755a7" filepath=".github/ci.drift.md" line="0"></spec>
+    <spec id="scanner.ignore_span" hash="5d7ed980a24cf85a61c51215931aa82bf1dda206" filepath="scanner/scanner.drift.md" line="0"></spec>
+    <spec id="migrate.broken_refs" hash="935955376b3ec4ffb222a91cf4fda5de9d7f0475" filepath="migrate/migrate.drift.md" line="0"></spec>
+    <spec id="cli.no_bulk_accept" hash="dfa4dc138944b77550a0db6bebf578f1ab8cedc0" filepath="cli/cli.drift.md" line="0"></spec>
+    <spec id="cli.references" hash="107f2bd0170aceeb9eefb4fd76add001753e0064" filepath="cli/cli.drift.md" line="0"></spec>
+    <spec id="cli.friction_error_type" hash="790384f7f654879fc629548bf3c58c5edd3ae259" filepath="cli/cli.drift.md" line="0"></spec>
+    <spec id="scanner.range_markers" hash="649206d7f9fd233aac29911770f13853ac2ccf7e" filepath="scanner/scanner.drift.md" line="0"></spec>
+    <spec id="scan2.spec_files" hash="a0e64fadcad6cb0d411f509bc4e54876de3b9f87" filepath="scanner/v2.drift.md" line="0"></spec>
+    <spec id="cli.accept_friction_block" hash="b1d2762fbea8555e7ef8803bbcca21a1d9c884cc" filepath="cli/cli.drift.md" line="0"></spec>
+    <spec id="output_intent.stdlib_only" hash="d17138a14aeded6dfed52b28f9d3ae7cd42f7aca" filepath="cli/output/output_intent.drift.md" line="0"></spec>
+    <spec id="output.plain_mode" hash="1e7120fc0c5cb7c5f30f26ec98e617adc20133ee" filepath="cli/output/output.drift.md" line="0"></spec>
+    <spec id="output.uniform_prechecks" hash="d047a88104ad245fabb6fd03dc173454877f7845" filepath="cli/output/output.drift.md" line="0"></spec>
+    <spec id="docs.pedagogy" hash="efe578f21811c9edc9d4c95d28c3c817413a58c2" filepath="docs.drift.md" line="0"></spec>
+    <spec id="lines.sigil" hash="6e5230752ecad44f2f99ac672f68681316f0301d" filepath="scanner/lines.drift.md" line="0"></spec>
+    <spec id="orch.coverage_report" hash="015916622208d0b2f24601653003ceb6d341db3e" filepath="orchestrator/orchestrator.drift.md" line="0"></spec>
+    <spec id="output.json_always_plain" hash="7b80e54b05a127aef0437961af638d3431953026" filepath="cli/output/output.drift.md" line="0"></spec>
+    <spec id="ci.release_snapshot" hash="7bb100f7e1b47a9b75efc1ffcb1408be270e42a6" filepath=".github/ci.drift.md" line="0"></spec>
+    <spec id="core.algorithm_types" hash="4fe503d7957970ae34eb8ddeddae6fd408b72d9b" filepath="core/core.drift.md" line="0"></spec>
+    <spec id="scanner.files_walked" hash="fb3333e05b07e8b3edd263130ac39a07fe23309b" filepath="scanner/scanner.drift.md" line="0"></spec>
+    <spec id="output.global_flag_stripping" hash="32892ed08199d8274db4c87ee947d3fc1b997734" filepath="cli/output/output.drift.md" line="0"></spec>
+    <spec id="docs.chapter_01_why_drift_exists" hash="7ef827b67a2a91a554518d22c0ee41e61b73bc5b" filepath="docs.drift.md" line="0"></spec>
+    <spec id="scanner.ignore_file" hash="f51d857875860e69ce1d7b71fcb21b6f32f6c6a6" filepath="scanner/scanner.drift.md" line="0"></spec>
+    <spec id="markdown.imports_section" hash="d6eb3e47abe5916e0d1b78207b00e52eaf56bdd1" filepath="scanner/markdown.drift.md" line="0"></spec>
+    <spec id="lines.counts" hash="4347cced118db37807b7519c6f137fd1e2864596" filepath="scanner/lines.drift.md" line="0"></spec>
+    <spec id="fileio.name_validation" hash="c9dbc436bb8a4607bbbf6def7bb3d6e4fd4c5410" filepath="internal/fileio/fileio.drift.md" line="0"></spec>
+    <spec id="output_impl.plain_presenter" hash="c9e8448c3fd8433daf3a6fa327de783a1da8f096" filepath="cli/output/output_impl.drift.md" line="0"></spec>
+    <spec id="docs.chapter_05_fix_bug" hash="3b487994b2a10603040b0d083a7952b030c1892b" filepath="docs.drift.md" line="0"></spec>
+    <spec id="core.validate" hash="c999b3c08a35db649966f448c48f19250c253e80" filepath="core/core.drift.md" line="0"></spec>
+    <spec id="core.copy_helpers" hash="6f39a892e3b952d0d7f32ae70f9fbf14c5e566f5" filepath="core/core.drift.md" line="0"></spec>
+    <spec id="pinstore.not_found" hash="eebffb0fa1ccf334f6905c03c35ae1d5a68aef77" filepath="statestore/statestore.drift.md" line="0"></spec>
+    <spec id="scanner.missing_id" hash="d8ca2869b16a4fc245b98db778ee175fca63f2ed" filepath="scanner/scanner.drift.md" line="0"></spec>
+    <spec id="lines.ignore_spans" hash="a345f81eadc1e211b47829774382b5a3a99f02cf" filepath="scanner/lines.drift.md" line="0"></spec>
+    <spec id="testutil.finders" hash="c588964a58acafe7ba9623b5efa0c4f00c30d2aa" filepath="internal/testutil/testutil.drift.md" line="0"></spec>
+    <spec id="cli.config_command" hash="4a85c462114afa7394ed8eae057dbf8dd456298d" filepath="cli/cli.drift.md" line="0"></spec>
+    <spec id="docs.chapter_03_add_drift_to_project" hash="80803a73e8ed70de626b75ff00f4818e95faa441" filepath="docs.drift.md" line="0"></spec>
+    <spec id="open_source_tools_drift.ci_persona" hash="5f855330eeb01a542b4292d279c8157d311b6a2a" filepath="business/goals/build_open_source_tools/drift/open_source_tools.drift.md" line="0"></spec>
+    <spec id="scan2.one_x" hash="9a4d7d8abab955572075e551839b7ea2af3f43e6" filepath="scanner/v2.drift.md" line="0"></spec>
+    <spec id="testutil.constructors" hash="73a2e6fc6bcf51f428f4351189908688a7e93ada" filepath="internal/testutil/testutil.drift.md" line="0"></spec>
+    <spec id="migrate.spec_conversion" hash="ad95f2bdb6b9a17f2398822158230f8b294dcb51" filepath="migrate/migrate.drift.md" line="0"></spec>
+    <spec id="lines.locations" hash="1788a733685075f3877cd60119194955b8218df5" filepath="scanner/lines.drift.md" line="0"></spec>
+    <spec id="fileio.remove" hash="ca07345e82c844a876aa7ff332a10f1b177fdf09" filepath="internal/fileio/fileio.drift.md" line="0"></spec>
+    <spec id="fileio.platform_syscalls" hash="1f6169e53a01a3e39a79a9b927a3d71d8c1609d1" filepath="internal/fileio/fileio.drift.md" line="0"></spec>
+    <spec id="migrate.preconditions" hash="298fd78a9fd2fa4d63fdaec89716a2107f1c3aa5" filepath="migrate/migrate.drift.md" line="0"></spec>
+    <spec id="migrate.old_commands" hash="67e45389045a085f09d7863c027e5d7dd8ed68fd" filepath="migrate/migrate.drift.md" line="0"></spec>
+    <spec id="cli.theme_listing" hash="6f85566fb37ebc195d07296c5c21e017fccbb0dc" filepath="cli/cli.drift.md" line="0"></spec>
+    <spec id="output_impl.json_presenter" hash="70aab7f1be23e36beac1b65f3e68b827b14be309" filepath="cli/output/output_impl.drift.md" line="0"></spec>
+    <spec id="output.code_colorization" hash="4f851d26139cdb21e1c82c8d5f465a197ad90357" filepath="cli/output/output.drift.md" line="0"></spec>
+    <spec id="docs.concept_closure" hash="6fbd43129a22f7bb8e9816e32730007f1019bcba" filepath="docs.drift.md" line="0"></spec>
+    <spec id="glossary.ref" hash="2a4d6478a09583d80ba78d88b6b9fc401f21a72d" filepath="glossary.drift.md" line="0"></spec>
+    <spec id="output.version_in_dispatch" hash="680afcb5702e316862576414baa4b576ec4d20d3" filepath="cli/output/output.drift.md" line="0"></spec>
+    <spec id="principles.friction" hash="14101a3c92b301cbdf7d7e34b649bdcc29e007aa" filepath="principles.drift.md" line="0"></spec>
+    <spec id="scanner.hash_sha1" hash="b8621666e0108002b4c6df66a5aa22acca078e28" filepath="scanner/scanner.drift.md" line="0"></spec>
   </specs>
   <markers>
-    <marker id="ocolinspect" hash="e04e7f590caf05439f59771a85498aece33842ee" filepath="cli/output/color.go" line="399" endline="412"></marker>
-    <marker id="opcov" hash="79b3ae3d44c65c60438444a695c294a89a9aae26" filepath="cli/output/plain.go" line="229" endline="305"></marker>
-    <marker id="docsteer" hash="312e7823a502bf06656accec15c7cc7faad04d9c" filepath="docs/07-how-to-change-a-spec.md" line="11" endline="105"></marker>
-    <marker id="docnav8" hash="0c4ed70409ea493012e7847efec700f827f3d718" filepath="docs/08-how-to-remove-a-feature.md" line="109" endline="111"></marker>
-    <marker id="fread" hash="84f545fd60fca987a8fa1979d1584fec3ecf4aab" filepath="internal/fileio/fileio.go" line="109" endline="128"></marker>
-    <marker id="mgtypes" hash="649f970465599466a4bb7fb36845716a440e7fcf" filepath="migrate/migrate.go" line="24" endline="64"></marker>
-    <marker id="lmain" hash="f4c7f120246d51d9bfda61b5a1fe4436beda1109" filepath="scanner/lines.go" line="94" endline="153"></marker>
-    <marker id="pinit" hash="bee2b0379e4451e25c1dbeef1699e2e5d448812c" filepath="statestore/pin_file.go" line="56" endline="67"></marker>
-    <marker id="docnav2" hash="a01e6b0896410cc1ad7d3df0e4ccfbe80482e742" filepath="docs/02-getting-started.md" line="111" endline="113"></marker>
-    <marker id="lsig" hash="307f626452e7590a525b5a0136ef8da00ca44a02" filepath="scanner/lines.go" line="32" endline="58"></marker>
     <marker id="ltypes" hash="c8d9f1051e03c727560c552985ae9924770f50ae" filepath="scanner/lines.go" line="60" endline="92"></marker>
-    <marker id="ci_release_snapshot" hash="6476ed3c0ec59f7bf82ae592af75bb16dfa71808" filepath=".github/workflows/release.yml" line="50" endline="78"></marker>
-    <marker id="chelp" hash="6fda30eecb669c2f568349c589b400ce3e8458ce" filepath="cli/registry.go" line="36" endline="47"></marker>
+    <marker id="signor" hash="ea48548b6b8f2f33cc4d69d95e342f8b78c4ae29" filepath="scanner/scanner.go" line="101" endline="108"></marker>
     <marker id="auth_login" hash="7de210fca1d1eb940233d8a64b3e5bfac218e56f" filepath="cli/skill.md" line="83" endline="93"></marker>
-    <marker id="docfix" hash="c8a7ceecb8dc7c26890fc0c4c644a32cf276302d" filepath="docs/05-how-to-fix-a-bug.md" line="11" endline="135"></marker>
-    <marker id="fwrite" hash="23e412b7d33357783cd23278468e1dee79fd0ea1" filepath="internal/fileio/fileio.go" line="130" endline="160"></marker>
-    <marker id="pload" hash="1b9880e1a6d7c199775cb51a127b50e171bf4047" filepath="statestore/pin_file.go" line="102" endline="156"></marker>
-    <marker id="psave" hash="38c69388434b54d5986981c713f8de8c684e95dd" filepath="statestore/pin_file.go" line="158" endline="202"></marker>
-    <marker id="pval" hash="3a273eaa0f137972b194ac6b83632606152c2e23" filepath="statestore/pin_file.go" line="204" endline="236"></marker>
-    <marker id="docaddp_ex" hash="8fa13c856b5ab4090e3a8a6c7f11f3869f1f803e" filepath="docs/03-how-to-add-drift-to-a-project.md" line="157" endline="168"></marker>
-    <marker id="cskill" hash="a34b51e2e98f148a9afee76ec71a3688ae5e9dc2" filepath="cli/commands/skill.go" line="11" endline="16"></marker>
-    <marker id="opres" hash="2ee2f4d8a90a7581ce789e64620afbf68d674a5f" filepath="cli/output/presenter.go" line="3" endline="47"></marker>
-    <marker id="ctypes" hash="767c40929936301ceb343c4db9287f8e7794165f" filepath="core/core.go" line="12" endline="158"></marker>
-    <marker id="cedge" hash="594ecbce5fdf6e85898fe6111cea3dba1dd49f04" filepath="core/core.go" line="942" endline="978"></marker>
-    <marker id="mgmark" hash="2abb4429b3def89ed4ca0c676b142ef6d3e8fa7e" filepath="migrate/migrate.go" line="418" endline="500"></marker>
-    <marker id="odiff" hash="de9fec56f4842104663cc247b5fac82e27704423" filepath="orchestrator/orchestrator.go" line="518" endline="737"></marker>
-    <marker id="sscn2" hash="d5553765e0953abe04b0c742b214cc871e23f8d6" filepath="scanner/scanner.go" line="156" endline="188"></marker>
-    <marker id="smpair" hash="5cb66903460fe36b24ce2f01b62ca1b0f5c2154d" filepath="scanner/scanner.go" line="629" endline="764"></marker>
-    <marker id="selfhost" hash="a202758baa6d9710f4faadc430c6e6ad4115b3dd" filepath="README.md" line="84" endline="89"></marker>
-    <marker id="cinitcmd" hash="8b48a8acf18c7a764da72773d4d8f2c9ccdf229b" filepath="cli/commands/init.go" line="11" endline="47"></marker>
-    <marker id="obldc" hash="7a7e0a6794ce5b629300cc7bf28877b8a4d296e3" filepath="cli/output/build.go" line="17" endline="38"></marker>
-    <marker id="oblde" hash="a3671d60f6b611e1590e3f4e41db77a1ee89abdc" filepath="cli/output/build.go" line="40" endline="82"></marker>
-    <marker id="otty" hash="b48edc6b971ed385bfc220bbdf191de989dd9a7b" filepath="cli/output/tty.go" line="10" endline="145"></marker>
-    <marker id="ccopy" hash="f236cafb5e9c8b5aa5328669ad2c5cbe47ccbeec" filepath="core/core.go" line="903" endline="940"></marker>
-    <marker id="tsha" hash="60bfea33b15176275d3fcf9d9330a99ae6e3fb2b" filepath="internal/testutil/testutil.go" line="169" endline="176"></marker>
-    <marker id="ci_test_matrix" hash="6648f47b72b8b4957029aa809decaade8dc6959a" filepath=".github/workflows/test.yml" line="3" endline="38"></marker>
-    <marker id="cstrip" hash="6187efd0e4ec53a2e59d0f751edd1c2d9cd12825" filepath="cli/cli.go" line="141" endline="159"></marker>
-    <marker id="cthml" hash="be8c54d5fcc6274499594ca143623e4155d66e74" filepath="cli/commands/config.go" line="79" endline="89"></marker>
-    <marker id="sspec" hash="ce1ab0d2fe00d488d3e6d1c7d2e82a83a7f12992" filepath="scanner/scanner.go" line="212" endline="264"></marker>
-    <marker id="cdoctor" hash="0fcd7aaa828d0a1dbeee58198f115b7733f07b2e" filepath="cli/commands/doctor.go" line="12" endline="45"></marker>
-    <marker id="opkg" hash="a975e1ea3d2c35927fa5e4d5fb02b949b4735a7e" filepath="cli/output/result.go" line="19" endline="28"></marker>
-    <marker id="docwhy_ex" hash="90f2e50e53678836f436d305f20361fa893d1493" filepath="docs/01-why-drift-exists.md" line="81" endline="91"></marker>
-    <marker id="docfeat_ex" hash="9379fa030068cc4984a3644d683db29e32d326e0" filepath="docs/04-how-to-add-a-feature.md" line="87" endline="96"></marker>
-    <marker id="tfix" hash="71be837796b8b16bfc29213ff7c0ede4a3244bfd" filepath="internal/testutil/testutil.go" line="200" endline="226"></marker>
-    <marker id="lparam" hash="7d4b16e22781c39fcd2dbabf1ca2e40d80b35c26" filepath="scanner/lines.go" line="314" endline="394"></marker>
-    <marker id="sidfmt" hash="5e25fca76f973dda4b593ec1b2e33fecdf571496" filepath="scanner/scanner.go" line="457" endline="461"></marker>
-    <marker id="cnobulk" hash="ef39a94f2076ecbae28c5c78a8950e4f340aca74" filepath="cli/commands/accept.go" line="47" endline="87"></marker>
-    <marker id="fover" hash="16aefc0f52bab49e4c4f02656541685a36cb1626" filepath="cli/commands/friction.go" line="22" endline="33"></marker>
-    <marker id="cstatus" hash="eb4046066c3b10953833fa9f55d82b7129b6a34c" filepath="cli/commands/status.go" line="10" endline="49"></marker>
-    <marker id="ctodo" hash="f16d917c4f030acdfd2cb9e1a2ba163e213c4449" filepath="core/core.go" line="363" endline="380"></marker>
-    <marker id="docnavs" hash="19a8deb569d14a8b6ebcb97b915792006471648f" filepath="docs/index.md" line="49" endline="51"></marker>
-    <marker id="mgtext" hash="b3d629811eff85b69ec30b392309eb79f5c10cf8" filepath="migrate/report.go" line="202" endline="248"></marker>
-    <marker id="scode" hash="3d2d710c1a32943aae745436e4f953d2b56d71f8" filepath="scanner/scanner.go" line="19" endline="88"></marker>
-    <marker id="pnope" hash="971c8527ce0cb203a3a7b888975ab99c37d0caf8" filepath="statestore/pin_file.go" line="14" endline="22"></marker>
-    <marker id="ferr" hash="6035e23dff18e59b8b1e6c89cc13cd3598009525" filepath="cli/commands/friction.go" line="118" endline="127"></marker>
-    <marker id="ojson" hash="4faab3bb5cd316724e1752dd4a26dbed94e8c28a" filepath="cli/output/json.go" line="14" endline="361"></marker>
-    <marker id="ojcov" hash="6d3f643c2a803b64809b830b20a588c494180546" filepath="cli/output/json.go" line="363" endline="443"></marker>
-    <marker id="docaddp" hash="674ddae656b5d0645e613bb8359a90d8928fb509" filepath="docs/03-how-to-add-drift-to-a-project.md" line="28" endline="153"></marker>
     <marker id="docrefac" hash="6be201615013824040d305ac988ea9a356643963" filepath="docs/06-how-to-refactor-a-module.md" line="11" endline="97"></marker>
-    <marker id="mgwrite" hash="c0404dfd55a1bd007d2d021933c19da87d1f3316" filepath="migrate/migrate.go" line="735" endline="809"></marker>
-    <marker id="scon" hash="1e8ee478526f3130d78f8a463eefe650664f17b6" filepath="scanner/content.go" line="10" endline="55"></marker>
-    <marker id="lpair" hash="bdfb9e265a01943f26cdf93eb295a10c0b718a81" filepath="scanner/lines.go" line="396" endline="446"></marker>
-    <marker id="smiss" hash="137a9530f43064edecaee7f72507ce878525be1e" filepath="scanner/scanner.go" line="452" endline="456"></marker>
-    <marker id="pbase" hash="2c4c247efbccf2d3ab7d4f33f5c561b2a7bbc657" filepath="statestore/baselines.go" line="16" endline="106"></marker>
-    <marker id="ocsum" hash="d9d482a7a4d783b128aa75d4570166d1b68c2d52" filepath="cli/output/plain.go" line="170" endline="208"></marker>
-    <marker id="docnav5" hash="02da729a592bda57a33160b22a1cc74ca3107166" filepath="docs/05-how-to-fix-a-bug.md" line="155" endline="157"></marker>
-    <marker id="mcon" hash="292cbcc9eaf41eaf2abf4292ae09ba5123c56fca" filepath="scanner/content.go" line="57" endline="90"></marker>
-    <marker id="portable_binary" hash="d7d762c511419505dca201f47bec77003e29b95e" filepath="scripts/release.sh" line="41" endline="57"></marker>
-    <marker id="ocpcov" hash="92fa63c006c0eef6e8e45607631f3d0cc98c7928" filepath="cli/output/color.go" line="288" endline="369"></marker>
-    <marker id="opstatus" hash="a382d143986bfe9063af52ea410a0403faeecccf" filepath="cli/output/plain.go" line="307" endline="608"></marker>
-    <marker id="cflag" hash="cdb1207fac82035ff46673d2062cea4909bda6c5" filepath="cli/registry.go" line="49" endline="92"></marker>
-    <marker id="skillaudit" hash="e56f0a95b445a1665c95beb664c6257ef555dfd5" filepath="cli/skill.md" line="362" endline="430"></marker>
-    <marker id="docstart_ex" hash="5cc4e99d2189f04070a0fc577c3f70fd4c478b24" filepath="docs/02-getting-started.md" line="96" endline="107"></marker>
-    <marker id="docnav4" hash="d7aa2c91805c679129dbc613c2975bf8f36295c3" filepath="docs/04-how-to-add-a-feature.md" line="100" endline="102"></marker>
+    <marker id="pinned_dependencies" hash="35a6df40182b78fa4bffd882d7152a3d18a5971e" filepath="go.mod" line="5" endline="10"></marker>
+    <marker id="crfmt" hash="a39dac67be93f41ca5e685523120bcc5672169ab" filepath="cli/commands/accept.go" line="15" endline="90"></marker>
+    <marker id="ocolinspect" hash="e04e7f590caf05439f59771a85498aece33842ee" filepath="cli/output/color.go" line="399" endline="412"></marker>
+    <marker id="opres" hash="2ee2f4d8a90a7581ce789e64620afbf68d674a5f" filepath="cli/output/presenter.go" line="3" endline="47"></marker>
+    <marker id="sdupm" hash="7a9895e9e77f75f73ca1c01e6a8b85dbfb49fdb3" filepath="scanner/scanner.go" line="573" endline="578"></marker>
+    <marker id="shash" hash="285a730b9f244edb3960e9eda3a2cfa25a2fca20" filepath="scanner/scanner.go" line="778" endline="784"></marker>
+    <marker id="ocmd" hash="cfc5a6770b39747fc71bb42e6d2a1f5a5633f0a7" filepath="cli/commands/command.go" line="10" endline="70"></marker>
+    <marker id="oplain" hash="2e5e21f76cb7272dd394fcaf802be967ead46b2b" filepath="cli/output/plain.go" line="12" endline="168"></marker>
+    <marker id="oidpred" hash="bb49a84c60cfb837515a21a79ab0f9c475d429e6" filepath="cli/output/plain.go" line="60" endline="70"></marker>
     <marker id="fname" hash="a141369b7db674db711e8fdc446439de4cbf29f4" filepath="internal/fileio/fileio.go" line="191" endline="208"></marker>
     <marker id="mgpre" hash="8dbfc2b21194d36a08803469eb7019491fdc80a2" filepath="migrate/migrate.go" line="152" endline="209"></marker>
-    <marker id="chelpcmd" hash="a114e0b34cccc4784ff1f2a90a12e9dab6c90e2c" filepath="cli/commands/help.go" line="5" endline="18"></marker>
-    <marker id="coreach" hash="33ee0cbd2416452e015aed8ca34ae3acae3bea18" filepath="core/core.go" line="382" endline="447"></marker>
-    <marker id="cdrv" hash="ac5e9ad0d2d0181ba1a86dc94f4f92dac5c284bc" filepath="core/core.go" line="560" endline="861"></marker>
-    <marker id="fremove" hash="bbc82fda0ab996158f7932a11de8597f81505701" filepath="internal/fileio/fileio.go" line="162" endline="179"></marker>
-    <marker id="fsysu" hash="ac441401b5d24838bf9ba4b7d8666b060d4d182f" filepath="internal/fileio/fileio_unix.go" line="11" endline="28"></marker>
-    <marker id="mgrun" hash="a15434bd99f975d83c1a02a3bf6bc60236a70219" filepath="migrate/migrate.go" line="66" endline="150"></marker>
-    <marker id="ocov" hash="11684fde134ade5bed7bc1df0ff54d36856f4c01" filepath="orchestrator/coverage.go" line="13" endline="237"></marker>
-    <marker id="ormrk" hash="4aa8f1554cd437a920354391cd321d0b08285b28" filepath="orchestrator/orchestrator.go" line="468" endline="516"></marker>
-    <marker id="ccheck" hash="e3942210a0ffe23672fd93fe6d453582e79b86cb" filepath="cli/commands/status.go" line="61" endline="77"></marker>
-    <marker id="othms" hash="295302b13bd5fd2bfc5d78221d30dc8bf9ddbfae" filepath="cli/output/themes.go" line="3" endline="290"></marker>
-    <marker id="cscn" hash="028acbeeae2b06a6508ecc3a008d023e538917f7" filepath="core/core.go" line="305" endline="344"></marker>
-    <marker id="docnav6" hash="feb3a1de3ee1986f4237d312615d85d392ad8d01" filepath="docs/06-how-to-refactor-a-module.md" line="115" endline="117"></marker>
-    <marker id="tfind2" hash="f209aa4a0fbc38841dc3b5788b7b3355e59cc01a" filepath="internal/testutil/testutil.go" line="228" endline="287"></marker>
-    <marker id="owbase" hash="ef51b34b0689531c348c9f8cc1d98221d88a280b" filepath="orchestrator/orchestrator.go" line="94" endline="122"></marker>
+    <marker id="odiff" hash="de9fec56f4842104663cc247b5fac82e27704423" filepath="orchestrator/orchestrator.go" line="518" endline="737"></marker>
+    <marker id="chelp" hash="6fda30eecb669c2f568349c589b400ce3e8458ce" filepath="cli/registry.go" line="36" endline="47"></marker>
+    <marker id="ccopy" hash="f236cafb5e9c8b5aa5328669ad2c5cbe47ccbeec" filepath="core/core.go" line="903" endline="940"></marker>
+    <marker id="docfeat_ex" hash="9379fa030068cc4984a3644d683db29e32d326e0" filepath="docs/04-how-to-add-a-feature.md" line="87" endline="96"></marker>
+    <marker id="dfmt" hash="070fb943e7b8c7bb4de9f45d96f85cd5c03cd232" filepath="internal/diff/diff.go" line="256" endline="272"></marker>
+    <marker id="ocsum2" hash="7bc6a637e9df7e3be16bfb7e64a9699e1b01b307" filepath="orchestrator/orchestrator.go" line="323" endline="414"></marker>
     <marker id="lcmd" hash="ca0491ac82633b4267cb7bfc1d28b167bef34796" filepath="scanner/lines.go" line="255" endline="312"></marker>
-    <marker id="sdups" hash="1b7532d66f7c8de28b55160848822ed5deab6b2a" filepath="scanner/scanner.go" line="463" endline="467"></marker>
-    <marker id="fshape" hash="3963f0e9d2952eb14b21754d568753d2e81ae61f" filepath="cli/commands/friction.go" line="35" endline="43"></marker>
-    <marker id="frblk" hash="efccedd8e5aaa4c882c3508f583a11f632686a48" filepath="cli/commands/friction.go" line="45" endline="83"></marker>
+    <marker id="sint" hash="5bdc53c594f80e7cc67c1f6a71d75d3bd8180d64" filepath="scanner/scanner.go" line="110" endline="154"></marker>
+    <marker id="swrap" hash="055aa3fc0b87dd4f830837ba6e17c10e9162bf13" filepath="scanner/scanner.go" line="417" endline="421"></marker>
     <marker id="ojcsum" hash="3cbf31770fd1034f658585ff14693972ee9accd8" filepath="cli/output/json.go" line="295" endline="351"></marker>
+    <marker id="otty" hash="b48edc6b971ed385bfc220bbdf191de989dd9a7b" filepath="cli/output/tty.go" line="10" endline="145"></marker>
+    <marker id="coreach" hash="31ebb341563d0b2d929ac031efb6ad26a93d05dd" filepath="core/core.go" line="382" endline="447"></marker>
+    <marker id="docnav2" hash="a01e6b0896410cc1ad7d3df0e4ccfbe80482e742" filepath="docs/02-getting-started.md" line="111" endline="113"></marker>
+    <marker id="docnav7" hash="fcf3e926d3ccd8eb1a7693a88e8cdcbf73fb8a9b" filepath="docs/07-how-to-change-a-spec.md" line="123" endline="125"></marker>
+    <marker id="lmain" hash="f4c7f120246d51d9bfda61b5a1fe4436beda1109" filepath="scanner/lines.go" line="94" endline="153"></marker>
+    <marker id="pinit" hash="bee2b0379e4451e25c1dbeef1699e2e5d448812c" filepath="statestore/pin_file.go" line="56" endline="67"></marker>
     <marker id="ojsonstatus" hash="6ba16cb906e3f2a565b93e57a929c2b0cdba8884" filepath="cli/output/json.go" line="445" endline="568"></marker>
-    <marker id="otheme" hash="b63b968f99cfa31121227abe03d2e9bde5728746" filepath="cli/output/theme.go" line="5" endline="78"></marker>
-    <marker id="otok" hash="75ff56f4159ab27ebdf94c578daf316b581614b1" filepath="cli/output/tokenize.go" line="5" endline="193"></marker>
-    <marker id="lhash" hash="f321f1b72095e9b69fac45e61e16a4a4925e8c08" filepath="scanner/lines.go" line="448" endline="465"></marker>
-    <marker id="ccov" hash="0707f4497afd393f9f44e1e2045066dddb179484" filepath="cli/commands/coverage.go" line="16" endline="64"></marker>
-    <marker id="docsteer_ex" hash="17fbfa0b79adcc55d5046b9ab16c677e7e500d85" filepath="docs/07-how-to-change-a-spec.md" line="109" endline="119"></marker>
-    <marker id="orest" hash="cd3aa60f17462fc78ec6a3591ea81d5a526b56ef" filepath="orchestrator/orchestrator.go" line="179" endline="300"></marker>
+    <marker id="clinks" hash="be7df39ffd70546a93be041a0c7799c6d3a495e3" filepath="core/core.go" line="449" endline="463"></marker>
+    <marker id="mgwrite" hash="c0404dfd55a1bd007d2d021933c19da87d1f3316" filepath="migrate/migrate.go" line="735" endline="809"></marker>
+    <marker id="pbase" hash="2c4c247efbccf2d3ab7d4f33f5c561b2a7bbc657" filepath="statestore/baselines.go" line="16" endline="106"></marker>
+    <marker id="cinitcmd" hash="8b48a8acf18c7a764da72773d4d8f2c9ccdf229b" filepath="cli/commands/init.go" line="11" endline="47"></marker>
+    <marker id="ccsum" hash="caf10af79447c77b13ac9faef0a48240f0c65520" filepath="cli/output/color.go" line="224" endline="262"></marker>
+    <marker id="sxmld" hash="f049fd082ed1aca4f6a2b2452108f50b619c0a55" filepath="scanner/scanner.go" line="190" endline="210"></marker>
+    <marker id="psave" hash="38c69388434b54d5986981c713f8de8c684e95dd" filepath="statestore/pin_file.go" line="158" endline="202"></marker>
+    <marker id="cembed" hash="0bbae2fb80dbb419e91012979d550a28dd49d35a" filepath="cli/cli.go" line="18" endline="27"></marker>
+    <marker id="cdisp" hash="9cd5006de2dc30add81b817b60abeafe4f631e9f" filepath="cli/cli.go" line="63" endline="139"></marker>
+    <marker id="oblde" hash="997b9a82170d0a5d15bdabf82a464de434ff04fe" filepath="cli/output/build.go" line="40" endline="82"></marker>
+    <marker id="mgbase" hash="0bcd47caad113f4e88a7217cdcb9d3ff95f74705" filepath="migrate/migrate.go" line="654" endline="733"></marker>
+    <marker id="olookup" hash="4dc32865345b15783ec0f4726993afac7e2e6ff4" filepath="orchestrator/orchestrator.go" line="302" endline="321"></marker>
     <marker id="lerr" hash="f57c6565b6aa95e15b3ab7df58a06b25488e7657" filepath="scanner/lines.go" line="16" endline="30"></marker>
+    <marker id="cstrip" hash="6187efd0e4ec53a2e59d0f751edd1c2d9cd12825" filepath="cli/cli.go" line="141" endline="159"></marker>
+    <marker id="obldc" hash="7a7e0a6794ce5b629300cc7bf28877b8a4d296e3" filepath="cli/output/build.go" line="17" endline="38"></marker>
+    <marker id="opinspect" hash="29d6e3d3d9cc7d0623d4b4846d9405e79b547e02" filepath="cli/output/plain.go" line="644" endline="964"></marker>
+    <marker id="docnavs" hash="19a8deb569d14a8b6ebcb97b915792006471648f" filepath="docs/index.md" line="49" endline="51"></marker>
+    <marker id="owbase" hash="ef51b34b0689531c348c9f8cc1d98221d88a280b" filepath="orchestrator/orchestrator.go" line="94" endline="122"></marker>
+    <marker id="lhash" hash="f321f1b72095e9b69fac45e61e16a4a4925e8c08" filepath="scanner/lines.go" line="448" endline="465"></marker>
+    <marker id="smdparse" hash="e91e2d331fc95f3a0be2d94ce4e1567d7f4f11c5" filepath="scanner/markdown.go" line="22" endline="644"></marker>
+    <marker id="srefp" hash="de8099d816ea35635fdf45e30c706e545fdcf13e" filepath="scanner/refs.go" line="9" endline="69"></marker>
+    <marker id="ci_manual_build" hash="7fde217cde4942b1e5e73866963546123cfb79eb" filepath=".github/workflows/build.yml" line="7" endline="31"></marker>
+    <marker id="cflagh" hash="870e680c7d9c37b1979ba49a27354944bc983234" filepath="cli/commands/command.go" line="72" endline="90"></marker>
+    <marker id="crfv" hash="4b0e69aea3f710400086b92c76469daa384e5b31" filepath="core/core.go" line="204" endline="303"></marker>
+    <marker id="cid" hash="1978d4d5d1838fdc7e6bf19571a1757994b48eeb" filepath="core/core.go" line="863" endline="901"></marker>
+    <marker id="docnav4" hash="d7aa2c91805c679129dbc613c2975bf8f36295c3" filepath="docs/04-how-to-add-a-feature.md" line="100" endline="102"></marker>
+    <marker id="mgtext" hash="b3d629811eff85b69ec30b392309eb79f5c10cf8" filepath="migrate/report.go" line="202" endline="248"></marker>
+    <marker id="orspc" hash="8fbb5e0c1eb8c59f3cd0f53148a5493b71ca378f" filepath="orchestrator/orchestrator.go" line="416" endline="466"></marker>
+    <marker id="smark" hash="ef1188c5e359668d21754c62a4e2aa8c172d843e" filepath="scanner/scanner.go" line="515" endline="620"></marker>
+    <marker id="selfhost" hash="a202758baa6d9710f4faadc430c6e6ad4115b3dd" filepath="README.md" line="84" endline="89"></marker>
+    <marker id="obldi" hash="b44b90964216db951f8be23f2cc2e6c6226ca62e" filepath="cli/output/build.go" line="84" endline="139"></marker>
+    <marker id="ojsoninspect" hash="bca969a38d3b8d6f27519527ebf4abeaf5dc0993" filepath="cli/output/json.go" line="570" endline="686"></marker>
+    <marker id="skilldt" hash="6ad79c91bbf7b5e50b01d6809eff430b9bdf190f" filepath="cli/skill.md" line="239" endline="257"></marker>
+    <marker id="crst" hash="67e288ffc9806fa1326a9df9d0e4b7a9d36a3e5d" filepath="core/core.go" line="465" endline="558"></marker>
+    <marker id="docwhy" hash="4cd33f63848d3ef241c0581f578b136cb131d13f" filepath="docs/01-why-drift-exists.md" line="21" endline="77"></marker>
+    <marker id="docrem_ex" hash="688085cc5a33561ae285d9fc7bd3e0c6a5db286d" filepath="docs/08-how-to-remove-a-feature.md" line="95" endline="105"></marker>
+    <marker id="oerr" hash="505b7b80bb4e0ccb78ceaa5f9ca4b6be897baacd" filepath="orchestrator/orchestrator.go" line="14" endline="23"></marker>
+    <marker id="ccheck" hash="e3942210a0ffe23672fd93fe6d453582e79b86cb" filepath="cli/commands/status.go" line="61" endline="77"></marker>
+    <marker id="otheme" hash="87598521bb0fd0ad54f30f748bbbca3400ed8d00" filepath="cli/output/theme.go" line="5" endline="78"></marker>
+    <marker id="othms" hash="295302b13bd5fd2bfc5d78221d30dc8bf9ddbfae" filepath="cli/output/themes.go" line="3" endline="290"></marker>
+    <marker id="cthml" hash="be8c54d5fcc6274499594ca143623e4155d66e74" filepath="cli/commands/config.go" line="79" endline="89"></marker>
+    <marker id="ccfgcov" hash="752960d7f1354d88676e336ad8e6ad0c0ac9e6cb" filepath="cli/commands/coverage_config.go" line="15" endline="166"></marker>
+    <marker id="cstatus" hash="eb4046066c3b10953833fa9f55d82b7129b6a34c" filepath="cli/commands/status.go" line="10" endline="49"></marker>
+    <marker id="pload" hash="1b9880e1a6d7c199775cb51a127b50e171bf4047" filepath="statestore/pin_file.go" line="102" endline="156"></marker>
+    <marker id="pval" hash="3a273eaa0f137972b194ac6b83632606152c2e23" filepath="statestore/pin_file.go" line="204" endline="236"></marker>
+    <marker id="cvers" hash="fd8770468ad864a417697d2d1befd4d2ece921c7" filepath="cli/commands/version.go" line="5" endline="16"></marker>
+    <marker id="cedge" hash="594ecbce5fdf6e85898fe6111cea3dba1dd49f04" filepath="core/core.go" line="942" endline="978"></marker>
+    <marker id="docstart_ex" hash="5cc4e99d2189f04070a0fc577c3f70fd4c478b24" filepath="docs/02-getting-started.md" line="96" endline="107"></marker>
+    <marker id="docaddp_ex" hash="8fa13c856b5ab4090e3a8a6c7f11f3869f1f803e" filepath="docs/03-how-to-add-drift-to-a-project.md" line="157" endline="168"></marker>
+    <marker id="docfeat" hash="22431f0a2e8a927611deed2966e1cfcb5698b5dd" filepath="docs/04-how-to-add-a-feature.md" line="11" endline="83"></marker>
+    <marker id="oinit" hash="5e7b6a4b5d6e49a9bcb33ffcc3fb7fac432517f2" filepath="orchestrator/orchestrator.go" line="124" endline="136"></marker>
+    <marker id="sidfmt" hash="5e25fca76f973dda4b593ec1b2e33fecdf571496" filepath="scanner/scanner.go" line="457" endline="461"></marker>
+    <marker id="ocsum" hash="d9d482a7a4d783b128aa75d4570166d1b68c2d52" filepath="cli/output/plain.go" line="170" endline="208"></marker>
+    <marker id="otok" hash="75ff56f4159ab27ebdf94c578daf316b581614b1" filepath="cli/output/tokenize.go" line="5" endline="193"></marker>
+    <marker id="mgread" hash="252e6cad45468769d3e06bf92738451b3cb85f9d" filepath="migrate/read1x.go" line="16" endline="146"></marker>
+    <marker id="ousr" hash="d65ba0234f58a9673a026ccb78d3c852651e7003" filepath="cli/output/user_settings.go" line="3" endline="60"></marker>
+    <marker id="cdrv" hash="218a24c4e41eb103ba5fbe806840edd126a643af" filepath="core/core.go" line="560" endline="861"></marker>
+    <marker id="docsteer_ex" hash="17fbfa0b79adcc55d5046b9ab16c677e7e500d85" filepath="docs/07-how-to-change-a-spec.md" line="109" endline="119"></marker>
+    <marker id="mgver" hash="2064aa954c50ef12f890876c196ef7d8e495ed3e" filepath="migrate/migrate.go" line="502" endline="652"></marker>
+    <marker id="smiss" hash="137a9530f43064edecaee7f72507ce878525be1e" filepath="scanner/scanner.go" line="452" endline="456"></marker>
+    <marker id="ojcov" hash="6d3f643c2a803b64809b830b20a588c494180546" filepath="cli/output/json.go" line="363" endline="443"></marker>
+    <marker id="docsteer" hash="312e7823a502bf06656accec15c7cc7faad04d9c" filepath="docs/07-how-to-change-a-spec.md" line="11" endline="105"></marker>
+    <marker id="octor" hash="d3764dc70da721544a1eb3e2c9e9cd687e5669a2" filepath="orchestrator/orchestrator.go" line="25" endline="42"></marker>
+    <marker id="smpair" hash="5cb66903460fe36b24ce2f01b62ca1b0f5c2154d" filepath="scanner/scanner.go" line="629" endline="764"></marker>
+    <marker id="fover" hash="6d31626180394ac09141401018fac70745ea9708" filepath="cli/commands/friction.go" line="22" endline="33"></marker>
+    <marker id="ores" hash="e1795abde3fd9f20b259fd4b6f8334b46383493a" filepath="cli/output/result.go" line="30" endline="162"></marker>
+    <marker id="docnav6" hash="feb3a1de3ee1986f4237d312615d85d392ad8d01" filepath="docs/06-how-to-refactor-a-module.md" line="115" endline="117"></marker>
+    <marker id="docnav8" hash="0c4ed70409ea493012e7847efec700f827f3d718" filepath="docs/08-how-to-remove-a-feature.md" line="109" endline="111"></marker>
+    <marker id="fwrite" hash="23e412b7d33357783cd23278468e1dee79fd0ea1" filepath="internal/fileio/fileio.go" line="130" endline="160"></marker>
+    <marker id="tsha" hash="60bfea33b15176275d3fcf9d9330a99ae6e3fb2b" filepath="internal/testutil/testutil.go" line="169" endline="176"></marker>
+    <marker id="scon" hash="1e8ee478526f3130d78f8a463eefe650664f17b6" filepath="scanner/content.go" line="10" endline="55"></marker>
+    <marker id="lpair" hash="bdfb9e265a01943f26cdf93eb295a10c0b718a81" filepath="scanner/lines.go" line="396" endline="446"></marker>
+    <marker id="cgit" hash="fcf4b91e0c84d8776db752b103319751a7c8d14d" filepath="cli/commands/config.go" line="91" endline="105"></marker>
+    <marker id="mgids" hash="74b71b15a0d84ddf07447bdeff287db5a624492a" filepath="migrate/migrate.go" line="211" endline="293"></marker>
+    <marker id="mgconv" hash="2aa9a74ea13595c3c26f7e1f0a6448d00fb0b485" filepath="migrate/migrate.go" line="295" endline="416"></marker>
+    <marker id="mgold" hash="6753247a19777699165aeade5667b939f9bf0cc9" filepath="migrate/report.go" line="151" endline="200"></marker>
+    <marker id="lread" hash="e4a3736582eea2dd0e0dd42ef0df3abaad12e44e" filepath="scanner/lines.go" line="155" endline="253"></marker>
+    <marker id="scode" hash="3d2d710c1a32943aae745436e4f953d2b56d71f8" filepath="scanner/scanner.go" line="19" endline="88"></marker>
+    <marker id="sspec" hash="ce1ab0d2fe00d488d3e6d1c7d2e82a83a7f12992" filepath="scanner/scanner.go" line="212" endline="264"></marker>
+    <marker id="sdups" hash="1b7532d66f7c8de28b55160848822ed5deab6b2a" filepath="scanner/scanner.go" line="463" endline="467"></marker>
+    <marker id="ci_release_snapshot" hash="6476ed3c0ec59f7bf82ae592af75bb16dfa71808" filepath=".github/workflows/release.yml" line="50" endline="78"></marker>
+    <marker id="ferr" hash="1f06f727467340437a310cbc4aaa0a0e69fb6869" filepath="cli/commands/friction.go" line="118" endline="127"></marker>
+    <marker id="chelpcmd" hash="a114e0b34cccc4784ff1f2a90a12e9dab6c90e2c" filepath="cli/commands/help.go" line="5" endline="18"></marker>
+    <marker id="cinit" hash="8b3d1692d5bcd8154ba5e9defd6bda04980bb1d2" filepath="cli/commands/helpers.go" line="13" endline="39"></marker>
+    <marker id="cflag" hash="cdb1207fac82035ff46673d2062cea4909bda6c5" filepath="cli/registry.go" line="49" endline="92"></marker>
+    <marker id="docnav1" hash="2c18f2c15eed3f8c60de1f7289d0f8f0a06af9ef" filepath="docs/01-why-drift-exists.md" line="95" endline="97"></marker>
+    <marker id="docnav5" hash="02da729a592bda57a33160b22a1cc74ca3107166" filepath="docs/05-how-to-fix-a-bug.md" line="155" endline="157"></marker>
+    <marker id="mgtypes" hash="649f970465599466a4bb7fb36845716a440e7fcf" filepath="migrate/migrate.go" line="24" endline="64"></marker>
+    <marker id="ccfg" hash="cce138fac50f9769c73b4d94feaef30bf4080731" filepath="cli/commands/config.go" line="13" endline="116"></marker>
+    <marker id="fconst" hash="90b88d50ced7f226c84f05cc4de41541d82e5e2d" filepath="cli/commands/friction.go" line="11" endline="20"></marker>
+    <marker id="frrec" hash="2a1f7668b125d9b46918d0badcb2e568cf9f058a" filepath="cli/commands/friction.go" line="85" endline="116"></marker>
+    <marker id="oreg" hash="5153e79c8737d5309782195411b0a6e617dd7e5c" filepath="cli/registry.go" line="10" endline="34"></marker>
+    <marker id="docnav3" hash="2e15dae243a00eb4ff7626849dc34387ec19ed36" filepath="docs/03-how-to-add-drift-to-a-project.md" line="172" endline="174"></marker>
+    <marker id="docrem" hash="833103fa9dc9014236ac8dd9084e2768a93cf4a1" filepath="docs/08-how-to-remove-a-feature.md" line="11" endline="91"></marker>
+    <marker id="tfind" hash="c0a4c8291f3eded3e887f1b08fb5454001bc7d48" filepath="internal/testutil/testutil.go" line="178" endline="198"></marker>
+    <marker id="mgrun" hash="a15434bd99f975d83c1a02a3bf6bc60236a70219" filepath="migrate/migrate.go" line="66" endline="150"></marker>
+    <marker id="ci_test_matrix" hash="6648f47b72b8b4957029aa809decaade8dc6959a" filepath=".github/workflows/test.yml" line="3" endline="38"></marker>
+    <marker id="cskill" hash="a34b51e2e98f148a9afee76ec71a3688ae5e9dc2" filepath="cli/commands/skill.go" line="11" endline="16"></marker>
+    <marker id="docfix_ex" hash="0e481bfacfdff62230c9c3a573954e28f0d5d06a" filepath="docs/05-how-to-fix-a-bug.md" line="139" endline="151"></marker>
+    <marker id="mgmark" hash="2abb4429b3def89ed4ca0c676b142ef6d3e8fa7e" filepath="migrate/migrate.go" line="418" endline="500"></marker>
+    <marker id="lsig" hash="307f626452e7590a525b5a0136ef8da00ca44a02" filepath="scanner/lines.go" line="32" endline="58"></marker>
     <marker id="smdload" hash="67109eb09513580a8e3e4570fba264024d6de746" filepath="scanner/scanner.go" line="266" endline="362"></marker>
     <marker id="pshape" hash="86115357949532e395bda603c712c0d9cd5a2e34" filepath="statestore/pin_file.go" line="24" endline="54"></marker>
     <marker id="pxmld" hash="007f1042e2337723698489f7f16703a698a0e6dd" filepath="statestore/pin_file.go" line="69" endline="100"></marker>
-    <marker id="skilldt" hash="6ad79c91bbf7b5e50b01d6809eff430b9bdf190f" filepath="cli/skill.md" line="239" endline="257"></marker>
-    <marker id="mgbase" hash="0bcd47caad113f4e88a7217cdcb9d3ff95f74705" filepath="migrate/migrate.go" line="654" endline="733"></marker>
-    <marker id="swrap" hash="055aa3fc0b87dd4f830837ba6e17c10e9162bf13" filepath="scanner/scanner.go" line="417" endline="421"></marker>
-    <marker id="smark" hash="ef1188c5e359668d21754c62a4e2aa8c172d843e" filepath="scanner/scanner.go" line="515" endline="620"></marker>
-    <marker id="shash" hash="285a730b9f244edb3960e9eda3a2cfa25a2fca20" filepath="scanner/scanner.go" line="778" endline="784"></marker>
-    <marker id="ocovrows" hash="3f53a193148fb9511687bab8a425734d3b5774da" filepath="cli/output/coverage_rows.go" line="12" endline="132"></marker>
+    <marker id="cnobulk" hash="7a69acd5e0070ab98f0594f239ec362516f94900" filepath="cli/commands/accept.go" line="47" endline="87"></marker>
+    <marker id="ojson" hash="4faab3bb5cd316724e1752dd4a26dbed94e8c28a" filepath="cli/output/json.go" line="14" endline="361"></marker>
+    <marker id="opstatus" hash="a382d143986bfe9063af52ea410a0403faeecccf" filepath="cli/output/plain.go" line="307" endline="608"></marker>
+    <marker id="skillaudit" hash="e56f0a95b445a1665c95beb664c6257ef555dfd5" filepath="cli/skill.md" line="362" endline="430"></marker>
+    <marker id="tcon" hash="13a849fc29d2a94034f0edd5cc3c2ddad1585eb5" filepath="internal/testutil/testutil.go" line="16" endline="45"></marker>
+    <marker id="mgjsonc" hash="f7e5c5267a08413b105af1897356667d462a63b5" filepath="migrate/report.go" line="13" endline="149"></marker>
+    <marker id="mregex" hash="32af98515300f7a1bd1cd8521e921db9881bb635" filepath="scanner/scanner.go" line="90" endline="99"></marker>
+    <marker id="sscn2" hash="d5553765e0953abe04b0c742b214cc871e23f8d6" filepath="scanner/scanner.go" line="156" endline="188"></marker>
+    <marker id="fshape" hash="0ead38c40313c9fd3c21cb03e999841d50aa375d" filepath="cli/commands/friction.go" line="35" endline="43"></marker>
+    <marker id="cinspect" hash="26b0d039461933d53036e4822e32c871dc7ffaed" filepath="cli/commands/inspect.go" line="10" endline="57"></marker>
+    <marker id="ocpcov" hash="92fa63c006c0eef6e8e45607631f3d0cc98c7928" filepath="cli/output/color.go" line="288" endline="369"></marker>
+    <marker id="opcov" hash="79b3ae3d44c65c60438444a695c294a89a9aae26" filepath="cli/output/plain.go" line="229" endline="305"></marker>
+    <marker id="docaddp" hash="674ddae656b5d0645e613bb8359a90d8928fb509" filepath="docs/03-how-to-add-drift-to-a-project.md" line="28" endline="153"></marker>
+    <marker id="tfind2" hash="f209aa4a0fbc38841dc3b5788b7b3355e59cc01a" filepath="internal/testutil/testutil.go" line="228" endline="287"></marker>
     <marker id="tassert2" hash="4856b1ed744f43fa5b7071e2a31e2d9b82e7fea0" filepath="internal/testutil/testutil.go" line="289" endline="336"></marker>
-    <marker id="cgit" hash="fcf4b91e0c84d8776db752b103319751a7c8d14d" filepath="cli/commands/config.go" line="91" endline="105"></marker>
-    <marker id="dfmt" hash="070fb943e7b8c7bb4de9f45d96f85cd5c03cd232" filepath="internal/diff/diff.go" line="256" endline="272"></marker>
-    <marker id="ocmd" hash="712f7b600e48e785eaf399f6d8dd81461d471692" filepath="cli/commands/command.go" line="10" endline="70"></marker>
-    <marker id="ccsum" hash="caf10af79447c77b13ac9faef0a48240f0c65520" filepath="cli/output/color.go" line="224" endline="262"></marker>
-    <marker id="oidpred" hash="bb49a84c60cfb837515a21a79ab0f9c475d429e6" filepath="cli/output/plain.go" line="60" endline="70"></marker>
-    <marker id="skillmp" hash="7273f503451856d40dee3896feb1f6472348534a" filepath="cli/skill.md" line="124" endline="133"></marker>
-    <marker id="crst" hash="fb22f9fe24422a65911bad872c03f811b978aabc" filepath="core/core.go" line="465" endline="558"></marker>
-    <marker id="sxmld" hash="f049fd082ed1aca4f6a2b2452108f50b619c0a55" filepath="scanner/scanner.go" line="190" endline="210"></marker>
-    <marker id="cflagh" hash="870e680c7d9c37b1979ba49a27354944bc983234" filepath="cli/commands/command.go" line="72" endline="90"></marker>
-    <marker id="cinit" hash="8b3d1692d5bcd8154ba5e9defd6bda04980bb1d2" filepath="cli/commands/helpers.go" line="13" endline="39"></marker>
-    <marker id="docnav1" hash="2c18f2c15eed3f8c60de1f7289d0f8f0a06af9ef" filepath="docs/01-why-drift-exists.md" line="95" endline="97"></marker>
-    <marker id="fbeg" hash="2fc8eeecd3893a976e8f2f3fe92b287543a95a0d" filepath="internal/fileio/fileio.go" line="33" endline="107"></marker>
-    <marker id="tassert" hash="0ed5b9fa840ac839c864f379531f75ec4b13b6fe" filepath="internal/testutil/testutil.go" line="47" endline="167"></marker>
-    <marker id="obldi" hash="b44b90964216db951f8be23f2cc2e6c6226ca62e" filepath="cli/output/build.go" line="84" endline="139"></marker>
-    <marker id="oreg" hash="5153e79c8737d5309782195411b0a6e617dd7e5c" filepath="cli/registry.go" line="10" endline="34"></marker>
-    <marker id="docstart" hash="17a998b34988dd5655bdb7a66f5347cfb1c1f352" filepath="docs/02-getting-started.md" line="9" endline="92"></marker>
-    <marker id="docnav3" hash="2e15dae243a00eb4ff7626849dc34387ec19ed36" filepath="docs/03-how-to-add-drift-to-a-project.md" line="172" endline="174"></marker>
-    <marker id="docfix_ex" hash="0e481bfacfdff62230c9c3a573954e28f0d5d06a" filepath="docs/05-how-to-fix-a-bug.md" line="139" endline="151"></marker>
-    <marker id="docnav7" hash="fcf3e926d3ccd8eb1a7693a88e8cdcbf73fb8a9b" filepath="docs/07-how-to-change-a-spec.md" line="123" endline="125"></marker>
-    <marker id="docrem_ex" hash="688085cc5a33561ae285d9fc7bd3e0c6a5db286d" filepath="docs/08-how-to-remove-a-feature.md" line="95" endline="105"></marker>
-    <marker id="tfind" hash="c0a4c8291f3eded3e887f1b08fb5454001bc7d48" filepath="internal/testutil/testutil.go" line="178" endline="198"></marker>
+    <marker id="signorf" hash="f534fb12b58fb71523e8c8c791da7094281187fe" filepath="scanner/scanner.go" line="786" endline="849"></marker>
     <marker id="crun" hash="7b9bc6f10d63c9adf8ca652796142085d7c4320f" filepath="cli/cli.go" line="29" endline="51"></marker>
-    <marker id="cdisp" hash="9cd5006de2dc30add81b817b60abeafe4f631e9f" filepath="cli/cli.go" line="63" endline="139"></marker>
-    <marker id="docrefac_ex" hash="b54d48a6c2c97c02e69e45458812f23084b0b2db" filepath="docs/06-how-to-refactor-a-module.md" line="101" endline="111"></marker>
-    <marker id="pinned_dependencies" hash="35a6df40182b78fa4bffd882d7152a3d18a5971e" filepath="go.mod" line="5" endline="10"></marker>
-    <marker id="oinit" hash="5e7b6a4b5d6e49a9bcb33ffcc3fb7fac432517f2" filepath="orchestrator/orchestrator.go" line="124" endline="136"></marker>
+    <marker id="ccov" hash="0707f4497afd393f9f44e1e2045066dddb179484" filepath="cli/commands/coverage.go" line="16" endline="64"></marker>
+    <marker id="mmain" hash="e4643144b3a47ae59877a1276dae828cd1ffd8c9" filepath="cmd/drift/main.go" line="12" endline="32"></marker>
+    <marker id="docstart" hash="17a998b34988dd5655bdb7a66f5347cfb1c1f352" filepath="docs/02-getting-started.md" line="9" endline="92"></marker>
+    <marker id="dunif" hash="5c39569c5b1983129739ef8bc610019b3d8119a7" filepath="internal/diff/diff.go" line="5" endline="254"></marker>
+    <marker id="fread" hash="84f545fd60fca987a8fa1979d1584fec3ecf4aab" filepath="internal/fileio/fileio.go" line="109" endline="128"></marker>
+    <marker id="ocov" hash="11684fde134ade5bed7bc1df0ff54d36856f4c01" filepath="orchestrator/coverage.go" line="13" endline="237"></marker>
+    <marker id="otodo" hash="9e3e9cb68efb37041aec706c3364e8add477a4b9" filepath="orchestrator/orchestrator.go" line="138" endline="177"></marker>
+    <marker id="cdoctor" hash="0fcd7aaa828d0a1dbeee58198f115b7733f07b2e" filepath="cli/commands/doctor.go" line="12" endline="45"></marker>
+    <marker id="ocolstatus" hash="b25b27771669d00eac5901083e14e89482006fff" filepath="cli/output/color.go" line="371" endline="397"></marker>
+    <marker id="docfix" hash="c8a7ceecb8dc7c26890fc0c4c644a32cf276302d" filepath="docs/05-how-to-fix-a-bug.md" line="11" endline="135"></marker>
+    <marker id="fbeg" hash="2fc8eeecd3893a976e8f2f3fe92b287543a95a0d" filepath="internal/fileio/fileio.go" line="33" endline="107"></marker>
+    <marker id="fremove" hash="bbc82fda0ab996158f7932a11de8597f81505701" filepath="internal/fileio/fileio.go" line="162" endline="179"></marker>
+    <marker id="ormrk" hash="4aa8f1554cd437a920354391cd321d0b08285b28" filepath="orchestrator/orchestrator.go" line="468" endline="516"></marker>
+    <marker id="lparam" hash="7d4b16e22781c39fcd2dbabf1ca2e40d80b35c26" filepath="scanner/lines.go" line="314" endline="394"></marker>
+    <marker id="portable_binary" hash="d7d762c511419505dca201f47bec77003e29b95e" filepath="scripts/release.sh" line="41" endline="57"></marker>
+    <marker id="otload" hash="3daa3e7926a00ec2fb179aca9e89e90a235d9265" filepath="cli/output/theme_load.go" line="3" endline="81"></marker>
+    <marker id="ceval" hash="c36e578569268292f3692753a88b0c0a1d2942db" filepath="core/core.go" line="346" endline="361"></marker>
+    <marker id="ctodo" hash="f16d917c4f030acdfd2cb9e1a2ba163e213c4449" filepath="core/core.go" line="363" endline="380"></marker>
+    <marker id="otypes" hash="52e1a206f5c7ea4dd55f50a5a2600abdcd17dc87" filepath="orchestrator/orchestrator.go" line="44" endline="92"></marker>
+    <marker id="ocol" hash="c9ba27038e658fdc6d9a48b16e9475c43c698375" filepath="cli/output/color.go" line="12" endline="286"></marker>
+    <marker id="cscn" hash="028acbeeae2b06a6508ecc3a008d023e538917f7" filepath="core/core.go" line="305" endline="344"></marker>
+    <marker id="docwhy_ex" hash="90f2e50e53678836f436d305f20361fa893d1493" filepath="docs/01-why-drift-exists.md" line="81" endline="91"></marker>
     <marker id="oscan" hash="65bdef0374ba7435c0665db92a0761549050defa" filepath="orchestrator/orchestrator.go" line="739" endline="782"></marker>
     <marker id="crefs" hash="fa371543a9b474427663866e90900c23bbb41586" filepath="ref/refs.go" line="9" endline="127"></marker>
-    <marker id="smdparse" hash="e91e2d331fc95f3a0be2d94ce4e1567d7f4f11c5" filepath="scanner/markdown.go" line="22" endline="644"></marker>
-    <marker id="ci_manual_build" hash="7fde217cde4942b1e5e73866963546123cfb79eb" filepath=".github/workflows/build.yml" line="7" endline="31"></marker>
-    <marker id="frrec" hash="b2d066c765dfd4b94ccc87ac7781949f40eed6ec" filepath="cli/commands/friction.go" line="85" endline="116"></marker>
-    <marker id="cvers" hash="fd8770468ad864a417697d2d1befd4d2ece921c7" filepath="cli/commands/version.go" line="5" endline="16"></marker>
-    <marker id="ocol" hash="affd2fed76ec2fbd043b4ad7d27950b4aef43688" filepath="cli/output/color.go" line="12" endline="286"></marker>
-    <marker id="ojsoninspect" hash="bca969a38d3b8d6f27519527ebf4abeaf5dc0993" filepath="cli/output/json.go" line="570" endline="686"></marker>
-    <marker id="mgver" hash="2064aa954c50ef12f890876c196ef7d8e495ed3e" filepath="migrate/migrate.go" line="502" endline="652"></marker>
-    <marker id="octor" hash="d3764dc70da721544a1eb3e2c9e9cd687e5669a2" filepath="orchestrator/orchestrator.go" line="25" endline="42"></marker>
-    <marker id="ocsum2" hash="d179fb72afc4330de43516ddd87759690b79199e" filepath="orchestrator/orchestrator.go" line="323" endline="414"></marker>
-    <marker id="crfmt" hash="95db41ed9158278f18dda1268f2622bc85bf6edb" filepath="cli/commands/accept.go" line="15" endline="90"></marker>
-    <marker id="ocolstatus" hash="b25b27771669d00eac5901083e14e89482006fff" filepath="cli/output/color.go" line="371" endline="397"></marker>
-    <marker id="docfeat" hash="22431f0a2e8a927611deed2966e1cfcb5698b5dd" filepath="docs/04-how-to-add-a-feature.md" line="11" endline="83"></marker>
-    <marker id="mgids" hash="74b71b15a0d84ddf07447bdeff287db5a624492a" filepath="migrate/migrate.go" line="211" endline="293"></marker>
-    <marker id="olookup" hash="4dc32865345b15783ec0f4726993afac7e2e6ff4" filepath="orchestrator/orchestrator.go" line="302" endline="321"></marker>
-    <marker id="orspc" hash="8fbb5e0c1eb8c59f3cd0f53148a5493b71ca378f" filepath="orchestrator/orchestrator.go" line="416" endline="466"></marker>
-    <marker id="mregex" hash="32af98515300f7a1bd1cd8521e921db9881bb635" filepath="scanner/scanner.go" line="90" endline="99"></marker>
-    <marker id="sint" hash="5bdc53c594f80e7cc67c1f6a71d75d3bd8180d64" filepath="scanner/scanner.go" line="110" endline="154"></marker>
-    <marker id="oplain" hash="7e616763ff30f3ed25ecfc83ced483deec200d1f" filepath="cli/output/plain.go" line="12" endline="168"></marker>
-    <marker id="mmain" hash="e4643144b3a47ae59877a1276dae828cd1ffd8c9" filepath="cmd/drift/main.go" line="12" endline="32"></marker>
-    <marker id="cid" hash="1978d4d5d1838fdc7e6bf19571a1757994b48eeb" filepath="core/core.go" line="863" endline="901"></marker>
-    <marker id="mgconv" hash="2aa9a74ea13595c3c26f7e1f0a6448d00fb0b485" filepath="migrate/migrate.go" line="295" endline="416"></marker>
-    <marker id="srefp" hash="de8099d816ea35635fdf45e30c706e545fdcf13e" filepath="scanner/refs.go" line="9" endline="69"></marker>
-    <marker id="sdupm" hash="7a9895e9e77f75f73ca1c01e6a8b85dbfb49fdb3" filepath="scanner/scanner.go" line="573" endline="578"></marker>
-    <marker id="smname" hash="687e1c124b64c016cedd2eb7baf6f25ba710632a" filepath="scanner/scanner.go" line="727" endline="776"></marker>
-    <marker id="otload" hash="3daa3e7926a00ec2fb179aca9e89e90a235d9265" filepath="cli/output/theme_load.go" line="3" endline="81"></marker>
-    <marker id="cval" hash="db48b15ea74cc14f88ea1bcc09afd8621c4d3d76" filepath="core/core.go" line="160" endline="202"></marker>
-    <marker id="crfv" hash="97f89aa1b0be5a10df8ce10e69c76429f0d52ed4" filepath="core/core.go" line="204" endline="303"></marker>
-    <marker id="ceval" hash="d6ea4651cf12b127c24d81286c3549cbc26cbe37" filepath="core/core.go" line="346" endline="361"></marker>
-    <marker id="docwhy" hash="4cd33f63848d3ef241c0581f578b136cb131d13f" filepath="docs/01-why-drift-exists.md" line="21" endline="77"></marker>
-    <marker id="docrem" hash="833103fa9dc9014236ac8dd9084e2768a93cf4a1" filepath="docs/08-how-to-remove-a-feature.md" line="11" endline="91"></marker>
-    <marker id="dunif" hash="5c39569c5b1983129739ef8bc610019b3d8119a7" filepath="internal/diff/diff.go" line="5" endline="254"></marker>
-    <marker id="mgread" hash="252e6cad45468769d3e06bf92738451b3cb85f9d" filepath="migrate/read1x.go" line="16" endline="146"></marker>
-    <marker id="cinspect" hash="26b0d039461933d53036e4822e32c871dc7ffaed" filepath="cli/commands/inspect.go" line="10" endline="57"></marker>
-    <marker id="opinspect" hash="29d6e3d3d9cc7d0623d4b4846d9405e79b547e02" filepath="cli/output/plain.go" line="644" endline="964"></marker>
-    <marker id="ousr" hash="d65ba0234f58a9673a026ccb78d3c852651e7003" filepath="cli/output/user_settings.go" line="3" endline="60"></marker>
-    <marker id="tcon" hash="13a849fc29d2a94034f0edd5cc3c2ddad1585eb5" filepath="internal/testutil/testutil.go" line="16" endline="45"></marker>
-    <marker id="mgold" hash="6753247a19777699165aeade5667b939f9bf0cc9" filepath="migrate/report.go" line="151" endline="200"></marker>
-    <marker id="oerr" hash="6812f339a137ad5d3d6402a4daed11df3a288ced" filepath="orchestrator/orchestrator.go" line="14" endline="23"></marker>
-    <marker id="otypes" hash="5b6d9347afdb1f46e192ba3d1bdb12c85cbe3f22" filepath="orchestrator/orchestrator.go" line="44" endline="92"></marker>
-    <marker id="otodo" hash="9e3e9cb68efb37041aec706c3364e8add477a4b9" filepath="orchestrator/orchestrator.go" line="138" endline="177"></marker>
-    <marker id="ccfg" hash="cce138fac50f9769c73b4d94feaef30bf4080731" filepath="cli/commands/config.go" line="13" endline="116"></marker>
-    <marker id="ccfgcov" hash="752960d7f1354d88676e336ad8e6ad0c0ac9e6cb" filepath="cli/commands/coverage_config.go" line="15" endline="166"></marker>
-    <marker id="clinks" hash="be7df39ffd70546a93be041a0c7799c6d3a495e3" filepath="core/core.go" line="449" endline="463"></marker>
-    <marker id="signor" hash="ea48548b6b8f2f33cc4d69d95e342f8b78c4ae29" filepath="scanner/scanner.go" line="101" endline="108"></marker>
-    <marker id="ci_release_on_tag" hash="f0c8cecdc803425f3ff9d9145e4c413194f81bae" filepath=".github/workflows/release.yml" line="3" endline="48"></marker>
-    <marker id="cembed" hash="0bbae2fb80dbb419e91012979d550a28dd49d35a" filepath="cli/cli.go" line="18" endline="27"></marker>
-    <marker id="fconst" hash="90b88d50ced7f226c84f05cc4de41541d82e5e2d" filepath="cli/commands/friction.go" line="11" endline="20"></marker>
-    <marker id="ores" hash="0d45e5f1e03d25295c8c3a6408ad81162f310f3c" filepath="cli/output/result.go" line="30" endline="162"></marker>
-    <marker id="mgjsonc" hash="f7e5c5267a08413b105af1897356667d462a63b5" filepath="migrate/report.go" line="13" endline="149"></marker>
-    <marker id="lread" hash="e4a3736582eea2dd0e0dd42ef0df3abaad12e44e" filepath="scanner/lines.go" line="155" endline="253"></marker>
+    <marker id="opkg" hash="a975e1ea3d2c35927fa5e4d5fb02b949b4735a7e" filepath="cli/output/result.go" line="19" endline="28"></marker>
+    <marker id="skillmp" hash="7273f503451856d40dee3896feb1f6472348534a" filepath="cli/skill.md" line="124" endline="133"></marker>
+    <marker id="docrefac_ex" hash="b54d48a6c2c97c02e69e45458812f23084b0b2db" filepath="docs/06-how-to-refactor-a-module.md" line="101" endline="111"></marker>
+    <marker id="fsysu" hash="ac441401b5d24838bf9ba4b7d8666b060d4d182f" filepath="internal/fileio/fileio_unix.go" line="11" endline="28"></marker>
     <marker id="simpl" hash="1a3c36d4b4eea2d337f2e7f8c94236c860bdd58c" filepath="scanner/scanner.go" line="364" endline="513"></marker>
-    <marker id="signorf" hash="f534fb12b58fb71523e8c8c791da7094281187fe" filepath="scanner/scanner.go" line="786" endline="849"></marker>
+    <marker id="smname" hash="687e1c124b64c016cedd2eb7baf6f25ba710632a" filepath="scanner/scanner.go" line="727" endline="776"></marker>
+    <marker id="pnope" hash="971c8527ce0cb203a3a7b888975ab99c37d0caf8" filepath="statestore/pin_file.go" line="14" endline="22"></marker>
+    <marker id="ci_release_on_tag" hash="f0c8cecdc803425f3ff9d9145e4c413194f81bae" filepath=".github/workflows/release.yml" line="3" endline="48"></marker>
+    <marker id="ocovrows" hash="3f53a193148fb9511687bab8a425734d3b5774da" filepath="cli/output/coverage_rows.go" line="12" endline="132"></marker>
+    <marker id="ctypes" hash="cd2276cf5cdcaf19f974d9ca4d0f32e6a78426f2" filepath="core/core.go" line="12" endline="158"></marker>
+    <marker id="tfix" hash="71be837796b8b16bfc29213ff7c0ede4a3244bfd" filepath="internal/testutil/testutil.go" line="200" endline="226"></marker>
+    <marker id="mcon" hash="292cbcc9eaf41eaf2abf4292ae09ba5123c56fca" filepath="scanner/content.go" line="57" endline="90"></marker>
+    <marker id="frblk" hash="bc1c5b02ecf93a90f002babb4bbc529ff9f60a3a" filepath="cli/commands/friction.go" line="45" endline="83"></marker>
+    <marker id="cval" hash="db48b15ea74cc14f88ea1bcc09afd8621c4d3d76" filepath="core/core.go" line="160" endline="202"></marker>
+    <marker id="tassert" hash="0ed5b9fa840ac839c864f379531f75ec4b13b6fe" filepath="internal/testutil/testutil.go" line="47" endline="167"></marker>
+    <marker id="orest" hash="5474a45ea4c9a57dc322559f98fb11def74f981b" filepath="orchestrator/orchestrator.go" line="179" endline="300"></marker>
   </markers>
   <edges>
     <edge from="cval" to="core.validate"></edge>
     <edge from="cscn" to="core.scan_coverage"></edge>
     <edge from="ctodo" to="core.todo_action"></edge>
-    <edge from="crst" to="core.reset_action"></edge>
     <edge from="swrap" to="scanner.specs_wrapper_rejection"></edge>
     <edge from="smiss" to="scanner.missing_id"></edge>
     <edge from="sdups" to="scanner.duplicate_spec"></edge>
@@ -513,7 +512,6 @@
     <edge from="crfv" to="core.validate"></edge>
     <edge from="cdrv" to="core.provenance_closure"></edge>
     <edge from="auth_login" to="cli.marker_example"></edge>
-    <edge from="orest" to="orch.reset_closure"></edge>
     <edge from="odiff" to="orch.diff_closure"></edge>
     <edge from="odiff" to="orch.diff_all"></edge>
     <edge from="ocsum" to="output.change_summary_format"></edge>
@@ -862,5 +860,7 @@
     <edge from="output.change_summary_format" to="cli.accept_format"></edge>
     <edge from="output.change_summary_format" to="cli.accept_friction_block"></edge>
     <edge from="crfmt" to="cli.accept_format"></edge>
+    <edge from="orest" to="orch.accept_closure"></edge>
+    <edge from="crst" to="core.accept_action"></edge>
   </edges>
 </drift>

@@ -20,13 +20,13 @@ const (
 // d~end(+fconst)
 
 // d~start(+fover, :cli.friction_override_constants)
-// frictionOverrideSquawk is written to stderr when a reset proceeds under
+// frictionOverrideSquawk is written to stderr when an accept proceeds under
 // --dangerously-override-friction. Not in the JSON changeSummary.Message —
 // that field is the caller-supplied lead-in ("Closure HASH resolved.").
 const frictionOverrideSquawk = "WARNING: bypassing friction rate limit at user request. I sure hope you know what you're doing.\n"
 
 // frictionWarningField is surfaced in the JSON changeSummary output as the
-// `warning` field when a reset proceeded under override, so programmatic
+// `warning` field when an accept proceeded under override, so programmatic
 // consumers can detect the bypass without parsing stderr.
 const frictionWarningField = "bypass-friction"
 
@@ -34,7 +34,7 @@ const frictionWarningField = "bypass-friction"
 
 // d~start(+fshape, :cli.friction_telemetry_shape)
 // frictionFile is the on-disk telemetry shape: a list of Unix-second
-// timestamps of recent successful non-dry-run resets. Missing/empty/malformed
+// timestamps of recent successful non-dry-run accepts. Missing/empty/malformed
 // file is treated as zero timestamps (permissive — see R6).
 type frictionFile struct {
 	Resets []int64 `json:"resets"`
@@ -44,15 +44,15 @@ type frictionFile struct {
 
 // d~start(+frblk, :cli.accept_friction_block)
 // checkFriction loads the friction telemetry file via the Session and returns
-// nil if the rate limit is not exceeded. If ≥ frictionBurst resets have
+// nil if the rate limit is not exceeded. If ≥ frictionBurst accepts have
 // occurred within frictionWindow, it returns a non-nil error whose message
 // names the friction principle and the intended workflow. The message MUST
 // NOT advertise the --dangerously-override-friction flag (see R1).
 //
-// Missing, empty, or malformed friction.json is treated as zero prior resets
+// Missing, empty, or malformed friction.json is treated as zero prior accepts
 // (permissive — telemetry is not authoritative). The Session lock is already
 // held by the caller for the duration of the CLI invocation, so the read is
-// serialized with any concurrent reset.
+// serialized with any concurrent accept.
 func checkFriction(sess *fileio.Session) error {
 	data, err := sess.Read(frictionFileName)
 	if err != nil {
@@ -83,14 +83,14 @@ func checkFriction(sess *fileio.Session) error {
 // d~end(+frblk)
 
 // d~start(+frrec, :cli.accept_friction_block)
-// recordReset appends the current Unix-second timestamp to the friction
+// recordAccept appends the current Unix-second timestamp to the friction
 // telemetry file via the Session, pruning entries older than frictionPruneAge.
-// Called only after a successful non-dry-run reset.
+// Called only after a successful non-dry-run accept.
 //
 // If the existing file is missing or malformed, recording starts fresh with
 // just the new timestamp. Pruning bounds the file to roughly
 // frictionBurst entries over frictionPruneAge.
-func recordReset(sess *fileio.Session) error {
+func recordAccept(sess *fileio.Session) error {
 	data, err := sess.Read(frictionFileName)
 	var ff frictionFile
 	if err == nil {
@@ -116,7 +116,7 @@ func recordReset(sess *fileio.Session) error {
 // d~end(+frrec)
 
 // d~start(+ferr, :cli.friction_error_type)
-var errFrictionBlocked = simpleError("rate limit: 3 closures resolved in the last 30s. Drift's friction principle expects per-closure review — the intended workflow is `drift todo` → `drift diff --all` → `drift reset <hash>` one closure at a time, with each closure reviewed before it is reset.")
+var errFrictionBlocked = simpleError("rate limit: 3 closures resolved in the last 30s. Drift's friction principle expects per-closure review — the intended workflow is `drift status` → `drift status <hash>` → `drift accept <hash>` one closure at a time, with each closure reviewed before it is accepted.")
 
 // simpleError wraps a string as an error without exposing the friction
 // internals to callers that might try to unwrap or inspect it.

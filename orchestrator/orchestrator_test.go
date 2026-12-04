@@ -104,8 +104,8 @@ func TestOrchestrator_Todo_SpecDrift(t *testing.T) {
 	testutil.AssertNodeInClosure(t, state.Closures[0], "cval")
 }
 
-// TestOrchestrator_ResetClosure: spec drift → reset → baseline synced.
-func TestOrchestrator_ResetClosure(t *testing.T) {
+// TestOrchestrator_AcceptClosure: spec drift → reset → baseline synced.
+func TestOrchestrator_AcceptClosure(t *testing.T) {
 	baselineSpec := testutil.NewSpec("m.a", "old")
 	scanSpec := testutil.NewSpec("m.a", "new")
 	store := &fakeStateStore{state: statestore.State{
@@ -120,7 +120,7 @@ func TestOrchestrator_ResetClosure(t *testing.T) {
 	testutil.AssertClosureCount(t, state, 1)
 	hash := state.Closures[0].Hash
 
-	_, err = orch.ResetClosure(nil, hash)
+	_, err = orch.AcceptClosure(nil, hash)
 	testutil.AssertNoError(t, err)
 
 	if len(store.saved) != 1 {
@@ -132,15 +132,15 @@ func TestOrchestrator_ResetClosure(t *testing.T) {
 	}
 }
 
-// TestOrchestrator_ResetClosure_NotFound: bad hash → ErrResetClosureNotFound.
-func TestOrchestrator_ResetClosure_NotFound(t *testing.T) {
+// TestOrchestrator_AcceptClosure_NotFound: bad hash → ErrAcceptClosureNotFound.
+func TestOrchestrator_AcceptClosure_NotFound(t *testing.T) {
 	spec := testutil.NewSpec("m.a", "x")
 	store := &fakeStateStore{state: statestore.State{Specs: []core.Spec{spec}}}
 	sc := &fakeScanner{result: scanner.ScanResult{Specs: []core.Spec{spec}}}
 	orch := orchestrator.NewOrchestrator(store, sc, nil)
-	_, err := orch.ResetClosure(nil, "deadbeef")
-	if !errors.Is(err, orchestrator.ErrResetClosureNotFound) {
-		t.Fatalf("expected ErrResetClosureNotFound, got %v", err)
+	_, err := orch.AcceptClosure(nil, "deadbeef")
+	if !errors.Is(err, orchestrator.ErrAcceptClosureNotFound) {
+		t.Fatalf("expected ErrAcceptClosureNotFound, got %v", err)
 	}
 }
 
@@ -163,9 +163,9 @@ func TestOrchestrator_Todo_SpecRemoved(t *testing.T) {
 	}
 }
 
-// TestOrchestrator_ResetClosure_SpecRemoved: deleting a spec then resetting
+// TestOrchestrator_AcceptClosure_SpecRemoved: deleting a spec then resetting
 // the closure should remove the spec from baseline (no ghost node).
-func TestOrchestrator_ResetClosure_SpecRemoved(t *testing.T) {
+func TestOrchestrator_AcceptClosure_SpecRemoved(t *testing.T) {
 	spec := testutil.NewSpec("m.a", "hash-a")
 	store := &fakeStateStore{state: statestore.State{
 		Specs: []core.Spec{spec},
@@ -177,7 +177,7 @@ func TestOrchestrator_ResetClosure_SpecRemoved(t *testing.T) {
 	testutil.AssertClosureCount(t, state, 1)
 	hash := state.Closures[0].Hash
 
-	_, err = orch.ResetClosure(nil, hash)
+	_, err = orch.AcceptClosure(nil, hash)
 	testutil.AssertNoError(t, err)
 
 	if len(store.saved) != 1 {
@@ -193,18 +193,18 @@ func TestOrchestrator_ResetClosure_SpecRemoved(t *testing.T) {
 	testutil.AssertEdgesResolve(t, saved)
 }
 
-// TestOrchestrator_ResetClosure_SpecRemoved_DropsInboundEdges is a regression
+// TestOrchestrator_AcceptClosure_SpecRemoved_DropsInboundEdges is a regression
 // test for a high-severity bug: resetting a NODE_REMOVED closure for a spec
 // that another spec still cites used to write a dangling edge into the
 // baseline (edge from m.a to the just-removed m.b), brickying every later
 // command with "edge references unknown to-node". The fix has two layers:
-// (1) resetClosureInner filters scan edges against the spec set being WRITTEN
+// (1) acceptClosureInner filters scan edges against the spec set being WRITTEN
 // (evaluated.Specs), not the pre-evaluation set; (2) FileStateStore.Save
 // rejects any state where an edge endpoint is not a node. This test
 // exercises layer 1 directly through the orchestrator; the fake store does
 // not run the Save-layer guard, so the assertion must catch the dangling
 // edge itself. See TestFileStateStore_Save_RejectsDanglingEdge for layer 2.
-func TestOrchestrator_ResetClosure_SpecRemoved_DropsInboundEdges(t *testing.T) {
+func TestOrchestrator_AcceptClosure_SpecRemoved_DropsInboundEdges(t *testing.T) {
 	specA := testutil.NewSpec("m.a", "hash-a")
 	specB := testutil.NewSpec("m.b", "hash-b")
 	refAB := testutil.NewRef("m.a", "m.b") // m.a cites m.b
@@ -224,7 +224,7 @@ func TestOrchestrator_ResetClosure_SpecRemoved_DropsInboundEdges(t *testing.T) {
 	testutil.AssertClosureCount(t, state, 2)
 
 	// Find the NODE_REMOVED closure for m.b. The other closure is the
-	// broken-edge closure and is correctly refused by ResetClosure.
+	// broken-edge closure and is correctly refused by AcceptClosure.
 	var removedHash string
 	for _, c := range state.Closures {
 		for _, ev := range c.Events {
@@ -237,8 +237,8 @@ func TestOrchestrator_ResetClosure_SpecRemoved_DropsInboundEdges(t *testing.T) {
 		t.Fatalf("no NODE_REMOVED closure for m.b in %+v", state.Closures)
 	}
 
-	if _, err := orch.ResetClosure(nil, removedHash); err != nil {
-		t.Fatalf("ResetClosure: %v", err)
+	if _, err := orch.AcceptClosure(nil, removedHash); err != nil {
+		t.Fatalf("AcceptClosure: %v", err)
 	}
 
 	if len(store.saved) != 1 {
@@ -268,17 +268,17 @@ func TestOrchestrator_ResetClosure_SpecRemoved_DropsInboundEdges(t *testing.T) {
 	testutil.AssertEdgesResolve(t, saved)
 }
 
-// TestOrchestrator_ResetClosure_TypoRefWritesNoEdge covers the "typo route":
+// TestOrchestrator_AcceptClosure_TypoRefWritesNoEdge covers the "typo route":
 // a spec cites an ID that never existed. The closure mixes NODE_ADDED (the
 // new spec) with BROKEN_EDGE (the dangling ref), so it is resettable; on
 // reset the spec enters baseline but NO edge to the phantom ID may be
 // written. The core never derives an EDGE_ADDED event for a broken target,
 // and reset saves only event-synced edges, so the phantom edge is never
 // written. This complements
-// TestOrchestrator_ResetClosure_SpecRemoved_DropsInboundEdges (the deletion
+// TestOrchestrator_AcceptClosure_SpecRemoved_DropsInboundEdges (the deletion
 // route): together they exercise the no-phantom-edge invariant against both
 // a spec that was just removed and a spec that never existed.
-func TestOrchestrator_ResetClosure_TypoRefWritesNoEdge(t *testing.T) {
+func TestOrchestrator_AcceptClosure_TypoRefWritesNoEdge(t *testing.T) {
 	store := &fakeStateStore{state: statestore.State{}} // empty baseline
 	specA := testutil.NewSpec("m.a", "hash-a")
 	typoRef := testutil.NewRef("m.a", "m.typo") // m.typo does not exist anywhere
@@ -292,8 +292,8 @@ func TestOrchestrator_ResetClosure_TypoRefWritesNoEdge(t *testing.T) {
 	testutil.AssertNoError(t, err)
 	testutil.AssertClosureCount(t, state, 1)
 
-	if _, err := orch.ResetClosure(nil, state.Closures[0].Hash); err != nil {
-		t.Fatalf("ResetClosure (mixed NODE_ADDED + BROKEN_EDGE): %v", err)
+	if _, err := orch.AcceptClosure(nil, state.Closures[0].Hash); err != nil {
+		t.Fatalf("AcceptClosure (mixed NODE_ADDED + BROKEN_EDGE): %v", err)
 	}
 
 	if len(store.saved) != 1 {
@@ -311,13 +311,13 @@ func TestOrchestrator_ResetClosure_TypoRefWritesNoEdge(t *testing.T) {
 	testutil.AssertEdgesResolve(t, saved)
 }
 
-// TestOrchestrator_ResetClosure_BrokenEdgeOnlyRefused covers the orchestrator
+// TestOrchestrator_AcceptClosure_BrokenEdgeOnlyRefused covers the orchestrator
 // mapping for the broken-edge-only refusal: a closure whose events are ONLY
-// broken-edge is refused with ErrResetClosureOnlyBroken. The core-layer guard
-// (core.TestResetClosure_BrokenEdgeOnlyRefused) covers the algorithm; this
+// broken-edge is refused with ErrAcceptClosureOnlyBroken. The core-layer guard
+// (core.TestAcceptClosure_BrokenEdgeOnlyRefused) covers the algorithm; this
 // confirms the orchestrator surfaces it as the user-facing error and writes
 // no state.
-func TestOrchestrator_ResetClosure_BrokenEdgeOnlyRefused(t *testing.T) {
+func TestOrchestrator_AcceptClosure_BrokenEdgeOnlyRefused(t *testing.T) {
 	specA := testutil.NewSpec("m.a", "hash-a")
 	store := &fakeStateStore{state: statestore.State{
 		Specs: []core.Spec{specA},
@@ -332,9 +332,9 @@ func TestOrchestrator_ResetClosure_BrokenEdgeOnlyRefused(t *testing.T) {
 	testutil.AssertNoError(t, err)
 	testutil.AssertClosureCount(t, state, 1)
 
-	_, err = orch.ResetClosure(nil, state.Closures[0].Hash)
-	if !errors.Is(err, orchestrator.ErrResetClosureOnlyBroken) {
-		t.Fatalf("expected ErrResetClosureOnlyBroken, got %v", err)
+	_, err = orch.AcceptClosure(nil, state.Closures[0].Hash)
+	if !errors.Is(err, orchestrator.ErrAcceptClosureOnlyBroken) {
+		t.Fatalf("expected ErrAcceptClosureOnlyBroken, got %v", err)
 	}
 	if len(store.saved) != 0 {
 		t.Fatalf("broken-edge-only reset must not write state, got %d saves", len(store.saved))
@@ -367,9 +367,9 @@ func TestOrchestrator_Todo_NewSpecAdded(t *testing.T) {
 	}
 }
 
-// TestOrchestrator_ResetClosure_NewSpecAdded: resetting a NODE_ADDED closure
+// TestOrchestrator_AcceptClosure_NewSpecAdded: resetting a NODE_ADDED closure
 // establishes the baseline hash so the next todo is clean.
-func TestOrchestrator_ResetClosure_NewSpecAdded(t *testing.T) {
+func TestOrchestrator_AcceptClosure_NewSpecAdded(t *testing.T) {
 	store := &fakeStateStore{state: statestore.State{}}
 	scanSpec := testutil.NewSpec("m.a", "hash-a")
 	sc := &fakeScanner{result: scanner.ScanResult{
@@ -380,7 +380,7 @@ func TestOrchestrator_ResetClosure_NewSpecAdded(t *testing.T) {
 	testutil.AssertNoError(t, err)
 	hash := state.Closures[0].Hash
 
-	_, err = orch.ResetClosure(nil, hash)
+	_, err = orch.AcceptClosure(nil, hash)
 	testutil.AssertNoError(t, err)
 
 	if len(store.state.Specs) != 1 || store.state.Specs[0].Hash != "hash-a" {
@@ -388,12 +388,12 @@ func TestOrchestrator_ResetClosure_NewSpecAdded(t *testing.T) {
 	}
 }
 
-// TestOrchestrator_ResetClosure_PreservesPendingEdgeAdded: resetting closure
+// TestOrchestrator_AcceptClosure_PreservesPendingEdgeAdded: resetting closure
 // A (spec drift) must not baseline a pending, never-reviewed ref edge that
 // belongs to closure B. Reset syncs ONLY the target closure's seed events —
 // resetting one closure never affects another. See model.provenance closure
-// properties, orch.reset_closure, principles.friction.
-func TestOrchestrator_ResetClosure_PreservesPendingEdgeAdded(t *testing.T) {
+// properties, orch.accept_closure, principles.friction.
+func TestOrchestrator_AcceptClosure_PreservesPendingEdgeAdded(t *testing.T) {
 	s1 := testutil.NewSpec("m.s1", "old1")
 	s2 := testutil.NewSpec("m.s2", "s2")
 	s3 := testutil.NewSpec("m.s3", "s3")
@@ -423,8 +423,8 @@ func TestOrchestrator_ResetClosure_PreservesPendingEdgeAdded(t *testing.T) {
 		}
 	}
 
-	if _, err := orch.ResetClosure(nil, s1Closure.Hash); err != nil {
-		t.Fatalf("ResetClosure: %v", err)
+	if _, err := orch.AcceptClosure(nil, s1Closure.Hash); err != nil {
+		t.Fatalf("AcceptClosure: %v", err)
 	}
 
 	// The pending ref m.s4→m.s1 must NOT enter the baseline.
@@ -449,11 +449,11 @@ func TestOrchestrator_ResetClosure_PreservesPendingEdgeAdded(t *testing.T) {
 	}
 }
 
-// TestOrchestrator_ResetClosure_PreservesPendingEdgeRemoved: resetting
+// TestOrchestrator_AcceptClosure_PreservesPendingEdgeRemoved: resetting
 // closure A must not silently drop a baseline ref edge whose removal is
 // still pending review as closure B (EDGE_REMOVED). The edge stays in the
 // baseline until ITS closure is reviewed and reset.
-func TestOrchestrator_ResetClosure_PreservesPendingEdgeRemoved(t *testing.T) {
+func TestOrchestrator_AcceptClosure_PreservesPendingEdgeRemoved(t *testing.T) {
 	s1 := testutil.NewSpec("m.s1", "old1")
 	s2 := testutil.NewSpec("m.s2", "s2")
 	s3 := testutil.NewSpec("m.s3", "s3")
@@ -476,8 +476,8 @@ func TestOrchestrator_ResetClosure_PreservesPendingEdgeRemoved(t *testing.T) {
 	testutil.AssertNoError(t, err)
 	s1Closure := testutil.FindClosureContainingNode(t, state, "m.s1")
 
-	if _, err := orch.ResetClosure(nil, s1Closure.Hash); err != nil {
-		t.Fatalf("ResetClosure: %v", err)
+	if _, err := orch.AcceptClosure(nil, s1Closure.Hash); err != nil {
+		t.Fatalf("AcceptClosure: %v", err)
 	}
 
 	// The removed ref's edge must STAY in the baseline until its own
@@ -529,7 +529,7 @@ func TestOrchestrator_Todo_StrictDisjoint(t *testing.T) {
 	testutil.AssertNodeInClosure(t, s2Closure, "m.s3")
 
 	// Reset only closure_S1. closure_S2 should remain.
-	_, err = orch.ResetClosure(nil, s1Closure.Hash)
+	_, err = orch.AcceptClosure(nil, s1Closure.Hash)
 	testutil.AssertNoError(t, err)
 	// saved state has S1 with new hash, S2 still has old hash.
 	for _, s := range store.state.Specs {

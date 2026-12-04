@@ -64,4 +64,4 @@ RESOLUTION. Each closure resolves with `drift accept &lt;hash&gt;`:
   - EDGE_BROKEN(X, Y)  → no-op (user must fix the scan: add the missing spec or remove the ref).
 Closures containing ONLY broken-edge events are refused — the user must fix the scan first.
 
-This spec is the contract. Implementation specs (core.validate, core.provenance_closure, scanner.ref_parsing, orch.reset_closure, pinstore.baselines) describe how the contract is realized; they may be refactored freely as long as the behavior here is preserved.
+This spec is the contract. Implementation specs (core.validate, core.provenance_closure, scanner.ref_parsing, orch.accept_closure, pinstore.baselines) describe how the contract is realized; they may be refactored freely as long as the behavior here is preserved.

@@ -9,8 +9,8 @@ Run `drift skill` at the start of every session before touching code. It carries
 The shared root `AGENTS.md` carries the standing discipline: red before green at the integration level, one-closure-per-review, drift-spec everything, coverage discipline, verify-before-commit, format-only-touched, no tracker files. This repo applies them as follows:
 
 - **Red before green means `cli.RunWithRender` or the orchestrator.** Integration tests go through `cli.RunWithRender` (real temp project) or the orchestrator, whichever matches where the behavior lives. Unit-level tests alone (e.g. core package, in-memory fixtures) are NOT sufficient: bugs like state-file corruption only appear through the real file paths. Unit tests are added alongside, not instead.
-- **The build gate enforces `drift todo` cleanliness.** `make build` runs `./drift todo` as a spec-drift gate; the build fails if any drift is detected. The daily loop: `drift todo` → `drift diff <hash>` → `drift reset <hash>` (one closure per review).
-- **Coverage baseline (2026-09-19): 63.0%.** The repo-wide target is ≥80% of walked lines covered by linked markers; the gap closes through normal spec work, not bulk marking.
+- **The build gate enforces `drift check` cleanliness.** `make build` runs `./drift check` as a spec-drift gate; the build fails if any item is open. The daily loop: `drift status` → `drift status <hash>` → `drift accept <hash>` (one closure per review).
+- **Coverage baseline (2026-09-19): 63.0%.** The repo-wide target is >=65% of walked lines covered by linked markers, a ratchet set in `drift.jsonc`; raise it as coverage rises. The gap closes through normal spec work, not bulk marking.
 
 ## Critical rules
 

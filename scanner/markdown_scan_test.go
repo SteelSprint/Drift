@@ -145,7 +145,7 @@ func TestFileScanner_MarkdownImportCycle_Errors(t *testing.T) {
 // scan of an empty graph that reports clean.
 func TestFileScanner_NoEntryFile_Errors(t *testing.T) {
 	_, err := NewFileScanner(t.TempDir()).Scan()
-	if err == nil || !strings.Contains(err.Error(), "main.drift.xml or main.drift.md not found") {
+	if err == nil || !strings.Contains(err.Error(), "main.drift.md not found") {
 		t.Fatalf("error = %v, want missing entry error", err)
 	}
 }

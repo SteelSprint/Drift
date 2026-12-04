@@ -222,7 +222,7 @@ func (s *FileScanner) scanSpecs() ([]core.Spec, []core.Edge, []string, error) {
 	case xmlOK && mdOK:
 		return nil, nil, nil, fmt.Errorf("both main.drift.xml and main.drift.md exist in %s; keep one entry spec file", s.dir)
 	case !xmlOK && !mdOK:
-		return nil, nil, nil, fmt.Errorf("main.drift.xml or main.drift.md not found in %s", s.dir)
+		return nil, nil, nil, fmt.Errorf("main.drift.md not found in %s", s.dir)
 	}
 	mainPath := mainXML
 	if mdOK {

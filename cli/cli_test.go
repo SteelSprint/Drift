@@ -39,7 +39,7 @@ func TestSkill_ContainsMarkerPlacement(t *testing.T) {
 // TestSkill_ContainsReportedClarifications asserts the guide sections added
 // from field feedback: directed cycles (LLMs create them by default), the
 // line-endings pinning note (content-addressed hashing + CRLF/LF churn), the
-// scoped link contract (link never baselines spec content), and the
+// 2.0 link form (a parameter of the start declaration), and the
 // review-terms batch-reset rule (no loops/scripts/pipes).
 func TestSkill_ContainsReportedClarifications(t *testing.T) {
 	for _, want := range []string{
@@ -47,7 +47,7 @@ func TestSkill_ContainsReportedClarifications(t *testing.T) {
 		"edge graph contains a directed cycle",
 		"## Line endings",
 		".gitattributes",
-		"Link NEVER baselines spec content",
+		"A link is a parameter of the `start` declaration",
 		"one closure per REVIEW",
 		"Review your own closures",
 	} {
@@ -477,5 +477,21 @@ func TestCLI_InitWritesMarkdownStarter(t *testing.T) {
 	out, code = cli.RunWithRender([]string{"todo"}, dir, output.PlainPresenter{})
 	if code != 1 || !strings.Contains(out, "main.first_spec") {
 		t.Fatalf("todo on the starter: code=%d out=%s", code, out)
+	}
+}
+
+// TestCLI_MissingEntryFile pins the error when the project has no entry spec
+// file: exit 2, and the message names only the 2.0 entry file.
+func TestCLI_MissingEntryFile(t *testing.T) {
+	dir := t.TempDir()
+	if out, code := cli.RunWithRender([]string{"init"}, dir, output.PlainPresenter{}); code != 0 {
+		t.Fatalf("init: code=%d out=%s", code, out)
+	}
+	if err := os.Remove(filepath.Join(dir, "main.drift.md")); err != nil {
+		t.Fatal(err)
+	}
+	out, code := cli.RunWithRender([]string{"todo"}, dir, output.PlainPresenter{})
+	if code != 2 || !strings.Contains(out, "main.drift.md not found") || strings.Contains(out, "drift.xml") {
+		t.Fatalf("code=%d out=%s", code, out)
 	}
 }

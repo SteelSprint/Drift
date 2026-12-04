@@ -2,7 +2,7 @@
 
 ## spec_discovery
 
-FileScanner selects one entry spec file: main.drift.xml if it exists, else main.drift.md. If both exist, the scan fails and names both. The import loader parses each file by format: XML files as XML, Markdown files by the Markdown conventions (see scanner.markdown_module_file). XML specs become Spec records from &lt;spec&gt; elements; Markdown specs become Spec records from level-two sections. Both formats extract spec-spec edges (XML &lt;ref spec="…"&gt; and Markdown spec links, see scanner.markdown_ref_link) and SHA1-hash the canonical content (refs replaced by label text). Spec records carry a module-qualified ID, Hash, Filepath, and LineNumber, alongside the discovered spec-spec Edges. See principles.language_agnostic.
+FileScanner selects one entry spec file: `main.drift.md`. When it does not exist, the scan fails with the message "main.drift.md not found in &lt;dir&gt;". The import loader parses each file by the Markdown conventions (see scanner.markdown_module_file). Markdown specs become Spec records from level-two sections. Spec links become spec-spec edges (see scanner.markdown_ref_link), and the canonical content (links replaced by their label text) is hashed with SHA1. Spec records carry a module-qualified ID, Hash, Filepath, and LineNumber, alongside the discovered spec-spec Edges. See principles.language_agnostic.
 
 ## marker_discovery
 
@@ -105,7 +105,7 @@ specFileXML, importElem, and specElem are the encoding/xml decoders for .drift.x
 
 ## unimported_spec_files
 
-ScanResult.UnimportedSpecFiles lists the spec files (*.drift.xml and *.drift.md) that exist on disk (inside the scan root, subject to drift.ignore and the .drift/ exclusion) but were NOT loaded through the import chain rooted at the entry spec file. Paths are slash-normalized, relative to the project root, sorted lexicographically. The unimported files' specs are not scanned — their content is invisible to every drift command. Detection is informational only: it never fails the scan and never changes exit codes. The CLI surfaces the list as a per-file warning (see cli.todo_unimported_warning). See scanner.spec_discovery, scanner.import_loader.
+ScanResult.UnimportedSpecFiles lists the spec files (`*.drift.md`) that exist on disk (inside the scan root, subject to drift.ignore and the .drift/ exclusion) but were NOT loaded through the import chain rooted at the entry spec file. Paths are slash-normalized, relative to the project root, sorted lexicographically. The unimported files' specs are not scanned — their content is invisible to every drift command. Detection is informational only: it never fails the scan and never changes exit codes. The CLI surfaces the list as a per-file warning (see cli.todo_unimported_warning). See scanner.spec_discovery, scanner.import_loader.
 
 ## import_loader
 

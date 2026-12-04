@@ -26,7 +26,7 @@ The importer follows the same rules as [scanner.import_loader](./scanner.drift.m
 
 ## entry_file
 
-A project has one entry spec file: `main.drift.md` or `main.drift.xml`.
+A project has one entry spec file: `main.drift.md`.
 
 A Markdown entry file must start with a level-one heading `main`. A Markdown module file that is not the entry takes its module name from its level-one heading.
 

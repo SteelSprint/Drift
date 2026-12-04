@@ -4,9 +4,9 @@ Drift is a spec-drift detection tool. Specs describe behavior in plain English. 
 
 ## Mental model
 
-- **Specs** — `*.drift.xml` files with `<spec id="localid">` elements under `<main>` or `<module name="...">` roots. Only files reachable from `main.drift.xml` via `<import path="..."/>` are scanned — see "Imports" below.
-- **Markers** — `// D! id=<shortcode> range-start` and `// D! id=<shortcode> range-end` comment pairs in code files, wrapping the lines that implement a spec.
-- **Edges** — `marker → spec` (link, user-declared via `drift link`) or `spec → spec` (ref, auto-parsed from `<ref>` tags).
+- **Specs** — Markdown files (`*.drift.md`) with a level-one heading for the module name and one level-two section per spec. Only files reachable from `main.drift.md` through its `## Imports` section are scanned — see "Imports" below.
+- **Markers** — declarations in code comments on the line above and below the code. The start declaration has the form that the "Placing markers" section shows, and it links the specs of the marker.
+- **Edges** — `marker → spec` (a link in the `start` declaration of the marker) or `spec → spec` (a spec link in the spec text).
 - **Closures** — per-seed drift sets. The unit of review. Each closure has an 8-character hash.
 
 Specs and markers are symmetric nodes in a directed citation graph. Both can drift. Drift propagates along the citer chain (cited → citer), transitive to fixpoint. Markers cannot be cited, so drift through a marker stops there — the single retained asymmetry.
@@ -15,7 +15,7 @@ Specs and markers are symmetric nodes in a directed citation graph. Both can dri
 
 1. **`drift todo`** — see which closures drifted (each with an 8-character hash).
 2. **`drift diff --all`** — the better starting point: review every closure in one pass. Use `drift diff <hash>` for a single closure.
-3. **For each closure:** decide whether the *code* is wrong (fix the code), the *spec* is wrong (update the spec), or the *citation* is wrong (fix the `<ref>` target).
+3. **For each closure:** decide whether the *code* is wrong (fix the code), the *spec* is wrong (update the spec), or the *citation* is wrong (fix the link target).
 4. **`drift reset <hash>`** — resolve ONE closure at a time, only after reviewing it.
 
 **NEVER batch-reset — the rule is one closure per REVIEW, not one invocation per command.** There is no `drift reset --all`, but there is also no scripted way to reset. Do not loop, script, or pipe `drift reset`. Do not collect closure hashes up front and resolve them in sequence. Each closure must be individually reviewed (read the diff) before its reset. What this looks like when done wrong:
@@ -31,41 +31,49 @@ for ($i=0; $i -lt 8; $i++) {
 
 A rate limit blocks the 4th reset within any 30-second window. That limit exists because agents have tried the above; treat hitting it as a signal to stop and actually review.
 
-**Review your own closures.** A closure raised by your own edit in this same session still requires reading the diff before reset. The question is not "did I intend this change" but "are the code, the tests, and the spec still consistent with each other after it". Reviewing self-created closures is what catches deleted `<ref>` targets, contradicted counts, and spec-vs-marker disagreements that hash comparison alone cannot see.
+**Review your own closures.** A closure raised by your own edit in this same session still requires reading the diff before reset. The question is not "did I intend this change" but "are the code, the tests, and the spec still consistent with each other after it". Reviewing self-created closures is what catches deleted link targets, contradicted counts, and spec-vs-marker disagreements that hash comparison alone cannot see.
 
 **`drift todo` exit 1 means unfinished work.** Exit 0 requires both (a) all markers linked and (b) no closures derived.
 
 ## Writing specs
 
-A spec is plain English inside an XML element:
+A spec is a level-two section of a Markdown spec file:
 
-```xml
-<module name="auth">
-<spec id="login">The login endpoint must reject empty username or password with HTTP 400.</spec>
-</module>
+```markdown
+# auth
+
+## login
+
+The login endpoint must reject empty username or password with HTTP 400.
 ```
 
-- Spec IDs are module-qualified: `auth.login`. The local ID (after the dot) must NOT contain a dot.
-- Specs can be any length, any language, any notation. The scanner hashes the spec text (with `<ref>` tags stripped before hashing — renaming a referenced spec ID does NOT invalidate the referrer's hash).
+- The level-one heading is the module name. The entry file `main.drift.md` has the heading `main`.
+- Spec IDs are module-qualified: `auth.login`. The local ID (the section heading) must not contain a dot.
+- Specs can be any length, any language, any notation. The scanner hashes the section text. A spec link contributes only its label text to the hash, so renaming a linked spec ID does not change the linker's hash.
 
 ### Imports: only reachable files are scanned
 
-The scanner starts at `main.drift.xml` and follows `<import path="..."/>` elements. A spec file that is not reachable from `main.drift.xml` is **not scanned at all** — its specs are invisible to `drift todo`, `drift list`, and `drift coverage`.
+The scanner starts at `main.drift.md` and follows the links in its `## Imports` section. A spec file that is not reachable from `main.drift.md` is **not scanned at all** — its specs are invisible to `drift todo`, `drift list`, and `drift coverage`.
 
-```xml
-<main>
-  <spec id="overview">Top-level spec, lives in module "main".</spec>
-  <import path="./auth.drift.xml" />
-  <import path="./api/api.drift.xml" />
-</main>
+```markdown
+# main
+
+## Imports
+
+- [auth](./auth.drift.md)
+- [api](./api/api.drift.md)
+
+## overview
+
+Top-level spec, lives in module "main".
 ```
 
 Rules:
 
 - Paths are relative to the importing file. Imports nest (an imported module file may import further files). Diamond imports are deduplicated; import cycles are errors.
 - Each module name must be unique across the whole import graph.
-- `drift todo` and `drift list` print one warning line per spec file that exists on disk but was not imported, with the exact `<import>` line to add. `drift todo --json` reports them under `unimported_spec_files`.
-- If you create a new module spec file, add its `<import>` to `main.drift.xml` in the same change. A baseline taken before the import will not contain the file's specs — after importing, review and reset the resulting `NODE_ADDED` closures.
+- `drift todo` and `drift list` print one warning line per spec file that exists on disk but was not imported. `drift todo --json` reports them under `unimported_spec_files`.
+- If you create a new module spec file, add its link to the `## Imports` section of `main.drift.md` in the same change. A baseline taken before the import will not contain the file's specs — after importing, review and reset the resulting `NODE_ADDED` closures.
 
 ## Placing markers
 
@@ -85,15 +93,31 @@ func login(w http.ResponseWriter, r *http.Request) {
 // d~end(+auth_login)
 ```
 
-- Marker IDs (shortcodes) contain NO dot.
-- Markers can be nested and overlapping — the scanner blank inner-marker declarations before hashing, so they don't interfere.
-- Marker syntax (`//`, `#`, `--`, etc.) works in any comment style across any text file.
+- Marker IDs contain NO dot and are lowercase: letters, digits, `_`, and `-`.
+- A `start` declaration links one or more specs. A marker with no spec is an unlinked marker, and `drift todo` exits 1 until you link it.
+- Commas separate the parameters. Whitespace has no meaning. A declaration with many parameters can span lines, and then every line has the sigil:
 
-### Ignore-span directives
+<!-- d~ignoreStart() -->
+```go
+// d~start(+auth_login,
+// d~      :auth.login,
+// d~      :auth.errors)
+func login() { ... }
+// d~end(+auth_login)
+```
+<!-- d~ignoreEnd() -->
 
-Documentation about drift (tutorials, reference docs, this very guide) often shows example marker syntax. Without protection, the scanner treats example markers as real markers — producing duplicates or false positives. Ignore-span directives suppress marker detection for a contiguous region:
+- Markers can be nested and overlapping. On every line that holds a declaration inside a region, the scanner drops the text from the sigil to the end of the line before hashing, so the inner declarations do not interfere.
+- The comment style (`//`, `#`, `--`, `<!-- -->`, etc.) is yours. Drift reads the declaration in any text file.
+- The text after the `)` of a declaration is ignored, so you can add a note on the same line.
 
-The directive uses the `D!` prefix followed by `instruction=ignore-span-start` (open) or `instruction=ignore-span-end` (close). Lines between an open and its matching close are not scanned for markers. Directives must be properly paired; nesting is not allowed. See scanner.ignore_span.
+### Ignore spans
+
+Documentation about drift (tutorials, reference docs, this very guide) often shows example declarations. Without protection, the scanner treats an example as a real marker — producing duplicates or false positives. An ignore span suppresses declaration detection for a contiguous region:
+
+The example declarations in this guide are inside an ignore span, so Drift does not read them as real markers. Open the span with `ignoreStart()` and close it with `ignoreEnd()`, each with the sigil in front, in the comment style of the file.
+
+Lines between `ignoreStart()` and its matching `ignoreEnd()` are not scanned for declarations. The two must be paired in the same file, and nesting is not allowed. See lines.ignore_spans.
 
 ### Marker placement (refactors)
 
@@ -110,32 +134,32 @@ When you extract helpers or move code across a marker boundary:
 
 ## Linking
 
-`drift link <marker> <module.spec>` connects a marker to a spec.
+A link is a parameter of the `start` declaration:
 
-```sh
-drift link auth_login auth.login
+<!-- d~ignoreStart() -->
+```go
+// d~start(+auth_login, :auth.login)
 ```
+<!-- d~ignoreEnd() -->
 
-What link writes — and nothing more:
-
-- The `marker → spec` edge, appended to the existing baseline edges.
-- The **new** marker's registration (baseline hash + content snapshot), if the marker is not yet tracked.
-
-Link NEVER baselines spec content. A pending, un-reviewed edit to the target spec (or to any other spec) survives the link and still appears in `drift todo`. A newly linked spec therefore shows up as a `NODE_ADDED` closure — review it (`drift diff`) and reset it to establish the baseline.
-
-Ordering rule: link the marker **before** editing the spec text it points at, or review and resolve the spec's pending closure first. Prefer `drift link --dry-run <marker> <spec>` first and read the change summary — it exits 3 and writes nothing.
+- To link a marker to a second spec, add a `:module.spec` parameter.
+- To remove a link, remove the parameter. `drift todo` then shows an `EDGE_REMOVED` closure. Review and reset it.
+- A new marker and a new spec appear as `NODE_ADDED` closures. Review and reset them to establish the baseline.
 
 ## Citing other specs
 
-Inside a `<spec>` element, add a ref to declare a spec-spec edge:
+Inside the spec text, add a link to another spec to declare a spec-spec edge:
 
-```xml
-<spec id="login">The login endpoint must reject empty credentials.
-See <ref spec="auth.hash_password">hash_password</ref> for the canonical hashing rule.</spec>
+```markdown
+## login
+
+The login endpoint must reject empty credentials.
+See [hash_password](./auth.drift.md#hash_password) for the canonical hashing rule.
 ```
 
-- Refs are stripped from spec content before hashing. Only the label text contributes to the hash.
-- First time you add a ref, `drift todo` derives a closure with an `EDGE_ADDED` event. Review and `drift reset <hash>` to baseline it.
+- The link target is a relative path to the spec file and the local spec ID: `./auth.drift.md#hash_password`. A spec in the same file is `#hash_password`.
+- Spec links are replaced by their label text before hashing. Only the label text contributes to the hash.
+- First time you add a link, `drift todo` derives a closure with an `EDGE_ADDED` event. Review and `drift reset <hash>` to baseline it.
 - Future changes to the *cited* spec propagate along the citer chain: every transitively-citing spec appears in the closure, plus every marker linked to those specs.
 
 ### No directed cycles
@@ -145,13 +169,13 @@ The spec-spec ref graph must stay acyclic. If A cites B and B cites A (directly 
 - While the cycle exists only in the SCAN (edge not yet baselined), `drift todo` still derives the `EDGE_ADDED` closure normally. But `drift reset <hash>` REFUSES to write it: the post-reset baseline graph must stay acyclic. The refusal reads:
 
 ```
-reset refused: syncing this closure would create a directed cycle in the baseline (edge graph contains a directed cycle: m.a → m.b → m.a). Fix the scan instead: remove the <ref> from the spec text, then re-run drift todo.
+reset refused: syncing this closure would create a directed cycle in the baseline (edge graph contains a directed cycle: m.a → m.b → m.a). Fix the scan instead: remove the spec link from the spec text, then re-run drift todo.
 ```
 
   This guard exists because a cycle in the baseline graph deadlocks every mutating command (todo, reset, and list all validate the baseline before acting, and closures are derived from it).
 - Cross-referencing two related specs in both directions reads like good technical writing but creates exactly this failure, and LLM agents do it by default. Discipline that works:
 - Assign specs to layers and let refs point in one direction only (implementation cites requirement cites intent).
-- For a genuine back-reference, name the other spec in **plain text** instead of a `<ref>` tag — readability is preserved and the graph stays acyclic.
+- For a genuine back-reference, name the other spec in **plain text** instead of a link — readability is preserved and the graph stays acyclic.
 - When the reset refusal appears, remove one ref from the cycle in the spec text, then re-run `drift todo`. The tree returns to sync without any state surgery. A baseline cycle can only exist through legacy corruption or hand-editing of state.xml; the recovery is to delete the offending `<edge .../>` line from `.drift/state.xml` by hand, then run the normal todo → diff → reset workflow.
 
 ## Closure derivation
@@ -169,7 +193,7 @@ Closures are strictly disjoint across seeds. Two seeds produce two closures, eve
 
 | Command | Description |
 |---|---|
-| `drift init` | Initialize `.drift/` and a starter `main.drift.xml`. |
+| `drift init` | Initialize `.drift/` and a starter `main.drift.md`. |
 | `drift todo` | Derive closures; report drift. Exit 0 clean, 1 drift, 2 error. |
 | `drift todo --json` | JSON output (closure hash, nodes, edges, events). |
 | `drift list [--verbose]` | List specs, markers, edges, sync state. |
@@ -178,8 +202,6 @@ Closures are strictly disjoint across seeds. Two seeds produce two closures, eve
 | `drift coverage --check` | Build gate: with `.drift/coverage.xml` configured, exits 1 while any path group is below its target. The file is optional, committed, hand-written: `<coverage><target lines="80"/><path pattern="cmd/" target="90"/></coverage>`. |
 | `drift diff <hash>` | Show unified diffs for every node in the closure. |
 | `drift diff --all` | Show diffs for all closures. |
-| `drift link <marker> <module.spec>` | Create a link edge. |
-| `drift unlink <marker> <module.spec>` | Remove a link edge. |
 | `drift reset <hash>` | Resolve a closure. |
 | `drift reset --dangerously-override-friction <hash>` | Resolve a closure, bypassing the rate-limit block (see cli.reset_friction_block). Intended for tests and CI. |
 | `drift config theme <name>` | Set theme. |
@@ -198,8 +220,8 @@ Every closure contains one or more events:
 | `NODE_CHANGED` | baseline node's hash differs from scan hash |
 | `NODE_ADDED` | new node in scan, not in baseline |
 | `NODE_REMOVED` | baseline node not in scan |
-| `EDGE_ADDED` | new spec-spec edge in scan (link edges are user-curated) |
-| `EDGE_REMOVED` | spec-spec edge in baseline but not scan |
+| `EDGE_ADDED` | new edge in scan (a spec link, or a link in a `start` declaration) |
+| `EDGE_REMOVED` | edge in baseline but not in the scan (a spec link or a marker link was removed) |
 | `EDGE_BROKEN` | scan edge whose To endpoint doesn't exist (typo, or target was deleted) |
 
 ## Closure properties
@@ -262,9 +284,9 @@ drift config theme              # show current theme
 - `state.xml` — baseline (v4). Specs, markers, edges. No resolutions table. Commit to git.
 - `baselines.bin` — gob-encoded packfile of content-addressed baseline snapshots. Commit to git.
 - `theme.xml` — project-level custom theme. Commit to git.
-- `coverage.xml` — optional project coverage policy (global + per-path targets; `drift coverage --check` enforces). Commit to git.
+- `coverage.xml` — optional project coverage policy (global + per-path targets; `drift coverage --check` enforces). Commit to git. In a migrated project the policy is in `drift.jsonc` at the project root.
 - `user-settings.xml` — per-user theme preference. Do NOT commit (gitignored).
-- `state.lock` — runtime lock acquired by `fileio.Begin` for the duration of each CLI invocation. Do NOT commit (gitignored).
+- `drift-session.lock` — runtime lock acquired for the duration of each CLI invocation. Do NOT commit (gitignored).
 - `friction.json` — rate-limit telemetry: Unix-second timestamps of recent successful non-dry-run resets, used to block rapid batch dismissal (see cli.reset_friction_block). Do NOT commit (gitignored).
 
 ## Ignoring files
@@ -276,7 +298,7 @@ The scanner auto-detects text files and scans them for markers. To exclude files
 All hashing is content-addressed — the exact bytes matter. A CRLF↔LF conversion rewrites many hashes at once and produces phantom `NODE_CHANGED` closures with no semantic change behind them (~20 phantom events from one bad checkout is typical). Pin line endings for drift-tracked files in `.gitattributes` at the project root:
 
 ```
-*.drift.xml text eol=lf
+*.drift.md text eol=lf
 ```
 
 Apply the same pinning to marker-bearing source files per your language's convention. This matters most on mixed teams — a tool developed on Linux and consumed on Windows will otherwise churn.
@@ -290,11 +312,12 @@ A runtime rate-limit layer additionally blocks the 4th reset within any 30-secon
 ## Edge cases
 
 - **`drift config theme` requires an initialized project**: since the no-read-side-effects change (v1.4.1), state commands — including `drift config` — fail with "project not initialized here. Run 'drift init' first." (exit 2) in a folder without `.drift/state.xml`. Previously `drift config` would create `.drift/` to store the preference; it no longer creates anything outside `drift init`. Initialize first, then set the theme.
-- **Unpaired markers**: a `range-start` without a matching `range-end` (or vice versa) is an error. The scanner reports all unpaired markers at once.
-- **Nested/overlapping ranges**: supported. Inner marker declarations are blanked before hashing.
+- **A 1.x project**: a `*.drift.xml` spec file or a `D! id=` marker line is not read. The scan fails on an XML spec file and names `drift doctor version-migrate`. Run that command to convert the project.
+- **Unpaired declarations**: a `start` without a matching `end` (or vice versa) is an error. The error names the file and the line.
+- **Nested/overlapping markers**: supported. Declaration lines inside a region are cut at the sigil before hashing.
 - **Deleted specs/markers**: kept in baseline with empty scan hash → NODE_REMOVED event. Reset removes from baseline.
 - **Orphan specs/markers**: 1-node closures. Resolved with `drift reset <hash>` like any other closure.
-- **Broken refs**: EDGE_BROKEN events. Closures containing only broken-edge events are refused on reset — fix the scan (add the missing spec or remove the ref). When the ref target is an unqualified local id that matches exactly one known spec, the event line includes a `did you mean "module.localid"?` hint.
+- **Broken edges**: EDGE_BROKEN events. Closures containing only broken-edge events are refused on reset — fix the scan (add the missing spec or remove the link). When the target matches exactly one known spec, the event line includes a `did you mean "module.localid"?` hint.
 - **`drift reset` semantics**: syncs the closure's seed events to baseline. Prints "Closure HASH resolved. Baseline updated." on success.
 - **Exit codes**: `drift todo` exits 0 clean (all linked + no closures), 1 drift/unlinked markers, 2 error. `drift diff` exits 0 always (read-only). `drift reset` exits 0 on success, 2 on friction block, 3 on dry-run preview. All commands: exit 1 for usage errors.
 
@@ -304,8 +327,8 @@ A runtime rate-limit layer additionally blocks the 4th reset within any 30-secon
 # Initialize a new project.
 drift init
 
-# Place a marker in code, then link.
-drift link auth_login auth.login
+# Place markers in code: a start declaration with the specs above the code,
+# and an end declaration below it.
 
 # Check what drifted.
 drift todo
@@ -397,7 +420,7 @@ After all subagents return, the harness runs a synthesis LLM pass over the K JSO
 - **Triage by fix direction**:
   - Hard MUST violation → fix the code (or update the spec if the spec is wrong and code is right).
   - Spec-text staleness (spec behind code, no hash drift) → update the spec text.
-  - Marker placement (marker wraps wrong region) → relocate the marker, re-link.
+  - Marker placement (marker wraps wrong region) → relocate the marker, and keep its `start` declaration with it.
   - Unclear → flag for human review.
 
 **After fixes land, close the loop with drift's normal workflow.** Each fix to spec text or marker placement is itself a drift event: run `drift todo` to see the new closure(s), `drift diff <hash>` to review the change, `drift reset <hash>` to baseline it. The audit doesn't replace `drift todo`; it runs alongside it to catch semantic drift that hash-based detection can't see.

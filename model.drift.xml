@@ -12,7 +12,7 @@ The establishment ceremony differs (explicit command vs ambient parse), but the 
 
 NOTATION. We adopt a uniform notation for nodes and edges:
   $ — a spec. $1, $2, $3 are distinct specs.
-  # — a marker. #A, #B are distinct markers.
+  \# — a marker. #A, #B are distinct markers.
   &lt; , &gt; — directed storage edges. "X &gt; Y" reads: X stores an edge pointing to Y (X is the citer, Y is the cited). "X &lt; Y" is the same edge mirrored — Y stores the edge to X.
 Worked examples:
   $1 &lt; $2                 — $2 stores an edge to $1. ($2 contains &lt;ref spec="$1"&gt;.)

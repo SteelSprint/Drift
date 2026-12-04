@@ -254,6 +254,8 @@ This step comes before colors, so `options.noColor` already exists when colors r
 - `mark +marker :module.spec... path:start-end`: the comment syntax from the extension table, and one or two specs on the line, otherwise the multi-line form with one parameter per line. It refuses spec files and unknown extensions.
 - `rename` for modules, specs, and markers. It edits parameters where they are and keeps the layout of the lines. A test checks that no content hash changes.
 
+**Status: done.** `cli/commands/mark.go` and `cli/commands/rename.go`. Package `drift/internal/comment` with the comment-style table and the declaration builder; spec `internal/comment/comment.drift.md`. `mark` writes the declarations with the right comment style, refuses a spec file and an unknown type, and supports `--dry-run`. `rename` handles a module, a spec, or a marker, updates the state edges, and does not change a content hash; a test checks that `drift check` stays clean after each rename. Specs `cli.mark_command` and `cli.rename_command`; tests `cli/mark_test.go` and `cli/rename_test.go`. Gate on Drift: 258 specs, 196 markers, 393 edges.
+
 ### Step 16. Documentation
 
 - `drift docs` and `drift docs <section>`, embedded from `docs/`.

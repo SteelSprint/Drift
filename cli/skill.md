@@ -203,7 +203,9 @@ Closures are strictly disjoint across seeds. Two seeds produce two closures, eve
 | `drift inspect +marker` | Show one marker: its code and its specs. |
 | `drift inspect path:line` | Show the markers that contain a line, and their specs. |
 | `drift coverage` | Read-only spec coverage report: lines covered by marker ranges, spec-enforced vs unenforced, plus the size of the spec layer. Exits 0 on every successful run; exit 1 on error. `--json` for build tools. |
-| `drift check` | The build gate: exits 1 while coverage is below the `coverage.target` in `drift.jsonc`, or another reason. See the earlier `drift check` row | `drift accept <hash>` | Resolve a closure. |
+| `drift check` | The build gate: exits 1 while coverage is below the `coverage.target` in `drift.jsonc`, or another reason. See the earlier `drift check` row | `drift mark +marker :spec... file:start-end` | Write the marker lines, with their links, around a range. The comment style comes from the file extension. |
+| `drift rename <old> <new>` | Rename a module, a spec, or a marker. No content hash changes. |
+| `drift accept <hash>` | Resolve a closure. |
 | `drift accept --dangerously-override-friction <hash>` | Resolve a closure, bypassing the rate-limit block (see cli.accept_friction_block). Intended for tests and CI. |
 | `drift skill` | Print this guide. |
 | `drift help` | Print command reference. |

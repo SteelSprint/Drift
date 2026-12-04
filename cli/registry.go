@@ -24,6 +24,8 @@ var Registry = map[string]commands.Command{
 	"inspect":  commands.InspectCommand{},
 	"coverage": commands.CoverageCommand{},
 	"accept":   commands.AcceptCommand{},
+	"mark":     commands.MarkCommand{},
+	"rename":   commands.RenameCommand{},
 	// Short names (see cli.short_names): one more entry that points at the
 	// same command. Prefix matching is deliberately absent.
 	"s":       commands.StatusCommand{},

@@ -18,6 +18,9 @@ Commands:
   coverage                      Report spec coverage: lines covered by markers,
                                 code vs markdown vs spec layer (read-only, exit 0).
                                 The coverage.target in drift.jsonc is enforced by check
+  mark +marker :spec... file:start-end
+                                Write the marker lines, with their links, around a range
+  rename <old> <new>            Rename a module, a spec, or a marker
   a, accept <hash>              Mark a closure as reviewed (exit 0)
   a, accept --dry-run <hash>    Preview the accept change summary without writing (exit 3)
   a, accept --dangerously-override-friction <hash>

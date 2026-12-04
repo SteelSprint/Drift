@@ -18,6 +18,7 @@
 - [diff](./internal/diff/diff.drift.md)
 - [testutil](./internal/testutil/testutil.drift.md)
 - [settings](./internal/settings/settings.drift.md)
+- [comment](./internal/comment/comment.drift.md)
 - [pinstore](./statestore/statestore.drift.md)
 - [orch](./orchestrator/orchestrator.drift.md)
 - [migrate](./migrate/migrate.drift.md)

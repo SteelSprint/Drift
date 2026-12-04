@@ -320,7 +320,7 @@ A runtime rate-limit layer additionally blocks the 4th accept within any 30-seco
 - **Orphan specs/markers**: 1-node closures. Accepted with `drift accept <hash>` like any other closure.
 - **Broken edges**: EDGE_BROKEN events. Closures containing only broken-edge events are refused on accept — fix the scan (add the missing spec or remove the link). When the target matches exactly one known spec, the event line includes a `did you mean "module.localid"?` hint.
 - **`drift accept` semantics**: syncs the closure's seed events to baseline. Prints "Closure HASH resolved. Baseline updated." on success.
-- **Exit codes**: `drift status` exits 0 when it can read the project, and 2 on an error. `drift check` exits 0 clean, 1 with one line per reason, and 2 on an error. `drift accept` exits 0 on success, 2 on a friction block, and 3 on a dry-run preview. All commands: exit 1 for usage errors.
+- **Exit codes**: `drift status` exits 0 when it can read the project, and 2 on an error. `drift check` exits 0 clean, 1 with one line per reason, and 2 on an error. `drift accept` exits 0 on success, 2 on a friction block, and 3 on a dry-run preview. Exit 1 is for `drift check` only (not clean). Every usage or argument error is exit 2.
 
 ## Examples
 

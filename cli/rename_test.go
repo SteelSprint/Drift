@@ -97,7 +97,7 @@ func TestRename_Errors(t *testing.T) {
 	run := func(args ...string) (string, int) {
 		return cli.RunWithRender(args, dir, output.PlainPresenter{})
 	}
-	if out, code := run("rename", ":m.a", ":other.a"); code != 1 || !strings.Contains(out, "within one module") {
+	if out, code := run("rename", ":m.a", ":other.a"); code != 2 || !strings.Contains(out, "within one module") {
 		t.Fatalf("cross-module spec: code=%d\n%s", code, out)
 	}
 	if out, code := run("rename", ":m.gone", ":m.x"); code != 2 || !strings.Contains(out, "not found") {
@@ -106,7 +106,7 @@ func TestRename_Errors(t *testing.T) {
 	if out, code := run("rename", "+gone", "+x"); code != 2 || !strings.Contains(out, "not found") {
 		t.Fatalf("unknown marker: code=%d\n%s", code, out)
 	}
-	if out, code := run("rename", ":m.a", "+x"); code != 1 {
+	if out, code := run("rename", ":m.a", "+x"); code != 2 {
 		t.Fatalf("mixed kinds: code=%d\n%s", code, out)
 	}
 }

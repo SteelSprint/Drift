@@ -4,7 +4,7 @@
 
 ## command
 
-`drift doctor version-migrate` runs the migration in the project root. `drift doctor` with no subcommand, or with an unknown subcommand, is an error with exit code 1 that lists `version-migrate`. The project must be initialized. On success, the command prints the report and exits 0. With `--dry-run`, it prints the same report, writes nothing, and exits 3. A migration error exits 2 and writes nothing. The migration does not use git, so it runs the same with or without a git repository.
+`drift doctor version-migrate` runs the migration in the project root. `drift doctor` with no subcommand, or with an unknown subcommand, is an error with exit code 2 that lists `version-migrate`. The project must be initialized. On success, the command prints the report and exits 0. With `--dry-run`, it prints the same report, writes nothing, and exits 3. A migration error exits 2 and writes nothing. The migration does not use git, so it runs the same with or without a git repository.
 
 ## preconditions
 

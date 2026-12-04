@@ -58,11 +58,11 @@ func TestMark_RefusesSpecFileAndUnknownType(t *testing.T) {
 		return cli.RunWithRender(args, dir, output.PlainPresenter{})
 	}
 	run("init")
-	if out, code := run("mark", "+x", ":m.a", "main.drift.md:1-2"); code != 1 || !strings.Contains(out, "spec file") {
+	if out, code := run("mark", "+x", ":m.a", "main.drift.md:1-2"); code != 2 || !strings.Contains(out, "spec file") {
 		t.Fatalf("spec file must be refused: code=%d\n%s", code, out)
 	}
 	writeFile(t, dir, "data.zzz", "a\nb\nc\n")
-	if out, code := run("mark", "+x", ":m.a", "data.zzz:1-2"); code != 1 || !strings.Contains(out, "unknown file type") {
+	if out, code := run("mark", "+x", ":m.a", "data.zzz:1-2"); code != 2 || !strings.Contains(out, "unknown file type") {
 		t.Fatalf("unknown type must be refused: code=%d\n%s", code, out)
 	}
 }

@@ -2,84 +2,28 @@ drift — spec-drift detection for LLM coding agents
 
 First time? Run `drift skill` for the full guide.
 
-Usage:
-  drift <command> [args]
+Usage: drift <command> [args]
 
-Commands:
-  init                          Initialize: create .drift/ + starter main.drift.md
-  s, status [hash]              Show open closures, unlinked markers, orphan specs, and
-                                structural problems, one line each (exit 0). With a hash,
-                                show one closure with the question and the next command
-  c, check                      The gate: PASS and exit 0 when clean, FAIL with one
-                                line per reason and exit 1
-  i, inspect                    List every module, spec, marker, and edge
-  i, inspect <ref>              Show one module, spec, marker, or file location:
-                                :module, :module.spec, +marker, path:line
-  coverage                      Report spec coverage: lines covered by markers,
-                                code vs markdown vs spec layer (read-only, exit 0).
-                                The coverage.target in drift.jsonc is enforced by check
-  mark +marker :spec... file:start-end
-                                Write the marker lines, with their links, around a range
-  rename <old> <new>            Rename a module, a spec, or a marker
-  a, accept <hash>              Mark a closure as reviewed (exit 0)
-  a, accept --dry-run <hash>    Preview the accept change summary without writing (exit 3)
-  a, accept --dangerously-override-friction <hash>
-                                Bypass the accept rate-limit block (see cli.accept_friction_block)
-  doctor version-migrate        Migrate a 1.x project to the Drift 2.0 format
-  docs [section]                Print the user documentation, by section
-  doctor version-migrate --dry-run  Print the migration report without writing (exit 3)
-  help                          Show this help
-  skill                         Print comprehensive guide (for LLM agents)
-  version                       Show version
+Everyday commands:
+  s, status [hash]   What changed: one line per item; with a hash, one closure
+  c, check           The gate: PASS, or one line per reason (exit 1)
+  i, inspect [ref]   List everything, or inspect a :module, :module.spec,
+                     +marker, or path:line
+  a, accept <hash>   Mark a closure as reviewed
 
-Global flags (accepted by every command):
-  --json                        Output structured JSON instead of text
-  --dry-run                     Write nothing; a writer exits 3, a reader runs as normal
-  -v, -vv, -vvv                 Verbosity: default, add events, add diffs or content
-  --help, -h                    Show command-specific help
+Authoring commands:
+  init               Create .drift/, a starter main.drift.md, and drift.jsonc
+  mark +m :s file:start-end
+                     Write the marker lines around a range
+  rename <old> <new> Rename a module, a spec, or a marker
+  coverage           Spec coverage report (the target is in drift.jsonc)
 
-Exit codes (all commands):
-  0                             Success. drift check: clean
-  1                             drift check only: not clean
-  2                             Error (bad args, corrupt state, I/O failure)
-  3                             Dry-run preview (no changes written) — exit 3 alerts LLM consumers that no state mutation occurred
+Help:
+  docs [section]     User documentation, by section
+  skill              The agent guide (the concepts and the loop)
+  help [command]     This help, or one command
+  version            Show version
 
-Marker syntax:
-  // d~ignoreStart()
-  // d~start(+<marker>, :<module.spec>)   Place above the code that implements a spec
-  // d~end(+<marker>)                     Place below it
-  // d~ignoreEnd()
-  Three or more specs use the multi-line form, one parameter per line.
+Global flags: --json, --dry-run, -v/-vv/-vvv, --help
 
-Spec files:
-  Markdown files (*.drift.md): a level-one heading is the module name, and
-  each level-two section is a spec. The entry file is main.drift.md.
-  Spec IDs are module-qualified: <module>.<specId>.
-  Only files reachable from main.drift.md through its ## Imports section are
-  scanned; unimported spec files fail `drift check`.
-  A spec link [label](./file.drift.md#spec) declares a spec-spec edge.
-
-Closure-driven workflow:
-  drift status                  List open items (closures have an 8-character hash)
-  drift status <hash>           Review one closure: members and the question
-  drift accept <hash>           Mark one closure as reviewed, after reviewing it
-                                (rate limit: 3 accepts per 30s window; the 4th is
-                                blocked unless --dangerously-override-friction)
-
-Closures are derived per-seed (the node that drifted). Drift propagates
-along the citer chain (cited → citer). Markers cannot be cited, so drift
-through a marker stops there. Closures are addressed by their hash —
-stable across runs as long as membership is unchanged.
-
-Quick start:
-  drift init
-  drift skill
-
-Examples:
-  drift init
-  drift inspect
-  drift status
-  drift status --json             # JSON output for LLM consumption
-  drift status a3f7b2c1            # show one closure by hash
-  drift accept a3f7b2c1           # mark closure as reviewed
-  drift coverage                  # how much of the tree is spec-covered
+Run `drift help <command>` for one command. Run `drift skill` for the full guide.

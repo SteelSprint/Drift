@@ -192,7 +192,7 @@ func TestOldCommandsRemoved(t *testing.T) {
 	runStatus(t, dir, "init")
 	for _, cmd := range []string{"todo", "diff"} {
 		out, code := runStatus(t, dir, cmd)
-		if code != 1 || !strings.Contains(out, "unknown command: "+cmd) {
+		if code != 2 || !strings.Contains(out, "unknown command: "+cmd) {
 			t.Fatalf("%s: code=%d\n%s", cmd, code, out)
 		}
 	}
@@ -239,7 +239,7 @@ func TestStatusAndAccept_BadHashHint(t *testing.T) {
 			t.Errorf("status %q: code=%d out=%s", arg, code, out)
 		}
 		out, code = runStatus(t, dir, "accept", arg)
-		if code != 1 || !strings.Contains(out, "closure hash") {
+		if code != 2 || !strings.Contains(out, "closure hash") {
 			t.Errorf("accept %q: code=%d out=%s", arg, code, out)
 		}
 	}
@@ -370,5 +370,25 @@ func TestStatus_RemovedMarkerQuestion(t *testing.T) {
 	out, _ = runStatus(t, dir, "status", hash)
 	if !strings.Contains(out, "does the code in +cm still do what :m.a says?") {
 		t.Fatalf("removed-marker question:\n%s", out)
+	}
+}
+
+// TestStatus_BrokenRefDisplay pins that the broken-ref target uses the same
+// `:target` form in status and check. Catches a cosmetic divergence.
+func TestStatus_BrokenRefDisplay(t *testing.T) {
+	dir := t.TempDir()
+	for name, content := range testutil.ModuleSpecFiles("m", [2]string{"a", "A cites [gone](./nope.drift.md#gone)."}) {
+		testutil.WriteSpecFile(t, dir, name, content)
+	}
+	if out, code := runStatus(t, dir, "init"); code != 0 {
+		t.Fatal(out)
+	}
+	out, _ := runStatus(t, dir, "status")
+	if !strings.Contains(out, "broken ref       :gone") {
+		t.Fatalf("status broken-ref line:\n%s", out)
+	}
+	out, _ = runStatus(t, dir, "check")
+	if !strings.Contains(out, "broken ref: :gone") {
+		t.Fatalf("check broken-ref line:\n%s", out)
 	}
 }

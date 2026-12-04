@@ -54,7 +54,7 @@ func TestShortNames_NoPrefixMatch(t *testing.T) {
 	dir := t.TempDir()
 	for _, arg := range []string{"st", "sta", "ins", "acc", "ch"} {
 		out, code := cli.RunWithRender([]string{arg}, dir, output.PlainPresenter{})
-		if code != 1 || !strings.Contains(out, "unknown command: "+arg) {
+		if code != 2 || !strings.Contains(out, "unknown command: "+arg) {
 			t.Fatalf("%q: code=%d\n%s", arg, code, out)
 		}
 	}

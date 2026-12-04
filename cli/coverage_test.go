@@ -164,7 +164,7 @@ func TestCoverage_NotInitialized(t *testing.T) {
 func TestCoverage_UnknownFlagRejected(t *testing.T) {
 	dir := setupCoverageProject(t)
 	out, code := cli.RunWithRender([]string{"coverage", "--frobnicate"}, dir, output.PlainPresenter{})
-	if code != 1 {
+	if code != 2 {
 		t.Fatalf("unknown flag: code=%d out=%s", code, out)
 	}
 	if !strings.Contains(out, "unknown flag: --frobnicate") {

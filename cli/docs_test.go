@@ -37,7 +37,7 @@ func TestDocs_PrintsSection(t *testing.T) {
 	if code != 0 || !strings.Contains(out, "Migrate from Drift 1.6.x to 2.0.0") {
 		t.Fatalf("migration guide: code=%d\n%s", code, out)
 	}
-	if _, code := cli.RunWithRender([]string{"docs", "nope"}, dir, output.PlainPresenter{}); code != 1 {
+	if _, code := cli.RunWithRender([]string{"docs", "nope"}, dir, output.PlainPresenter{}); code != 2 {
 		t.Fatalf("unknown section must exit 1")
 	}
 }

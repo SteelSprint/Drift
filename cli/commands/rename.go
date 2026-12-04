@@ -22,15 +22,15 @@ type RenameCommand struct{}
 
 func (c RenameCommand) Run(ctx Context) (output.Result, int) {
 	if len(ctx.Args) != 3 {
-		return output.ErrorResult{Command: "rename", Message: "usage: drift rename <old> <new>\n\nExamples:\n  drift rename :auth :identity\n  drift rename :auth.login :auth.sign_in\n  drift rename +cval +validate", Exit: 1}, 1
+		return output.ErrorResult{Command: "rename", Message: "usage: drift rename <old> <new>\n\nExamples:\n  drift rename :auth :identity\n  drift rename :auth.login :auth.sign_in\n  drift rename +cval +validate", Exit: 2}, 2
 	}
 	oldRef, err := ref.ParseRef(ctx.Args[1])
 	if err != nil {
-		return output.ErrorResult{Command: "rename", Message: err.Error(), Exit: 1}, 1
+		return output.ErrorResult{Command: "rename", Message: err.Error(), Exit: 2}, 2
 	}
 	newRef, err := ref.ParseRef(ctx.Args[2])
 	if err != nil {
-		return output.ErrorResult{Command: "rename", Message: err.Error(), Exit: 1}, 1
+		return output.ErrorResult{Command: "rename", Message: err.Error(), Exit: 2}, 2
 	}
 	state, err := ctx.Orch.Todo(ctx.Sess)
 	if err != nil {
@@ -42,13 +42,13 @@ func (c RenameCommand) Run(ctx Context) (output.Result, int) {
 		files, err = c.planMarker(ctx, state, oldRef.Marker, newRef.Marker)
 	case oldRef.Kind == ref.Spec && newRef.Kind == ref.Spec:
 		if oldRef.Module != newRef.Module {
-			return output.ErrorResult{Command: "rename", Message: "rename a spec within one module, or rename the module with `drift rename :" + oldRef.Module + " :" + newRef.Module + "`.", Exit: 1}, 1
+			return output.ErrorResult{Command: "rename", Message: "rename a spec within one module, or rename the module with `drift rename :" + oldRef.Module + " :" + newRef.Module + "`.", Exit: 2}, 2
 		}
 		files, err = c.planSpec(ctx, state, oldRef.Spec, newRef.Spec)
 	case oldRef.Kind == ref.Module && newRef.Kind == ref.Module:
 		files, err = c.planModule(ctx, state, oldRef.Module, newRef.Module)
 	default:
-		return output.ErrorResult{Command: "rename", Message: "rename needs two references of the same kind:\n  :module :module\n  :module.spec :module.spec\n  +marker +marker", Exit: 1}, 1
+		return output.ErrorResult{Command: "rename", Message: "rename needs two references of the same kind:\n  :module :module\n  :module.spec :module.spec\n  +marker +marker", Exit: 2}, 2
 	}
 	if err != nil {
 		return output.ErrorResult{Command: "rename", Message: err.Error(), Exit: 2}, 2

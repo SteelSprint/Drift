@@ -474,7 +474,7 @@ func (p PlainPresenter) Status(r StatusResult) string {
 		fmt.Fprintf(&b, "          orphan spec      :%-20s %s\n", id, specLocation(r.State, id))
 	}
 	for _, id := range brokenTargets(r.State) {
-		fmt.Fprintf(&b, "          broken ref       %s%s\n", id, brokenHint(r.State, id))
+		fmt.Fprintf(&b, "          broken ref       :%s%s\n", id, brokenHint(r.State, id))
 	}
 	for _, f := range r.State.UnimportedSpecFiles {
 		fmt.Fprintf(&b, "          unimported spec file  %s\n", f)

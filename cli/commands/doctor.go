@@ -19,7 +19,7 @@ type DoctorCommand struct{}
 
 func (c DoctorCommand) Run(ctx Context) (output.Result, int) {
 	if len(ctx.Args) < 2 || ctx.Args[1] != "version-migrate" {
-		return output.ErrorResult{Command: "doctor", Message: "drift doctor needs a subcommand.\n\n" + doctorUsage, Exit: 1}, 1
+		return output.ErrorResult{Command: "doctor", Message: "drift doctor needs a subcommand.\n\n" + doctorUsage, Exit: 2}, 2
 	}
 	dryRun := ctx.DryRun
 	report, err := migrate.Run(ctx.Dir, ctx.Sess, migrate.Options{DryRun: dryRun})

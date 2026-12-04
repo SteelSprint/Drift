@@ -30,7 +30,7 @@ func (d DocsCommand) Run(ctx Context) (output.Result, int) {
 	file := sectionFile(name)
 	data, err := docs.Files.ReadFile(file)
 	if err != nil {
-		return output.ErrorResult{Command: "docs", Message: "unknown section: " + name + "\n\nSections:\n  " + strings.Join(sections, "\n  "), Exit: 1}, 1
+		return output.ErrorResult{Command: "docs", Message: "unknown section: " + name + "\n\nSections:\n  " + strings.Join(sections, "\n  "), Exit: 2}, 2
 	}
 	return output.TextResult{Text: string(data)}, 0
 }

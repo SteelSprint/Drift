@@ -393,7 +393,7 @@ func TestCLI_LinkCommandsRemoved(t *testing.T) {
 	}
 	for _, cmd := range []string{"link", "unlink"} {
 		out, code := cli.RunWithRender([]string{cmd, "m1", "main.first_spec"}, dir, output.PlainPresenter{})
-		if code != 1 || !strings.Contains(out, "unknown command: "+cmd) {
+		if code != 2 || !strings.Contains(out, "unknown command: "+cmd) {
 			t.Fatalf("%s: code=%d out=%s", cmd, code, out)
 		}
 	}
@@ -486,13 +486,39 @@ func TestCLI_AcceptReplacesReset(t *testing.T) {
 	if code != 0 || !strings.Contains(out, "Closure "+hash+" resolved") {
 		t.Fatalf("accept: code=%d\n%s", code, out)
 	}
-	if out, code := run("reset", hash); code != 1 || !strings.Contains(out, "unknown command: reset") {
+	if out, code := run("reset", hash); code != 2 || !strings.Contains(out, "unknown command: reset") {
 		t.Fatalf("reset must be removed: code=%d\n%s", code, out)
 	}
-	if out, code := run("accept", "--dangerously-override-friction", hash); code != 1 {
+	if out, code := run("accept", "--dangerously-override-friction", hash); code != 2 {
 		t.Fatalf("accept with an unknown hash: code=%d\n%s", code, out)
 	}
 	if help, _ := run("help"); strings.Contains(help, "  reset ") || !strings.Contains(help, "a, accept ") {
 		t.Fatalf("help must list accept, not reset:\n%s", help)
+	}
+}
+
+// TestHelp_ConciseAndPerCommand pins the slimmed help menu and
+// `drift help <command>`. Catches a return of the long 1.x-style menu and a
+// missing per-command help path.
+func TestHelp_ConciseAndPerCommand(t *testing.T) {
+	dir := t.TempDir()
+	help, code := cli.RunWithRender([]string{"help"}, dir, output.PlainPresenter{})
+	if code != 0 {
+		t.Fatalf("help: code=%d", code)
+	}
+	for _, gone := range []string{"Closure-driven workflow", "Marker syntax:", "Spec files:", "Themes:"} {
+		if strings.Contains(help, gone) {
+			t.Errorf("main help still has %q:\n%s", gone, help)
+		}
+	}
+	if !strings.Contains(help, "drift help <command>") {
+		t.Errorf("main help must point at `drift help <command>`:\n%s", help)
+	}
+	out, code := cli.RunWithRender([]string{"help", "status"}, dir, output.PlainPresenter{})
+	if code != 0 || !strings.Contains(out, "drift status") {
+		t.Fatalf("help status: code=%d\n%s", code, out)
+	}
+	if _, code := cli.RunWithRender([]string{"help", "nope"}, dir, output.PlainPresenter{}); code != 2 {
+		t.Fatalf("help nope must exit 2, got %d", code)
 	}
 }

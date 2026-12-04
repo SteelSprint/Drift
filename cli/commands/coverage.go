@@ -16,7 +16,7 @@ type CoverageCommand struct{}
 func (c CoverageCommand) Run(ctx Context) (output.Result, int) {
 	report, err := ctx.Orch.Coverage(ctx.Sess)
 	if err != nil {
-		return output.ErrorResult{Command: "coverage", Message: err.Error(), Exit: 1}, 1
+		return output.ErrorResult{Command: "coverage", Message: err.Error(), Exit: 2}, 2
 	}
 	cfg, err := settings.Load(ctx.Dir)
 	if err != nil {

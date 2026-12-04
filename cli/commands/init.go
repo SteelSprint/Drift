@@ -29,7 +29,7 @@ func (c InitCommand) Run(ctx Context) (output.Result, int) {
 				Message: "Already initialized. Run `drift status` to check state.",
 			}, 0
 		}
-		return output.ErrorResult{Command: "init", Message: err.Error(), Exit: 1}, 1
+		return output.ErrorResult{Command: "init", Message: err.Error(), Exit: 2}, 2
 	}
 	wroteMain, err := writeInitFile(ctx.Dir, c.InitTemplate)
 	if err != nil {

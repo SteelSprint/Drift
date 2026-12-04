@@ -20,8 +20,8 @@ func (c AcceptCommand) Run(ctx Context) (output.Result, int) {
 		return output.ErrorResult{
 			Command: "accept",
 			Message: "usage:\n  drift accept <hash>     Mark the closure as reviewed\n  drift accept --dry-run <hash>   Preview the change summary without writing\n  drift accept --dangerously-override-friction <hash>   Bypass the rate-limit block\n\nExample: drift accept a3f7b2c1",
-			Exit:    1,
-		}, 1
+			Exit:    2,
+		}, 2
 	}
 	var hash string
 	var overrideFriction bool
@@ -40,18 +40,18 @@ func (c AcceptCommand) Run(ctx Context) (output.Result, int) {
 		return output.ErrorResult{
 			Command: "accept",
 			Message: "usage:\n  drift accept <hash>     Mark the closure as reviewed\n  drift accept --dry-run <hash>   Preview the change summary without writing\n  drift accept --dangerously-override-friction <hash>   Bypass the rate-limit block\n\nExample: drift accept a3f7b2c1",
-			Exit:    1,
-		}, 1
+			Exit:    2,
+		}, 2
 	}
 	hash, err := ref.ParseHash(hash)
 	if err != nil {
-		return output.ErrorResult{Command: "accept", Message: err.Error(), Exit: 1}, 1
+		return output.ErrorResult{Command: "accept", Message: err.Error(), Exit: 2}, 2
 	}
 	// d~start(+cnobulk, :cli.no_bulk_accept, :principles.friction)
 	if dryRun {
 		summary, err := ctx.Orch.PreviewAcceptClosure(ctx.Sess, hash)
 		if err != nil {
-			return output.ErrorResult{Command: "accept", Message: err.Error(), Exit: 1}, 1
+			return output.ErrorResult{Command: "accept", Message: err.Error(), Exit: 2}, 2
 		}
 		return output.ChangeSummaryResult{
 			Summary: summary,
@@ -70,7 +70,7 @@ func (c AcceptCommand) Run(ctx Context) (output.Result, int) {
 	}
 	evaluated, summary, err := ctx.Orch.AcceptClosureWithSummary(ctx.Sess, hash)
 	if err != nil {
-		return output.ErrorResult{Command: "accept", Message: err.Error(), Exit: 1}, 1
+		return output.ErrorResult{Command: "accept", Message: err.Error(), Exit: 2}, 2
 	}
 	_ = evaluated
 	if err := recordAccept(ctx.Sess); err != nil {

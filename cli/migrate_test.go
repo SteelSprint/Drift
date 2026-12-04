@@ -584,7 +584,7 @@ func TestDoctor_NeedsSubcommand(t *testing.T) {
 	p := oneX(t, map[string]string{"main.drift.xml": `<main></main>`})
 	for _, args := range [][]string{{"doctor"}, {"doctor", "bogus"}} {
 		out, code := p.run(args...)
-		if code != 1 || !strings.Contains(out, "version-migrate") {
+		if code != 2 || !strings.Contains(out, "version-migrate") {
 			t.Fatalf("%v: code=%d\n%s", args, code, out)
 		}
 	}

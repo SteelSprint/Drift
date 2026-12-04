@@ -68,8 +68,21 @@ func RunWithRender(args []string, dir string, presenter output.Presenter) (strin
 	args, dryRun := stripDryRun(args)
 	args, verbosity := stripVerbosity(args)
 
-	if len(args) == 0 || args[0] == "help" || args[0] == "--help" || args[0] == "-h" {
+	if len(args) == 0 || args[0] == "--help" || args[0] == "-h" {
 		return presenter.Text(output.TextResult{Text: HelpContent}), 0
+	}
+	if args[0] == "help" {
+		if len(args) == 1 {
+			return presenter.Text(output.TextResult{Text: HelpContent}), 0
+		}
+		if usage, ok := subcommandHelp(args[1]); ok {
+			return presenter.Text(output.TextResult{Text: usage}), 0
+		}
+		return presenter.Error(output.ErrorResult{
+			Command: "help",
+			Message: fmt.Sprintf("unknown command: %s\n\n%s", args[1], HelpContent),
+			Exit:    2,
+		}), 2
 	}
 
 	if help, ok := subcommandHelp(args[0]); ok && len(args) >= 2 && (args[1] == "--help" || args[1] == "-h") {
@@ -77,15 +90,15 @@ func RunWithRender(args []string, dir string, presenter output.Presenter) (strin
 	}
 
 	if msg, bad := rejectUnknownFlags(args); bad {
-		return presenter.Error(output.ErrorResult{Message: msg, Exit: 1}), 1
+		return presenter.Error(output.ErrorResult{Message: msg, Exit: 2}), 2
 	}
 
 	cmd, ok := Registry[args[0]]
 	if !ok {
 		return presenter.Error(output.ErrorResult{
 			Message: fmt.Sprintf("unknown command: %s\n\n%s", args[0], HelpContent),
-			Exit:    1,
-		}), 1
+			Exit:    2,
+		}), 2
 	}
 
 	stateStore := statestore.NewFileStateStore(dir)

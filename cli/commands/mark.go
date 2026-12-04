@@ -22,12 +22,12 @@ func (c MarkCommand) Run(ctx Context) (output.Result, int) {
 	for _, a := range ctx.Args[1:] {
 		r, err := ref.ParseRef(a)
 		if err != nil {
-			return output.ErrorResult{Command: "mark", Message: err.Error(), Exit: 1}, 1
+			return output.ErrorResult{Command: "mark", Message: err.Error(), Exit: 2}, 2
 		}
 		switch r.Kind {
 		case ref.Marker:
 			if marker != "" {
-				return output.ErrorResult{Command: "mark", Message: "mark takes one marker: drift mark +marker :module.spec path:start-end", Exit: 1}, 1
+				return output.ErrorResult{Command: "mark", Message: "mark takes one marker: drift mark +marker :module.spec path:start-end", Exit: 2}, 2
 			}
 			marker = r.Marker
 		case ref.Spec:
@@ -36,18 +36,18 @@ func (c MarkCommand) Run(ctx Context) (output.Result, int) {
 			rr := r
 			target = &rr
 		default:
-			return output.ErrorResult{Command: "mark", Message: "mark needs a file range: drift mark +marker :module.spec path:start-end", Exit: 1}, 1
+			return output.ErrorResult{Command: "mark", Message: "mark needs a file range: drift mark +marker :module.spec path:start-end", Exit: 2}, 2
 		}
 	}
 	if marker == "" || target == nil {
-		return output.ErrorResult{Command: "mark", Message: "usage: drift mark +marker :module.spec... path:start-end\n\nExample: drift mark +cval :core.validate core/core.go:40-72", Exit: 1}, 1
+		return output.ErrorResult{Command: "mark", Message: "usage: drift mark +marker :module.spec... path:start-end\n\nExample: drift mark +cval :core.validate core/core.go:40-72", Exit: 2}, 2
 	}
 	if strings.HasSuffix(strings.ToLower(target.Path), ".drift.md") {
-		return output.ErrorResult{Command: "mark", Message: target.Path + " is a spec file; marker lines go in code files.", Exit: 1}, 1
+		return output.ErrorResult{Command: "mark", Message: target.Path + " is a spec file; marker lines go in code files.", Exit: 2}, 2
 	}
 	style, ok := comment.For(target.Path)
 	if !ok {
-		return output.ErrorResult{Command: "mark", Message: "unknown file type for " + target.Path + ". Write the marker lines by hand:\n  " + target.Path + ":" + itoa(target.Line) + "-" + itoa(target.End), Exit: 1}, 1
+		return output.ErrorResult{Command: "mark", Message: "unknown file type for " + target.Path + ". Write the marker lines by hand:\n  " + target.Path + ":" + itoa(target.Line) + "-" + itoa(target.End), Exit: 2}, 2
 	}
 	full := target.Path
 	if !filepath.IsAbs(full) {
@@ -60,7 +60,7 @@ func (c MarkCommand) Run(ctx Context) (output.Result, int) {
 	start, end := comment.Declarations(style, marker, specs)
 	lines := strings.Split(string(data), "\n")
 	if target.Line < 1 || target.End > len(lines) {
-		return output.ErrorResult{Command: "mark", Message: "line range outside " + target.Path, Exit: 1}, 1
+		return output.ErrorResult{Command: "mark", Message: "line range outside " + target.Path, Exit: 2}, 2
 	}
 	// Insert the end declaration after the last line, then the start
 	// declaration before the first line, so the earlier index stays valid.

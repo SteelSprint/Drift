@@ -28,7 +28,7 @@ func TestNoReadSideEffects_BareInvocation(t *testing.T) {
 func TestNoReadSideEffects_UnknownCommand(t *testing.T) {
 	dir := t.TempDir()
 	_, code := RunWithRender([]string{"nosuchcmd"}, dir, output.PlainPresenter{})
-	if code != 1 {
+	if code != 2 {
 		t.Fatalf("unknown command: code=%d", code)
 	}
 	if _, err := os.Stat(filepath.Join(dir, ".drift")); !os.IsNotExist(err) {

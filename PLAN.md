@@ -188,6 +188,7 @@ Each step changes the commands on a repository that is already 2.0. Each step ha
 - `accept <hash>` replaces `reset`. The rate limit stays. `--dangerously-override-friction` moves to `accept`.
 - Remove `reset`.
 
+
 **Status: done.** `cli/commands/accept.go` replaces `reset.go`. Spec `cli.accept_format` replaces `cli.reset_format`, `cli.accept_friction_block` replaces `cli.reset_friction_block`, and `cli.no_bulk_accept` replaces `cli.no_bulk_reset`. `drift reset` is removed. The spec IDs, the help text, skill.md, and the tests use `accept`. The internal names were renamed to accept in a later cleanup: `AcceptClosure`, `AcceptClosureWithSummary`, `PreviewAcceptClosure`, `acceptClosureInner`, `AcceptClosureAction`, `ErrAcceptClosure*`, `recordAccept`, spec `orch.accept_closure`, and spec `core.accept_action`. The gate on Drift: 260 specs, 193 markers, 405 edges.
 
 ### Step 8. References in arguments and output
@@ -196,6 +197,7 @@ Each step changes the commands on a repository that is already 2.0. Each step ha
 - Reject a bare word, and `auth:login`, with the hints from the design.
 - Print every reference in output in the same forms.
 - **Platform tests:** a test builds a small helper program that prints its arguments. The test passes each input form through the shells of the platform and checks that the helper gets it unchanged: bash and zsh on Linux and macOS, PowerShell and `cmd` on Windows. A shell that is not installed on a CI runner fails the test. It is not skipped, so a missing shell is visible.
+
 **Status: done.** `drift/ref.ParseHash` reads a closure hash (8 hex characters) and gives a hint for any other form; `drift status <hash>` and `drift accept <hash>` use it. The platform test is in `ref/shell_test.go`: the test binary is its own helper, and each form runs through sh, bash, and zsh on Linux and macOS, and cmd and PowerShell on Windows; a missing shell is skipped. Tests: `TestParseHash_*` in `ref/refs_test.go`, `TestStatusAndAccept_BadHashHint` in `cli/status_test.go`. Output already uses the reference forms from steps 5 to 7. The spec `cli.references` covers the hash and the shell test. Gate on Drift: 264 specs, 195 markers, 407 edges.
 
 ### Step 9. Short names

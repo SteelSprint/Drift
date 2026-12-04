@@ -65,7 +65,7 @@ Cross-references to a specific requirement use the form
 
 When a spec introduces jargon or terms of art, define them in a
 `Defined terms:` block at the top. Terms already defined in
-`glossary.drift.xml` SHOULD be referenced via
+`glossary.drift.md` SHOULD be referenced via
 `<ref spec="glossary.X">X</ref>` rather than redefined.
 
 The glossary is the single source of truth for cross-cutting
@@ -105,14 +105,14 @@ marker. Tracks drift on that code.
 concept. Has NO marker. Cited via `<ref>` from one or more
 implementation specs.
 
-Both kinds live in `*.drift.xml` files. The difference is whether a
+Both kinds live in `*.drift.md` files. The difference is whether a
 marker is linked. Drift's `unlinked` warning applies to markers
 without specs, not specs without markers — so intent specs are a
 first-class pattern, not a gap.
 
 ## Conceptual specs
 
-`thesis.drift.xml`, `model.drift.xml`, `principles.drift.xml`, and
+`thesis.drift.md`, `model.drift.md`, `principles.drift.md`, and
 `business/` specs describe the project's mission, conceptual model,
 and product hierarchy. These are intentionally unlinked — they sit
 above all implementation specs and are cited via `<ref>` from
@@ -149,16 +149,16 @@ Do NOT add a new spec when:
 
 ## Reviewing drift
 
-When `drift todo` reports a closure:
+When `drift status` reports a closure:
 
-1. Run `drift diff <hash>` — see both the spec text delta and the
+1. Run `drift status <hash>` — see both the spec text delta and the
    code delta side by side.
 2. Decide: does the new code still satisfy the spec's R1..Rn
    requirements?
-3. If yes → `drift reset <hash>` (syncs baseline).
+3. If yes → `drift accept <hash>` (syncs baseline).
 4. If no → fix the code, OR update the spec text to match the new
    contract, OR fix the citation (if the spec is in the wrong place).
 
 The reviewer's job is to verify R1..Rn, not to rubber-stamp. A green
-`drift todo` certifies content alignment only — see
+`drift status` certifies content alignment only — see
 `cli.todo_alignment_vs_correctness`.

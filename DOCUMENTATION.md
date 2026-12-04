@@ -2,7 +2,7 @@
 
 ## What is drift?
 
-Drift detects divergence between specifications and code. **Specs** (`*.drift.xml` files) declare intended behavior in plain English. **Markers** (`// D! id=... range-start` / `range-end` comment pairs in code files) wrap the lines that implement each spec. Both specs and markers are content-hashed and tracked in `.drift/state.xml`. When a hash changes, drift derives **closures** (per-seed drift sets) so a human or LLM agent can review before the baseline is re-established.
+Drift detects divergence between specifications and code. **Specs** (`*.drift.md` files) declare intended behavior in plain English. **Markers** (`// D! id=... range-start` / `range-end` comment pairs in code files) wrap the lines that implement each spec. Both specs and markers are content-hashed and tracked in `.drift/state.xml`. When a hash changes, drift derives **closures** (per-seed drift sets) so a human or LLM agent can review before the baseline is re-established.
 
 Specs also cite each other via `<ref spec="module.localid">label</ref>` tags. Those citations are tracked as edges in a directed graph. When a spec changes, every spec that transitively cites it is flagged for review — that's provenance propagation.
 
@@ -10,7 +10,7 @@ Specs also cite each other via `<ref spec="module.localid">label</ref>` tags. Th
 
 Two kinds of edges:
 
-- **Link edges** (`marker → spec`) — created by `drift link <marker> <module.spec>`. The marker stores the edge to the spec it implements.
+- **Link edges** (`marker → spec`) — a link parameter in the marker start declaration. The marker stores the edge to the spec it implements.
 - **Ref edges** (`spec → spec`) — auto-parsed from `<ref>` tags in spec content. The source spec stores the edge to the spec it references.
 
 Both share a single `<edges>` section in `state.xml`. Direction records who-cited-whom (used for cycle detection); drift propagation is along the citer chain (cited → citer), transitive to fixpoint.
@@ -23,22 +23,20 @@ Properties:
 
 - **Per-seed**: each closure has one seed. Reset syncs only the seed's events.
 - **Strictly disjoint**: two seeds produce two closures, even if they share non-seed citers.
-- **Ephemeral**: closures exist for the current `drift todo` run; not stored in state.xml.
+- **Ephemeral**: closures exist for the current `drift status` run; not stored in state.xml.
 - **Broken edges persist**: closures with broken-edge events survive reset (the broken-edge event is a no-op). The user must fix the scan.
 
 ## Commands
 
 | Command | Description |
 |---|---|
-| `drift init` | Initialize `.drift/` + starter `main.drift.xml`. Idempotent. |
-| `drift todo` | Scan specs and markers; derive closures; report drift. Exit 0 when clean, 1 when drift exists, 2 on error. |
-| `drift list [--verbose]` | List all specs, markers, edges, and sync state. `--verbose` adds previews. |
-| `drift show <marker\|spec>` | Show full citation closure of a spec or marker (ancestors + descendants + linked markers + edges + content). Add `--no-content` for a graph overview. |
-| `drift diff <hash>` | Show unified diffs for every node in the closure. |
-| `drift diff --all` | Show diffs for all closures in one pass. |
-| `drift link <marker> <module.spec>` | Create a link edge (marker → spec). |
-| `drift unlink <marker> <module.spec>` | Remove a link edge. |
-| `drift reset <hash>` | Resolve a closure by syncing its seed events into baseline. |
+| `drift init` | Initialize `.drift/` + starter `main.drift.md`. Idempotent. |
+| `drift status` | Scan specs and markers; derive closures; report drift. Exit 0 when clean, 1 when drift exists, 2 on error. |
+| `drift inspect [--verbose]` | List all specs, markers, edges, and sync state. `--verbose` adds previews. |
+| `drift inspect <marker\|spec>` | Show full citation closure of a spec or marker (ancestors + descendants + linked markers + edges + content). Add `--no-content` for a graph overview. |
+| `drift status <hash>` | Show unified diffs for every node in the closure. |
+| `drift status -vvv` | Show diffs for all closures in one pass. |
+| `drift accept <hash>` | Resolve a closure by syncing its seed events into baseline. |
 | `drift config theme <name>` | Set per-user theme preference. |
 | `drift config theme` | Show current theme. |
 | `drift help` | Show command reference. |
@@ -54,7 +52,7 @@ Properties:
 
 ### Reset semantics
 
-`drift reset <hash>` re-derives closures, finds the one with matching hash, and applies each event:
+`drift accept <hash>` re-derives closures, finds the one with matching hash, and applies each event:
 
 | Event | Reset action |
 |---|---|
@@ -131,11 +129,11 @@ Every command supports three modes:
 
 ## Why no bulk reset?
 
-`drift reset <hash>` accepts exactly ONE closure per invocation. There is no `--all`, no glob, no multi-arg form, and none will be added. This friction is the point: a bulk reset would let an LLM blindly mark everything as reviewed without actually reviewing the changes. The intended workflow is:
+`drift accept <hash>` accepts exactly ONE closure per invocation. There is no `--all`, no glob, no multi-arg form, and none will be added. This friction is the point: a bulk reset would let an LLM blindly mark everything as reviewed without actually reviewing the changes. The intended workflow is:
 
-1. `drift todo` — see which closures drifted.
-2. `drift diff --all` — review every closure's changes in one pass.
-3. `drift reset <hash>` — resolve ONE closure at a time, after reviewing it.
+1. `drift status` — see which closures drifted.
+2. `drift status -vvv` — review every closure's changes in one pass.
+3. `drift accept <hash>` — resolve ONE closure at a time, after reviewing it.
 
 The one-closure-at-a-time reset is the enforcement point. See `principles.friction`.
 
@@ -159,15 +157,15 @@ When you extract helpers or move code across a marker boundary, keep the marker 
 
 ## Dry-run and change summaries
 
-`drift reset`, `drift link`, and `drift unlink` accept `--dry-run`. The dry-run prints the same per-event change summary it would print after applying (node hash changes truncated to 8 chars, edge add/remove), prefixed by a "Preview — no changes written" banner, and exits with code `3` instead of `0` so LLM consumers can distinguish a successful preview from a successful mutation. The post-apply path prints the same change summary without the banner and exits with `0`. JSON mode includes a `preview: true` flag and a structured `summary` field; hashes are truncated to 8 chars in all presenters.
+`drift init`, `drift accept`, `drift mark`, `drift rename`, and `drift doctor` accept `--dry-run`. The dry-run prints the same per-event change summary it would print after applying (node hash changes truncated to 8 chars, edge add/remove), prefixed by a "Preview — no changes written" banner, and exits with code `3` instead of `0` so LLM consumers can distinguish a successful preview from a successful mutation. The post-apply path prints the same change summary without the banner and exits with `0`. JSON mode includes a `preview: true` flag and a structured `summary` field; hashes are truncated to 8 chars in all presenters.
 
 ## Build gate
 
-`make build` runs `drift todo` before declaring the build complete. The build fails if any drift is detected. On each successful rebuild the prior binary is backed up to `bak/drift-<UTC-timestamp>` (gitignored). Roll back with `cp bak/drift-<ts> drift`.
+`make build` runs `drift status` before declaring the build complete. The build fails if any drift is detected. On each successful rebuild the prior binary is backed up to `bak/drift-<UTC-timestamp>` (gitignored). Roll back with `cp bak/drift-<ts> drift`.
 
 ## Self-hosting
 
-Drift tracks its own specs and markers. `drift todo` must be clean before any commit — this is a hard gate. The project is its own primary test case: if drift can't track itself correctly, it can't track anything.
+Drift tracks its own specs and markers. `drift status` must be clean before any commit — this is a hard gate. The project is its own primary test case: if drift can't track itself correctly, it can't track anything.
 
 ## See also
 

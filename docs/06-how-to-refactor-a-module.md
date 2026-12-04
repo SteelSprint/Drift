@@ -23,22 +23,22 @@ def validate_title(title):
     if len(title) < 3:
         raise ValueError("title must be at least 3 characters")
 
-# D! id=ctodo range-start
+# `d~start(+ctodo)`
 def create_todo(title, user_id):
     validate_title(title)
     todo = {"id": len(todos) + 1, "title": title, "owner": user_id}
     todos.append(todo)
     return todo
-# D! id=ctodo range-end
+# `d~end(+ctodo)`
 ```
 <!-- d~ignoreEnd() -->
 
 The behavior is the same. But the content inside the `ctodo` marker
 changed. The validation logic moved out. When the agent runs
-`drift todo`, drift reports:
+`drift status`, drift reports:
 
 ```bash
-$ drift todo
+$ drift status
 1 closure(s) with drift.
 
 Closure c4d5e6f7  ...
@@ -86,7 +86,7 @@ or function entirely. In that case:
 
 1. The agent places the marker around the new location.
 2. The agent removes the marker from the old location.
-3. `drift todo` reports NODE_REMOVED for the old marker and NODE_ADDED
+3. `drift status` reports NODE_REMOVED for the old marker and NODE_ADDED
    for the new one.
 4. The agent links the new marker to the spec (if the shortcode
    changed) and resolves both closures.
@@ -102,7 +102,7 @@ The spec doesn't change, only the marker location moves.
 
 **Goal:** Tell your agent to pick a function inside a marker and
 extract a helper from it, moving 2-3 lines into a separate function
-outside the marker. Then have the agent run `drift todo` and read the
+outside the marker. Then have the agent run `drift status` and read the
 diff. Confirm the change is purely structural.
 
 **Verify:** The diff shows the extraction. The spec still describes the

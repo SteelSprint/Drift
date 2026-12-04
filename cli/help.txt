@@ -26,6 +26,7 @@ Commands:
   a, accept --dangerously-override-friction <hash>
                                 Bypass the accept rate-limit block (see cli.accept_friction_block)
   doctor version-migrate        Migrate a 1.x project to the Drift 2.0 format
+  docs [section]                Print the user documentation, by section
   doctor version-migrate --dry-run  Print the migration report without writing (exit 3)
   help                          Show this help
   skill                         Print comprehensive guide (for LLM agents)

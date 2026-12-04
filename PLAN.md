@@ -263,6 +263,8 @@ This step comes before colors, so `options.noColor` already exists when colors r
 - Rewrite `cli/skill.md` (`drift skill`) and the `help` text for 2.0.
 - Update `README.md`, `DOCUMENTATION.md`, `SPECIFICATIONS.md`, and `AGENTS.md`, including every `D! id=` example.
 
+**Status: done.** `drift docs` and `drift docs <section>` from the embedded `docs/` folder (package `drift/docs`, spec `docspkg.embed`, command spec `cli.docs_command`). The migration guide `docs/migrate-from-1.6.x-to-2.0.0.md`. `README.md`, `DOCUMENTATION.md`, `SPECIFICATIONS.md`, `AGENTS.md`, and the `docs/` chapters use the 2.0 commands and declarations. `skill.md` and `help.txt` name `docs`. Gate on Drift: 260 specs, 198 markers, 396 edges.
+
 ## 7. Phase D: migrate and release
 
 ### Step 17. Migrate the other SteelSprint repositories

@@ -77,7 +77,7 @@ func TestLockMode_MetaCoverage(t *testing.T) {
 				t.Fatalf("%s: LockInit reserved for init", name)
 			}
 		case commands.LockNone:
-			if name != "help" && name != "skill" && name != "version" {
+			if name != "help" && name != "skill" && name != "version" && name != "docs" {
 				t.Fatalf("%s: LockNone must be a deliberate state-free declaration", name)
 			}
 		}

@@ -36,6 +36,7 @@ var Registry = map[string]commands.Command{
 	"skill":   commands.SkillCommand{Text: SkillContent},
 	"version": commands.VersionCommand{},
 	"doctor":  commands.DoctorCommand{},
+	"docs":    commands.DocsCommand{},
 }
 
 // d~end(+oreg)

@@ -22,7 +22,7 @@ the marker, and clean up drift state.
 
 The agent:
 
-1. Deletes the spec from `app.drift.xml`.
+1. Deletes the spec from `app.drift.md`.
 2. Removes the marker lines (`range-start` and `range-end`) from the
    code file.
 3. Optionally removes the implementing code (or leaves it unmarked if
@@ -31,10 +31,10 @@ The agent:
 ## Drift detects removal
 
 Both the spec and the marker are now gone from the scan. When the
-agent runs `drift todo`, drift reports:
+agent runs `drift status`, drift reports:
 
 ```bash
-$ drift todo
+$ drift status
 2 closure(s) with drift.
 
 Closure b4c8d2e9  (1 nodes: 0 specs, 1 markers; 0 edges)
@@ -57,20 +57,21 @@ The agent unlinks the marker from the spec to remove the orphaned
 edge, then resolves both closures:
 
 ```bash
-$ drift unlink dtodo app.delete_todo
-Unlinked marker "dtodo" from spec "app.delete_todo".
+<!-- d~ignoreStart() -->
+// d~start(+dtodo)
+<!-- d~ignoreEnd() -->
 
-$ drift reset b4c8d2e9
+$ drift accept b4c8d2e9
 Closure b4c8d2e9 resolved.
 
-$ drift reset c5d9e3f0
+$ drift accept c5d9e3f0
 Closure c5d9e3f0 resolved.
 ```
 
-The agent confirms the cleanup with a final `drift todo`:
+The agent confirms the cleanup with a final `drift status`:
 
 ```bash
-$ drift todo
+$ drift status
 No changes detected. 2 specs, 2 markers, 2 edges in sync.
 ```
 
@@ -83,9 +84,9 @@ and leave the marker, the marker exists in the scan with no spec to
 link to. The edge is broken. If you remove only the marker and leave
 the spec, the spec is orphaned with no implementing code.
 
-Always remove both sides. The spec from the `.drift.xml` file and the
-marker from the code. And don't forget to `drift unlink` the edge
-before resolving, or it'll persist in the baseline even after both
+Always remove both sides. The spec from the `.drift.md` file and the
+marker from the code. And don't forget to remove the link from the
+marker's start declaration before accepting, or it'll persist in the baseline even after both
 endpoints are gone.
 
 <!-- d~end(+docrem) -->
@@ -98,7 +99,7 @@ endpoints are gone.
 the spec, remove the marker, unlink the edge, and resolve the
 closures.
 
-**Verify:** The agent's `drift todo` reports "No changes detected"
+**Verify:** The agent's `drift status` reports "No changes detected"
 with the spec and marker counts decremented. No orphan markers or
 specs remain.
 

@@ -19,7 +19,7 @@ didn't ask for:
 
 <!-- d~ignoreStart() -->
 ```python
-# D! id=ctodo range-start
+# `d~start(+ctodo)`
 def create_todo(title, user_id):
     if not title:
         raise ValueError("title must not be empty")
@@ -28,7 +28,7 @@ def create_todo(title, user_id):
     todo = {"id": len(todos) + 1, "title": title, "owner": user_id}
     todos.append(todo)
     return todo
-# D! id=ctodo range-end
+# `d~end(+ctodo)`
 ```
 <!-- d~ignoreEnd() -->
 
@@ -38,10 +38,10 @@ empty." There's a mismatch.
 
 ## Drift catches it
 
-When the agent next runs `drift todo`, drift reports the mismatch:
+When the agent next runs `drift status`, drift reports the mismatch:
 
 ```bash
-$ drift todo
+$ drift status
 1 closure(s) with drift.
 
 Closure a3f7b2c1  (2 nodes: 1 specs, 1 markers; 1 edge)
@@ -50,8 +50,8 @@ Closure a3f7b2c1  (2 nodes: 1 specs, 1 markers; 1 edge)
   Members:
     specs:   app.create_todo
     markers: ctodo
-  Inspect: drift diff a3f7b2c1
-  Resolve: drift reset a3f7b2c1
+  Inspect: drift status a3f7b2c1
+  Resolve: drift accept a3f7b2c1
 ```
 
 Drift caught it! The closure shows that `ctodo` changed. The spec
@@ -62,10 +62,10 @@ that in action in chapter 7.)
 
 ## Read the diff
 
-The agent runs `drift diff a3f7b2c1` to see exactly what changed:
+The agent runs `drift status a3f7b2c1` to see exactly what changed:
 
 ```bash
-$ drift diff a3f7b2c1
+$ drift status a3f7b2c1
 ```
 
 The diff shows the baseline code (what was there before) vs the current
@@ -89,7 +89,7 @@ diff and decides:
 ```
 <!-- d~ignoreEnd() -->
 
-Then the agent resolves the closure with `drift reset a3f7b2c1`.
+Then the agent resolves the closure with `drift accept a3f7b2c1`.
 
 **If the new rule is wrong**, the agent removes the check from the
 code, then resolves.
@@ -140,12 +140,12 @@ read the diff, decide what's wrong, fix it, resolve.
 
 **Goal:** Tell your agent to edit a function inside a marker in your
 project, add a check, change a condition, or rename a variable. Then
-have the agent run `drift todo` and read the closure diff with
-`drift diff <hash>`. Does the code still match the spec?
+have the agent run `drift status` and read the closure diff with
+`drift status <hash>`. Does the code still match the spec?
 
 **Verify:** If the code matches the spec, the agent resolves the
-closure with `drift reset <hash>`. If not, the agent fixes the code or
-updates the spec first, then resolves. The agent's `drift todo` should
+closure with `drift accept <hash>`. If not, the agent fixes the code or
+updates the spec first, then resolves. The agent's `drift status` should
 report clean after resolving.
 
 <!-- d~end(+docfix_ex) -->

@@ -50,7 +50,7 @@ code in a way that breaks one of these rules, drift will catch it.
 ## Write specs
 
 The agent writes each rule as a spec, compressed intent in a
-`*.drift.xml` file:
+`*.drift.md` file:
 
 <!-- d~ignoreStart() -->
 ```xml
@@ -79,14 +79,14 @@ Next, the agent wraps the implementing code with markers:
 
 <!-- d~ignoreStart() -->
 ```python
-# D! id=ctodo range-start
+# `d~start(+ctodo)`
 def create_todo(title, user_id):
     if not title:
         raise ValueError("title must not be empty")
     todo = {"id": len(todos) + 1, "title": title, "owner": user_id}
     todos.append(todo)
     return todo
-# D! id=ctodo range-end
+# `d~end(+ctodo)`
 ```
 <!-- d~ignoreEnd() -->
 
@@ -98,15 +98,16 @@ the lines between the markers, excluding the declarations themselves.
 
 The agent links each marker to its spec:
 
-```bash
-$ drift link ctodo app.create_todo
-Linked marker "ctodo" -> spec "app.create_todo".
+```
+<!-- d~ignoreStart() -->
+// d~start(+ctodo, :app.create_todo)
+<!-- d~ignoreEnd() -->
 ```
 
-Then it runs `drift todo`:
+Then it runs `drift status`:
 
 ```bash
-$ drift todo
+$ drift status
 2 closure(s) with drift.
 
 Closure a1b2c3d4  (2 nodes: 1 specs, 1 markers; 1 edge)
@@ -123,14 +124,14 @@ Closure b2c3d4e5  (2 nodes: 1 specs, 1 markers; 1 edge)
 
 The new specs and markers produce closures. They exist in the scan
 but aren't in the baseline yet. The agent reviews each closure via
-`drift diff <hash>`, confirms the spec matches the code, and runs
-`drift reset <hash>` to establish the baseline.
+`drift status <hash>`, confirms the spec matches the code, and runs
+`drift accept <hash>` to establish the baseline.
 
-After resolving all closures, the agent runs `drift todo` again to
+After resolving all closures, the agent runs `drift status` again to
 confirm everything is clean:
 
 ```bash
-$ drift todo
+$ drift status
 No changes detected. 2 specs, 2 markers, 2 edges in sync.
 ```
 
@@ -143,7 +144,7 @@ Commit these to git. They're shared baselines:
 
 - `.drift/state.xml`: The baseline state
 - `.drift/baselines.bin`: content snapshots
-- `*.drift.xml`: spec files
+- `*.drift.md`: spec files
 
 The `.drift/.gitignore` file (created by `drift init`) automatically
 excludes local-only files like `user-settings.xml`, `state.lock`, and
@@ -160,9 +161,9 @@ excludes local-only files like `user-settings.xml`, `state.lock`, and
 Give drift to your agent and tell it to survey the code, write specs,
 place markers, link them, and resolve the closures.
 
-**Verify:** The agent's `drift todo` reports "No changes detected." Then
+**Verify:** The agent's `drift status` reports "No changes detected." Then
 tell the agent to edit one function inside a marker and run
-`drift todo` again. You should see a closure appear containing the
+`drift status` again. You should see a closure appear containing the
 changed marker and its linked spec.
 
 <!-- d~end(+docaddp_ex) -->

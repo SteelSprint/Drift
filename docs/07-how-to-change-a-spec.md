@@ -35,11 +35,11 @@ Now we want to require a minimum title length. We update the spec:
 ```
 <!-- d~ignoreEnd() -->
 
-The spec content changed. When the agent runs `drift todo`, drift
+The spec content changed. When the agent runs `drift status`, drift
 reports:
 
 ```bash
-$ drift todo
+$ drift status
 1 closure(s) with drift.
 
 Closure d5e6f7a8  ...
@@ -109,7 +109,7 @@ For now, the key takeaway: editing a spec is how you steer the project.
 <!-- d~start(+docsteer_ex, :docs.chapter_07_change_spec) -->
 
 **Goal:** Edit a spec in your project. Tighten or loosen a
-requirement. Then have the agent run `drift todo` and look at the
+requirement. Then have the agent run `drift status` and look at the
 closure membership. If you have `<ref>` citations set up, the closure
 should include transitively dependent specs.
 

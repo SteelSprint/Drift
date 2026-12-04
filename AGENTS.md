@@ -38,7 +38,7 @@ GOOS=windows go vet ./...               # same scope for vet
 
 - Module path is `drift`, Go 1.26.
 - Two external dependencies, pinned: see Critical rules.
-- `make build` runs `./drift todo` as a spec-drift gate (see Critical rules).
+- `make build` runs `./drift status` as a spec-drift gate (see Critical rules).
 
 ## Repo layout
 
@@ -48,30 +48,30 @@ cli/             # CLI dispatch, command structs, output layer (Plain/Color/JSON
   commands/      # one struct per subcommand (init, todo, link, reset, …)
   output/        # presenters, themes, tokenizer, user settings
 core/            # core algorithm (Closure, DriftEvent, DeriveClosures, EvaluateState)
-scanner/         # file scanner — specs and refs from *.drift.xml, markers from code
+scanner/         # file scanner — specs and refs from *.drift.md, markers from code
 statestore/      # FileStateStore (state.xml v4), BaselineStore (baselines.bin packfile)
 orchestrator/    # wires scanner + statestore + core; mutating methods receive a fileio.Session from the caller
 eval/            # eval harness (subjects an LLM to a drift fixture, judges result)
 internal/        # diff, testutil
 business/        # product spec hierarchy (goals → modules → intent → impl)
-model.drift.xml  # CONCEPTUAL SPEC — model.provenance (above all impls)
+model.drift.md  # CONCEPTUAL SPEC — model.provenance (above all impls)
 ```
 
 ## Specs in this repo
 
-The drift codebase dogfoods drift. Specs live in `*.drift.xml` files next to the code they describe:
+The drift codebase dogfoods drift. Specs live in `*.drift.md` files next to the code they describe:
 
-- `model.drift.xml` — `model.provenance`: notation, axioms, algorithm
-- `cli/cli.drift.xml` — CLI command contracts
-- `core/core.drift.xml` — core algorithm contracts (validate, todo_action, reset_action, scan_coverage, provenance_closure)
-- `orchestrator/orchestrator.drift.xml` — orchestrator method contracts
-- `cli/output/output.drift.xml` + `output_impl.drift.xml` — output layer
-- `statestore/statestore.drift.xml` — state.xml v4 + baseline store
+- `model.drift.md` — `model.provenance`: notation, axioms, algorithm
+- `cli/cli.drift.md` — CLI command contracts
+- `core/core.drift.md` — core algorithm contracts (validate, todo_action, reset_action, scan_coverage, provenance_closure)
+- `orchestrator/orchestrator.drift.md` — orchestrator method contracts
+- `cli/output/output.drift.md` + `output_impl.drift.md` — output layer
+- `statestore/statestore.drift.md` — state.xml v4 + baseline store
 - `business/` — product-level goal hierarchy
 
-Current state: 132 specs, 71 markers, 153 edges. `drift todo` should report clean on a resting tree.
+Current state: 132 specs, 71 markers, 153 edges. `drift status` should report clean on a resting tree.
 
-Current state: `drift todo` should report clean on a resting tree.
+Current state: `drift status` should report clean on a resting tree.
 
 The daily workflow — editing code inside markers, editing specs, adding specs, citing specs — is the standard loop from `drift skill`; this repo follows it without modification. Marker shortcodes in this repo follow the module's spec files (see the specs list above).
 

@@ -83,7 +83,7 @@ To build from source: `make build`.
 
 <!-- d~start(+selfhost, :principles.self_hosting) -->
 Drift dogfoods itself. Every feature, every CLI command, every design
-decision in this repo has a spec. `make build` runs `drift todo`
+decision in this repo has a spec. `make build` runs `drift status`
 as a gate: if any spec drifted from its code, the build fails. No
-exceptions. [Browse the specs](docs.drift.xml).
+exceptions. [Browse the specs](docs.drift.md).
 <!-- d~end(+selfhost) -->

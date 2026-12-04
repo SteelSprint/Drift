@@ -208,6 +208,7 @@ Closures are strictly disjoint across seeds. Two seeds produce two closures, eve
 | `drift accept <hash>` | Resolve a closure. |
 | `drift accept --dangerously-override-friction <hash>` | Resolve a closure, bypassing the rate-limit block (see cli.accept_friction_block). Intended for tests and CI. |
 | `drift skill` | Print this guide. |
+| `drift docs [section]` | Print the user documentation, by section. `drift skill` is this guide; `drift docs` is deeper. |
 | `drift help` | Print command reference. |
 | `drift version` | Show version. |
 

@@ -24,7 +24,7 @@ scanner can verify against the code.
 
 ## Write the spec
 
-The agent adds the spec to `app.drift.xml`:
+The agent adds the spec to `app.drift.md`:
 
 <!-- d~ignoreStart() -->
 ```xml
@@ -47,7 +47,7 @@ The agent writes the implementing code and wraps it with a marker:
 
 <!-- d~ignoreStart() -->
 ```python
-# D! id=dtodo range-start
+# `d~start(+dtodo)`
 def delete_todo(todo_id, requester_id):
     todo = next((t for t in todos if t["id"] == todo_id), None)
     if todo is None:
@@ -55,7 +55,7 @@ def delete_todo(todo_id, requester_id):
     if todo["owner"] != requester_id:
         raise PermissionError("not the owner")
     todos.remove(todo)
-# D! id=dtodo range-end
+# `d~end(+dtodo)`
 ```
 <!-- d~ignoreEnd() -->
 
@@ -68,10 +68,11 @@ markers, excluding the declarations.
 The agent links the marker to the spec and checks for drift:
 
 ```bash
-$ drift link dtodo app.delete_todo
-Linked marker "dtodo" -> spec "app.delete_todo".
+<!-- d~ignoreStart() -->
+// d~start(+dtodo, :app.delete_todo)
+<!-- d~ignoreEnd() -->
 
-$ drift todo
+$ drift status
 No changes detected. 3 specs, 3 markers, 3 edges in sync.
 ```
 
@@ -88,9 +89,9 @@ tracked implementation.
 
 **Goal:** Prompt your agent to add another feature to the todo app -
 maybe "mark a todo as complete" or "edit the todo title." Watch it
-write the spec, place the marker, link them, and run `drift todo`.
+write the spec, place the marker, link them, and run `drift status`.
 
-**Verify:** The agent's `drift todo` reports "No changes detected" with
+**Verify:** The agent's `drift status` reports "No changes detected" with
 the spec and marker counts incremented.
 
 <!-- d~end(+docfeat_ex) -->

@@ -45,7 +45,7 @@ func docSections() []string {
 	var out []string
 	for _, e := range entries {
 		name := e.Name()
-		if !strings.HasSuffix(name, ".md") {
+		if !strings.HasSuffix(name, ".md") || strings.HasSuffix(name, ".drift.md") {
 			continue
 		}
 		out = append(out, sectionName(name))
@@ -74,7 +74,7 @@ func sectionFile(name string) string {
 	}
 	entries, _ := fs.ReadDir(docs.Files, ".")
 	for _, e := range entries {
-		if strings.HasSuffix(e.Name(), ".md") && sectionName(e.Name()) == name {
+		if strings.HasSuffix(e.Name(), ".md") && !strings.HasSuffix(e.Name(), ".drift.md") && sectionName(e.Name()) == name {
 			return e.Name()
 		}
 	}

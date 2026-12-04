@@ -306,3 +306,69 @@ func TestVerbosity_Levels(t *testing.T) {
 		}
 	}
 }
+
+// TestStatus_QuestionGrammar pins the question wording: one linked spec
+// reads "says", and two read "say" with "and". Catches a grammar regression
+// in the reviewer prompt.
+func TestStatus_QuestionGrammar(t *testing.T) {
+	dir := t.TempDir()
+	for name, content := range testutil.ModuleSpecFiles("m",
+		[2]string{"a", "A."}, [2]string{"b", "B."}, [2]string{"c", "C."}) {
+		testutil.WriteSpecFile(t, dir, name, content)
+	}
+	testutil.WriteCodeFile(t, dir, "one.go", testutil.MarkerStart("c1", "m.a")+"\nx\n"+testutil.MarkerEnd("c1")+"\n")
+	testutil.WriteCodeFile(t, dir, "two.go", testutil.MarkerStart("c2", "m.b", "m.c")+"\ny\n"+testutil.MarkerEnd("c2")+"\n")
+	if out, code := runStatus(t, dir, "init"); code != 0 {
+		t.Fatal(out)
+	}
+	out, _ := runStatus(t, dir, "status")
+	acceptLoop(t, func(args ...string) (string, int) { return runStatus(t, dir, args...) }, out)
+
+	// Drift c1, whose marker links one spec: "says".
+	testutil.WriteCodeFile(t, dir, "one.go", testutil.MarkerStart("c1", "m.a")+"\nx\nchanged\n"+testutil.MarkerEnd("c1")+"\n")
+	out, _ = runStatus(t, dir, "status")
+	h1 := firstClosureHashOrEmpty(out)
+	out, _ = runStatus(t, dir, "status", h1)
+	if !strings.Contains(out, "does the code in +c1 still do what :m.a says?") {
+		t.Fatalf("singular question:\n%s", out)
+	}
+
+	// Drift c2, whose marker links two specs: "say".
+	testutil.WriteCodeFile(t, dir, "two.go", testutil.MarkerStart("c2", "m.b", "m.c")+"\ny\nchanged\n"+testutil.MarkerEnd("c2")+"\n")
+	out, _ = runStatus(t, dir, "status")
+	var h2 string
+	for _, l := range strings.Split(out, "\n") {
+		if strings.Contains(l, "+c2") {
+			h2 = strings.Fields(l)[0]
+			break
+		}
+	}
+	out, _ = runStatus(t, dir, "status", h2)
+	if !strings.Contains(out, "what :m.b and :m.c say?") {
+		t.Fatalf("plural question:\n%s", out)
+	}
+}
+
+// TestStatus_RemovedMarkerQuestion pins that a removed marker still names
+// its spec in the question, taken from the closure nodes. Catches the empty
+// "what  say?" question when the scan has no link for a deleted marker.
+func TestStatus_RemovedMarkerQuestion(t *testing.T) {
+	dir := t.TempDir()
+	for name, content := range testutil.ModuleSpecFiles("m", [2]string{"a", "A."}) {
+		testutil.WriteSpecFile(t, dir, name, content)
+	}
+	testutil.WriteCodeFile(t, dir, "code.go", testutil.MarkerStart("cm", "m.a")+"\nx\n"+testutil.MarkerEnd("cm")+"\n")
+	if out, code := runStatus(t, dir, "init"); code != 0 {
+		t.Fatal(out)
+	}
+	out, _ := runStatus(t, dir, "status")
+	acceptLoop(t, func(args ...string) (string, int) { return runStatus(t, dir, args...) }, out)
+	// Remove the marker: the closure is a NODE_REMOVED for cm.
+	testutil.WriteCodeFile(t, dir, "code.go", "x\n")
+	out, _ = runStatus(t, dir, "status")
+	hash := firstClosureHashOrEmpty(out)
+	out, _ = runStatus(t, dir, "status", hash)
+	if !strings.Contains(out, "does the code in +cm still do what :m.a says?") {
+		t.Fatalf("removed-marker question:\n%s", out)
+	}
+}

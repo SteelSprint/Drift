@@ -23,7 +23,7 @@ the marker, and clean up drift state.
 The agent:
 
 1. Deletes the spec from `app.drift.md`.
-2. Removes the marker lines (`range-start` and `range-end`) from the
+2. Removes the start and end declarations (the marker lines) from the
    code file.
 3. Optionally removes the implementing code (or leaves it unmarked if
    it's still used by something else).

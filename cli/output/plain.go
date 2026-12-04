@@ -427,8 +427,10 @@ func joinRefs(ids []string) string {
 		return ""
 	case 1:
 		return refs[0]
+	case 2:
+		return refs[0] + " and " + refs[1]
 	}
-	return strings.Join(refs[:len(refs)-1], ", ") + " and " + refs[len(refs)-1]
+	return strings.Join(refs[:len(refs)-1], ", ") + ", and " + refs[len(refs)-1]
 }
 
 // eventWord returns the word for an event kind in the status lines.
@@ -522,9 +524,21 @@ func renderDiffs(diffs []orchestrator.DiffResult) string {
 		if side == nil || side.Baseline == side.Current {
 			continue
 		}
-		fmt.Fprintf(&b, "--- %s %s\n", side.ID, side.BaselineHash[:min(8, len(side.BaselineHash))])
-		fmt.Fprintf(&b, "+++ %s %s\n", side.ID, side.CurrentHash[:min(8, len(side.CurrentHash))])
-		b.WriteString(diff.UnifiedDiff(side.Baseline, side.Current))
+		oldHash := shortHash(side.BaselineHash)
+		if oldHash == "" {
+			oldHash = "none"
+		}
+		newHash := shortHash(side.CurrentHash)
+		if newHash == "" {
+			newHash = "none"
+		}
+		fmt.Fprintf(&b, "\n--- %s %s\n", refOf(side.ID), oldHash)
+		fmt.Fprintf(&b, "+++ %s %s\n", refOf(side.ID), newHash)
+		ud := diff.UnifiedDiff(side.Baseline, side.Current)
+		b.WriteString(ud)
+		if !strings.HasSuffix(ud, "\n") {
+			b.WriteString("\n")
+		}
 	}
 	return b.String()
 }
@@ -596,7 +610,28 @@ func statusClosure(r StatusResult) string {
 	}
 	switch {
 	case isMarkerID(seed):
-		fmt.Fprintf(&b, "Question: does the code in %s still do what %s say?\n", refOf(seed), joinRefs(linkedSpecs(s, seed)))
+		specs := linkedSpecs(s, seed)
+		if len(specs) == 0 {
+			// A removed or unlinked marker has no scanned link. Use the
+			// spec nodes of the closure, so the question still names them.
+			for _, n := range c.Nodes {
+				if n.IsSpec {
+					specs = append(specs, n.ID)
+				}
+			}
+			sort.Strings(specs)
+		}
+		verb := "say"
+		switch len(specs) {
+		case 0:
+			fmt.Fprintf(&b, "Question: does the code in %s still do what its spec says?\n", refOf(seed))
+			break
+		case 1:
+			verb = "says"
+		}
+		if len(specs) > 0 {
+			fmt.Fprintf(&b, "Question: does the code in %s still do what %s %s?\n", refOf(seed), joinRefs(specs), verb)
+		}
 	default:
 		fmt.Fprintf(&b, "Question: does %s still describe what %s does?\n", refOf(seed), joinMarkerRefs(s, seed))
 	}
@@ -738,8 +773,12 @@ func joinMarkerRefs(s core.EvaluatedState, spec string) string {
 	switch len(refs) {
 	case 0:
 		return "the code"
+	case 1:
+		return refs[0]
+	case 2:
+		return refs[0] + " and " + refs[1]
 	}
-	return strings.Join(refs, ", ")
+	return strings.Join(refs[:len(refs)-1], ", ") + ", and " + refs[len(refs)-1]
 }
 
 // brokenHint returns " — did you mean :module.spec?" when the broken target

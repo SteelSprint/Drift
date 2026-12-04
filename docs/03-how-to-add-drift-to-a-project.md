@@ -147,7 +147,7 @@ Commit these to git. They're shared baselines:
 - `*.drift.md`: spec files
 
 The `.drift/.gitignore` file (created by `drift init`) automatically
-excludes local-only files like `user-settings.xml`, `state.lock`, and
+excludes local-only files like `drift-session.lock` and
 `friction.json`. You don't need to manage this manually.
 
 

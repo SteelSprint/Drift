@@ -76,15 +76,17 @@ Spec-local terms (specific to one spec's domain) may be defined inline.
 
 Markers wrap the code region that implements the spec:
 
+<!-- d~ignoreStart() -->
 ```go
-// D! id=<shortcode> range-start
+// d~start(+<shortcode>, :<module.spec>)
 func Foo() { ... }
-// D! id=<shortcode> range-end
+// d~end(+<shortcode>)
 ```
+<!-- d~ignoreEnd() -->
 
 Conventions:
 
-- Marker shortcodes contain NO dot (reserved for spec ID qualification).
+- Marker IDs contain no dot (reserved for spec ID qualification) and are lowercase.
 - One spec → one marker. Avoid splitting a single spec across multiple
   markers unless the implementation is genuinely split across
   non-contiguous regions.

@@ -125,3 +125,25 @@ func atoi(s string) (int, error) {
 }
 
 // d~end(+crefs)
+
+// d~start(+crefs_hash, :cli.references)
+
+// ParseHash reads a closure hash: exactly 8 hexadecimal characters. Any
+// other argument gets a hint that names the hash form. See cli.references.
+func ParseHash(arg string) (string, error) {
+	if len(arg) == 8 {
+		ok := true
+		for _, r := range arg {
+			if !(r >= '0' && r <= '9' || r >= 'a' && r <= 'f' || r >= 'A' && r <= 'F') {
+				ok = false
+				break
+			}
+		}
+		if ok {
+			return strings.ToLower(arg), nil
+		}
+	}
+	return "", fmt.Errorf("%q is not a closure hash. A closure hash is 8 hexadecimal characters, for example a1b2c3d4. Run `drift status` to list the open closures.", arg)
+}
+
+// d~end(+crefs_hash)

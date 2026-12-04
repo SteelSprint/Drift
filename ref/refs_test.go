@@ -53,3 +53,30 @@ func TestParseRef_Errors(t *testing.T) {
 		}
 	}
 }
+
+// TestParseHash_Forms pins the closure hash form: 8 hex characters.
+func TestParseHash_Forms(t *testing.T) {
+	for _, arg := range []string{"a1b2c3d4", "01234567", "deadbeef", "A1B2C3D4"} {
+		if _, err := ParseHash(arg); err != nil {
+			t.Errorf("%q: %v", arg, err)
+		}
+	}
+}
+
+// TestParseHash_Errors pins the hint for a bad closure hash.
+func TestParseHash_Errors(t *testing.T) {
+	cases := map[string]string{
+		"a1b2c3d":    "8 hexadecimal characters",
+		"a1b2c3d45":  "8 hexadecimal characters",
+		"a1b2c3dz":   "8 hexadecimal characters",
+		":m.a":       "closure hash",
+		"+cval":      "closure hash",
+		"core.go:42": "closure hash",
+	}
+	for arg, want := range cases {
+		_, err := ParseHash(arg)
+		if err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("%q: err = %v, want %q", arg, err, want)
+		}
+	}
+}

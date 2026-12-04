@@ -219,3 +219,20 @@ func TestStatus_JSON(t *testing.T) {
 		t.Fatalf("json: %v %+v\n%s", err, got, out)
 	}
 }
+
+// TestStatusAndAccept_BadHashHint pins that a bad closure hash gets a hint
+// that names the hash form, in both commands (cli.references).
+func TestStatusAndAccept_BadHashHint(t *testing.T) {
+	dir := statusProject(t)
+	runStatus(t, dir, "init")
+	for _, arg := range []string{"zzz", "a1b2c3d", ":m.a", "+ca", "core.go:42"} {
+		out, code := runStatus(t, dir, "status", arg)
+		if code != 2 || !strings.Contains(out, "closure hash") {
+			t.Errorf("status %q: code=%d out=%s", arg, code, out)
+		}
+		out, code = runStatus(t, dir, "accept", arg)
+		if code != 1 || !strings.Contains(out, "closure hash") {
+			t.Errorf("accept %q: code=%d out=%s", arg, code, out)
+		}
+	}
+}

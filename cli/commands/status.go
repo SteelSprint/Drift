@@ -5,6 +5,7 @@ import (
 
 	"drift/cli/output"
 	"drift/orchestrator"
+	"drift/ref"
 )
 
 // d~start(+cstatus, :cli.status_and_check)
@@ -26,6 +27,10 @@ func (c StatusCommand) Run(ctx Context) (output.Result, int) {
 	}
 	if hash == "" {
 		return output.StatusResult{State: state}, 0
+	}
+	hash, err = ref.ParseHash(hash)
+	if err != nil {
+		return output.ErrorResult{Command: "status", Message: err.Error(), Exit: 2}, 2
 	}
 	diffs, err := ctx.Orch.DiffClosure(ctx.Sess, hash)
 	if err != nil {

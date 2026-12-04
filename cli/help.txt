@@ -7,20 +7,20 @@ Usage:
 
 Commands:
   init                          Initialize: create .drift/ + starter main.drift.md
-  status [hash]                 Show open closures, unlinked markers, orphan specs, and
+  s, status [hash]              Show open closures, unlinked markers, orphan specs, and
                                 structural problems, one line each (exit 0). With a hash,
                                 show one closure with the question and the next command
-  check                         The gate: PASS and exit 0 when clean, FAIL with one
+  c, check                      The gate: PASS and exit 0 when clean, FAIL with one
                                 line per reason and exit 1
-  inspect                       List every module, spec, marker, and edge
-  inspect <ref>                 Show one module, spec, marker, or file location:
+  i, inspect                    List every module, spec, marker, and edge
+  i, inspect <ref>              Show one module, spec, marker, or file location:
                                 :module, :module.spec, +marker, path:line
   coverage                      Report spec coverage: lines covered by markers,
                                 code vs markdown vs spec layer (read-only, exit 0);
                                 --check enforces .drift/coverage.xml targets
-  accept <hash>                 Mark a closure as reviewed (exit 0)
-  accept --dry-run <hash>       Preview the accept change summary without writing (exit 3)
-  accept --dangerously-override-friction <hash>
+  a, accept <hash>              Mark a closure as reviewed (exit 0)
+  a, accept --dry-run <hash>    Preview the accept change summary without writing (exit 3)
+  a, accept --dangerously-override-friction <hash>
                                 Bypass the accept rate-limit block (see cli.accept_friction_block)
   config theme <name>           Set theme preference (default, gruvbox, nord, dracula, etc.)
   config theme                  Show current theme preference

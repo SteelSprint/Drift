@@ -60,6 +60,7 @@ func (c InspectCommand) Meta() Meta {
 	return Meta{
 		Lock:  LockRequire,
 		Name:  "inspect",
+		Alias: "i",
 		Short: "List every module, spec, marker, and edge, or inspect one of them",
 		Usage: "Usage:\n  drift inspect                  List every module, spec, marker, and edge\n  drift inspect :module          One module and its specs\n  drift inspect :module.spec      One spec: its text, its markers, its citers\n  drift inspect +marker          One marker: its code, its specs\n  drift inspect path:line        The markers that contain the line, and their specs\n  drift inspect path:start-end   The markers that overlap the range\n\nExit 2 for a reference that is not found or not well formed.",
 		Flags: []string{"-v", "-vv", "-vvv"},

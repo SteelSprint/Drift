@@ -57,6 +57,7 @@ func (c StatusCommand) Meta() Meta {
 	return Meta{
 		Lock:  LockRequire,
 		Name:  "status",
+		Alias: "s",
 		Short: "Show open closures, unlinked markers, orphan specs, and structural problems",
 		Usage: "Usage:\n  drift status              Show every open item, one line each (exit 0)\n  drift status <hash>       Show one closure: events, members, the question (exit 0)\n  drift status -vv <hash>   Also show the diff of each changed node\n\nThe hash is the 8-character closure ID that `drift status` prints.\nAn unknown hash is an error (exit 2).\n\nFlags: -v, -vv, -vvv set the verbosity. The default is -v.",
 		Flags: []string{"-v", "-vv", "-vvv"},
@@ -85,6 +86,7 @@ func (c CheckCommand) Meta() Meta {
 	return Meta{
 		Lock:  LockRequire,
 		Name:  "check",
+		Alias: "c",
 		Short: "The gate: exit 0 when clean, exit 1 with one line per reason",
 		Usage: "Usage: drift check\n\nExit 0 and print PASS when the project is clean.\nExit 1 and print one line per reason when it is not:\nopen closures, unlinked markers, orphan specs, broken refs,\nunimported spec files, and an unmet coverage target (when targets are set).\nExit 2 on an error, for example a spec file that does not parse.\n\nNo arguments.",
 		Flags: nil,

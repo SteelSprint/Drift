@@ -489,7 +489,7 @@ func TestCLI_AcceptReplacesReset(t *testing.T) {
 	if out, code := run("accept", "--dangerously-override-friction", hash); code != 1 {
 		t.Fatalf("accept with an unknown hash: code=%d\n%s", code, out)
 	}
-	if help, _ := run("help"); strings.Contains(help, "  reset ") || !strings.Contains(help, "  accept ") {
+	if help, _ := run("help"); strings.Contains(help, "  reset ") || !strings.Contains(help, "a, accept ") {
 		t.Fatalf("help must list accept, not reset:\n%s", help)
 	}
 }

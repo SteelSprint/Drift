@@ -4,6 +4,10 @@
 
 Run dispatches on args[0] to init, status, check, inspect, coverage, accept, help, skill, version, config, or doctor. No args, --help, -h, and help all print the help text with exit code 0. Unknown commands return an error message with help text and exit code 1. Missing args for status/check/inspect/accept return a usage message with an example and exit code 1. Accept accepts 1 arg (a closure hash) plus optional --dry-run. Coverage accepts no positional args; its only command-specific flag is --check. Before any subcommand dispatches, the [dispatch pipeline](./output/output.drift.md#dispatch_pipeline) runs three [uniform prechecks](./output/output.drift.md#uniform_prechecks): (0) global_flag_stripping removes --json/--no-color/--color= from args (see [global flags](./output/output.drift.md#global_flags)), (1) the help_flag check, and (2) the unknown_flag_rejection check. All run for every subcommand including those that take no arguments (init, status, skill, coverage). The version command flows through dispatch like every other command (see [version in dispatch](./output/output.drift.md#version_in_dispatch)).
 
+## short_names
+
+The four commands of the daily loop have one-letter names: `drift s` for `status`, `drift c` for `check`, `drift i` for `inspect`, and `drift a` for `accept`. Each is one more entry in `cli.Registry` that points at the same command, and the command's `Meta` carries the letter in its `Alias` field. There is no prefix matching: `drift st` is an unknown command, because a prefix match would change meaning when a new command is added. Only these four commands have a short name; `c` means `check`, not `coverage`. `drift help` shows the short name next to the command. Output and `Next:` hints always use the full name, so a reader always sees the real command. An entry whose table key differs from `Meta().Name` is a short name; `drift help` skips it as a separate entry and shows the alias on the full entry.
+
 ## dispatch_lock_modes
 
 Before a command's Run, the dispatcher opens the fileio.Session according to the command's Meta().Lock mode (see cli.command_meta):
@@ -14,7 +18,7 @@ This contract REPLACES the former behavior where every dispatch unconditionally 
 
 ## command_meta
 
-Meta is the single source of truth for per-command metadata: Name, Short, Usage, Flags, and Lock. Lock is a LockMode enum — LockNone (no .drift/ access), LockRequire (state access; requires an initialized project), LockInit (creates .drift/; only init). The dispatcher reads Meta().Lock before Run to decide session handling (see cli.dispatch_lock_modes). Every command MUST declare its Lock mode explicitly; the zero value LockNone is only correct for commands that never touch state. LockNone commands receive Context.Sess == nil and MUST NOT dereference it — the dispatcher guarantees nil, and a LockNone command that touches Sess is a programming error that the Registry smoke test (TestLockMode_LockNoneCommandsRunWithNilSess) must catch. See cli.dispatch_lock_modes and [no read side effects](../principles.drift.md#no_read_side_effects).
+Meta is the single source of truth for per-command metadata: Name, Alias, Short, Usage, Flags, and Lock. Alias is the one-letter short name when the command has one (see [short names](#short_names)), and empty otherwise. Lock is a LockMode enum — LockNone (no .drift/ access), LockRequire (state access; requires an initialized project), LockInit (creates .drift/; only init). The dispatcher reads Meta().Lock before Run to decide session handling (see cli.dispatch_lock_modes). Every command MUST declare its Lock mode explicitly; the zero value LockNone is only correct for commands that never touch state. LockNone commands receive Context.Sess == nil and MUST NOT dereference it — the dispatcher guarantees nil, and a LockNone command that touches Sess is a programming error that the Registry smoke test (TestLockMode_LockNoneCommandsRunWithNilSess) must catch. See cli.dispatch_lock_modes and [no read side effects](../principles.drift.md#no_read_side_effects).
 
 ## coverage_command
 
@@ -46,7 +50,7 @@ DESIGN PRINCIPLE: drift intentionally provides NO command to accept, acknowledge
 
 ## help
 
-The help command prints, via the [help generator](./output/output_impl.drift.md#help_generator), a multi-line reference: tool description, a prominent "First time? Run drift skill" suggestion, all commands with syntax (including status, check, inspect, config theme, and version), global flags (--json, --no-color, --color), available themes, marker syntax (d~ declarations with start and end), spec file format (Markdown with a module heading and one section per spec, module.spec qualification), quick start, and worked examples. Exit code 0.
+The help command prints, via the [help generator](./output/output_impl.drift.md#help_generator), a multi-line reference: tool description, a prominent "First time? Run drift skill" suggestion, all commands with syntax and their short names where they exist (see [short names](#short_names)): status, check, inspect, accept, coverage, config theme, doctor, help, skill, and version, global flags (--json, --no-color, --color), available themes, marker syntax (d~ declarations with start and end), spec file format (Markdown with a module heading and one section per spec, module.spec qualification), quick start, and worked examples. Exit code 0.
 
 ## skill
 

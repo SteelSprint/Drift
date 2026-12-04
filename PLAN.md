@@ -205,6 +205,8 @@ Each step changes the commands on a repository that is already 2.0. Each step ha
 - `s`, `c`, `i`, and `a` as entries in the registry. No prefix matching.
 - `help` shows the short name next to each command. Output and hints use the full name.
 
+**Status: done.** `Meta.Alias` holds the short name; `cli.Registry` has `s`, `c`, `i`, and `a` as entries that point at the same commands. No prefix matching. `help.txt` shows the short name next to each command. Spec `cli.short_names`; tests in `cli/shortnames_test.go`. Gate on Drift: 261 specs, 194 markers, 409 edges.
+
 ### Step 10. Verbosity and next-command hints
 
 - `-v` (the default), `-vv`, and `-vvv`, with the table in DESIGN.md section 6, in text and in JSON.

@@ -59,6 +59,7 @@ type Meta struct {
 	Name  string   // e.g. "todo"
 	Short string   // one-line description for the command table in `drift help`
 	Usage string   // multi-line usage text for `drift <cmd> --help`
+	Alias string   // the short name, when the command has one (e.g. "s" for status)
 	Flags []string // recognized long flags beyond --help (e.g. "--verbose", "--all")
 	Lock  LockMode // state-access mode; see LockMode. Zero value is LockNone.
 }

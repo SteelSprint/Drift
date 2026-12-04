@@ -7,7 +7,7 @@ import (
 	"drift/cli/commands"
 )
 
-// d~start(+oreg, :output_impl.registry)
+// d~start(+oreg, :output_impl.registry, :cli.short_names)
 
 // Registry is the single source of truth for command metadata. Every command
 // registers here with its name, implementation, and Meta. Help text, usage
@@ -24,11 +24,17 @@ var Registry = map[string]commands.Command{
 	"inspect":  commands.InspectCommand{},
 	"coverage": commands.CoverageCommand{},
 	"accept":   commands.AcceptCommand{},
-	"help":     commands.HelpCommand{Text: HelpContent},
-	"skill":    commands.SkillCommand{Text: SkillContent},
-	"version":  commands.VersionCommand{},
-	"config":   commands.ConfigCommand{},
-	"doctor":   commands.DoctorCommand{},
+	// Short names (see cli.short_names): one more entry that points at the
+	// same command. Prefix matching is deliberately absent.
+	"s":       commands.StatusCommand{},
+	"c":       commands.CheckCommand{},
+	"i":       commands.InspectCommand{},
+	"a":       commands.AcceptCommand{},
+	"help":    commands.HelpCommand{Text: HelpContent},
+	"skill":   commands.SkillCommand{Text: SkillContent},
+	"version": commands.VersionCommand{},
+	"config":  commands.ConfigCommand{},
+	"doctor":  commands.DoctorCommand{},
 }
 
 // d~end(+oreg)

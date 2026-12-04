@@ -424,8 +424,12 @@ func TestCLI_InitWritesMarkdownStarter(t *testing.T) {
 	}
 	// Normalize CRLF: a Windows checkout of the embedded template may use it.
 	starter := strings.ReplaceAll(string(main), "\r\n", "\n")
-	if !strings.HasPrefix(starter, "# main\n\n## first_spec\n") || !strings.Contains(starter, ":main.first_spec)") {
+	if !strings.HasPrefix(starter, "# main\n") || !strings.Contains(starter, "d~start(") {
 		t.Fatalf("starter:\n%s", main)
+	}
+	// The starter example is not a real spec, so a fresh project is clean.
+	if out, code := cli.RunWithRender([]string{"check"}, dir, output.PlainPresenter{}); code != 0 {
+		t.Fatalf("a fresh init must pass check: code=%d\n%s", code, out)
 	}
 	ignore, err := os.ReadFile(filepath.Join(dir, ".drift", ".gitignore"))
 	if err != nil {
@@ -440,9 +444,8 @@ func TestCLI_InitWritesMarkdownStarter(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(dir, ".drift", "state.lock")); err == nil {
 		t.Fatal("the 1.x lock file must not be created")
 	}
-	out, code = cli.RunWithRender([]string{"check"}, dir, output.PlainPresenter{})
-	if code != 1 || !strings.Contains(out, "main.first_spec") {
-		t.Fatalf("todo on the starter: code=%d out=%s", code, out)
+	if out, code := cli.RunWithRender([]string{"check"}, dir, output.PlainPresenter{}); code != 0 {
+		t.Fatalf("check on the starter: code=%d out=%s", code, out)
 	}
 }
 

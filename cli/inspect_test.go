@@ -174,3 +174,17 @@ func TestInspect_JSON(t *testing.T) {
 }
 
 var _ = core.Spec{}
+
+// TestInspect_DeclarationLine pins that a line location on a marker's start
+// or end declaration finds the marker, not only a line inside the region.
+// Catches the surprising "no marker contains this line" on the declaration.
+func TestInspect_DeclarationLine(t *testing.T) {
+	dir := inspectProject(t)
+	// The fixture's code.go is: 1 start, 2 func a, 3 func b, 4 end.
+	for _, line := range []string{"code.go:1", "code.go:2", "code.go:4"} {
+		out, code := runInspect(t, dir, "inspect", line)
+		if code != 0 || !strings.Contains(out, "+ca") {
+			t.Errorf("inspect %s: code=%d\n%s", line, code, out)
+		}
+	}
+}

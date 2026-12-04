@@ -321,6 +321,7 @@ type jsonChangeSummaryResult struct {
 	Message string            `json:"message,omitempty"`
 	Warning string            `json:"warning,omitempty"`
 	Summary jsonChangeSummary `json:"summary"`
+	Next    string            `json:"next,omitempty"`
 }
 
 func truncateHash(h string) string {
@@ -349,6 +350,7 @@ func (p JSONPresenter) ChangeSummary(r ChangeSummaryResult) string {
 		Message: r.Message,
 		Warning: r.Warning,
 		Summary: jcs,
+		Next:    r.Next,
 	})
 }
 
@@ -520,16 +522,13 @@ func (p JSONPresenter) Status(r StatusResult) string {
 		}
 		members = append(members, jsonMember{ID: n.ID, Ref: refOf(n.ID), Location: loc})
 	}
-	question := fmt.Sprintf("does %s still describe what the markers linked to it do?", refOf(seed))
-	if isMarkerID(seed) {
-		question = fmt.Sprintf("does the code in %s still do what %s say?", refOf(seed), joinRefs(linkedSpecs(s, seed)))
-	}
+	var cc core.Closure = *c
 	return marshal(jsonClosureStatus{
 		Hash:     c.Hash,
 		Seed:     refOf(seed),
 		Event:    eventWord(c.Events[0].Kind),
 		Members:  members,
-		Question: question,
+		Question: closureQuestion(s, &cc),
 		Accept:   "drift accept " + c.Hash,
 		Next:     "drift status " + r.Hash + " -vv",
 	})
@@ -537,7 +536,10 @@ func (p JSONPresenter) Status(r StatusResult) string {
 
 // Check renders `drift check` in JSON: pass or fail, with the reasons.
 func (p JSONPresenter) Check(r CheckResult) string {
-	reasons := checkReasons(r.State)
+	reasons := r.Reasons
+	if reasons == nil {
+		reasons = checkReasons(r.State)
+	}
 	return marshal(jsonCheck{Pass: len(reasons) == 0, Reasons: reasons, Next: "drift status"})
 }
 

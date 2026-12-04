@@ -608,33 +608,7 @@ func statusClosure(r StatusResult) string {
 		}
 		fmt.Fprintf(&b, "  %-7s %-10s %s\n", word, refOf(n.ID), loc)
 	}
-	switch {
-	case isMarkerID(seed):
-		specs := linkedSpecs(s, seed)
-		if len(specs) == 0 {
-			// A removed or unlinked marker has no scanned link. Use the
-			// spec nodes of the closure, so the question still names them.
-			for _, n := range c.Nodes {
-				if n.IsSpec {
-					specs = append(specs, n.ID)
-				}
-			}
-			sort.Strings(specs)
-		}
-		verb := "say"
-		switch len(specs) {
-		case 0:
-			fmt.Fprintf(&b, "Question: does the code in %s still do what its spec says?\n", refOf(seed))
-			break
-		case 1:
-			verb = "says"
-		}
-		if len(specs) > 0 {
-			fmt.Fprintf(&b, "Question: does the code in %s still do what %s %s?\n", refOf(seed), joinRefs(specs), verb)
-		}
-	default:
-		fmt.Fprintf(&b, "Question: does %s still describe what %s does?\n", refOf(seed), joinMarkerRefs(s, seed))
-	}
+	fmt.Fprintf(&b, "Question: %s\n", closureQuestion(s, c))
 	fmt.Fprintf(&b, "  yes → drift accept %s\n", c.Hash)
 	fmt.Fprintf(&b, "  no  → fix the code, then drift accept %s\n", c.Hash)
 	if r.Verbosity >= 2 {
@@ -663,6 +637,34 @@ func statusClosure(r StatusResult) string {
 		b.WriteString("Next: drift status " + r.Hash + " -vv   (show the diff)\n")
 	}
 	return b.String()
+}
+
+// closureQuestion returns the reviewer question for a closure, without the
+// "Question: " prefix. A marker seed names its linked specs, from the scan or
+// from the closure nodes when the marker was removed. One spec reads "says",
+// three or more use an Oxford comma. A spec seed names the markers that link
+// it.
+func closureQuestion(s core.EvaluatedState, c *core.Closure) string {
+	seed := seedOf(c)
+	if !isMarkerID(seed) {
+		return fmt.Sprintf("does %s still describe what %s does?", refOf(seed), joinMarkerRefs(s, seed))
+	}
+	specs := linkedSpecs(s, seed)
+	if len(specs) == 0 {
+		for _, n := range c.Nodes {
+			if n.IsSpec {
+				specs = append(specs, n.ID)
+			}
+		}
+		sort.Strings(specs)
+	}
+	switch len(specs) {
+	case 0:
+		return fmt.Sprintf("does the code in %s still do what its spec says?", refOf(seed))
+	case 1:
+		return fmt.Sprintf("does the code in %s still do what %s says?", refOf(seed), joinRefs(specs))
+	}
+	return fmt.Sprintf("does the code in %s still do what %s say?", refOf(seed), joinRefs(specs))
 }
 
 // Check renders `drift check`: PASS, or FAIL with one line per reason and the
@@ -1116,7 +1118,7 @@ func inspectFileLine(s core.EvaluatedState, r ref.Ref) string {
 	cited := map[string]bool{}
 	for _, id := range sortedMarkerIDs(s) {
 		m, _ := markerByID(s, id)
-		if m.Filepath != r.Path || m.Deleted || m.LineNumber+1 > to || m.EndLineNumber < from {
+		if m.Filepath != r.Path || m.Deleted || m.LineNumber > to || m.EndLineNumber < from {
 			continue
 		}
 		found = true

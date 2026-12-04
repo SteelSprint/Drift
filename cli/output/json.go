@@ -44,7 +44,8 @@ type jsonClosure struct {
 	Hash   string            `json:"hash"`
 	Nodes  []jsonNodeRef     `json:"nodes"`
 	Edges  []jsonClosureEdge `json:"edges"`
-	Events []jsonEvent       `json:"events"`
+	Events []jsonEvent       `json:"events,omitempty"`
+	Diffs  []jsonDiffEntry   `json:"diffs,omitempty"`
 }
 
 type jsonNodeRef struct {
@@ -87,7 +88,7 @@ func eventKindString(k core.EventKind) string {
 	}
 }
 
-func closureToJSON(c core.Closure) jsonClosure {
+func closureToJSON(c core.Closure, withEvents bool) jsonClosure {
 	nodes := make([]jsonNodeRef, 0, len(c.Nodes))
 	for _, n := range c.Nodes {
 		kind := "marker"
@@ -104,6 +105,9 @@ func closureToJSON(c core.Closure) jsonClosure {
 	edges := make([]jsonClosureEdge, 0, len(c.Edges))
 	for _, e := range c.Edges {
 		edges = append(edges, jsonClosureEdge{From: e.From, To: e.To})
+	}
+	if !withEvents {
+		return jsonClosure{Hash: c.Hash, Nodes: nodes, Edges: edges}
 	}
 	events := make([]jsonEvent, 0, len(c.Events))
 	for _, ev := range c.Events {
@@ -468,7 +472,18 @@ func (p JSONPresenter) Status(r StatusResult) string {
 		}
 		closures := make([]jsonClosure, 0, len(s.Closures))
 		for _, c := range s.Closures {
-			closures = append(closures, closureToJSON(c))
+			j := closureToJSON(c, r.Verbosity >= 2)
+			if r.Verbosity >= 3 {
+				for _, cd := range r.AllDiffs {
+					if cd.Hash != c.Hash {
+						continue
+					}
+					for _, d := range cd.Diffs {
+						j.Diffs = append(j.Diffs, diffEntryToJSON(d))
+					}
+				}
+			}
+			closures = append(closures, j)
 		}
 		return marshal(jsonStatus{
 			OpenClosures:        len(s.Closures),
@@ -591,15 +606,19 @@ func (p JSONPresenter) Inspect(r InspectResult) string {
 		}
 		return marshal(jsonInventory{Specs: specs, Markers: markers, Edges: edges, Orphans: orphans(s), Next: "drift inspect"})
 	}
+	content := ""
+	if r.Verbosity >= 2 {
+		content = r.Content
+	}
 	switch r.Ref.Kind {
 	case ref.Spec:
 		id := r.Ref.Spec
 		sp, _ := specByID(s, id)
-		return marshal(jsonSpecItem{ID: id, Ref: ":" + id, Module: sp.Module, File: sp.Filepath, Content: r.Content, Markers: markersOfSpec(s, id), Cites: cites(s, id), CitedBy: citedBy(s, id)})
+		return marshal(jsonSpecItem{ID: id, Ref: ":" + id, Module: sp.Module, File: sp.Filepath, Content: content, Markers: markersOfSpec(s, id), Cites: cites(s, id), CitedBy: citedBy(s, id)})
 	case ref.Marker:
 		id := r.Ref.Marker
 		m, _ := markerByID(s, id)
-		return marshal(jsonMarkerItem{ID: id, Ref: "+" + id, File: m.Filepath, Lines: fmt.Sprintf("%d-%d", m.LineNumber+1, m.EndLineNumber), Content: r.Content, Specs: specsOfMarker(s, id)})
+		return marshal(jsonMarkerItem{ID: id, Ref: "+" + id, File: m.Filepath, Lines: fmt.Sprintf("%d-%d", m.LineNumber+1, m.EndLineNumber), Content: content, Specs: specsOfMarker(s, id)})
 	case ref.Module:
 		var specs []jsonSpecItem
 		for _, id := range sortedSpecIDs(s) {

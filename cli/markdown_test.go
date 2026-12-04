@@ -165,7 +165,7 @@ func TestCLI_MarkdownShowAndDiff(t *testing.T) {
 	}
 	acceptLoop(t, run, out)
 
-	out, code = run("inspect", ":m.a")
+	out, code = run("inspect", ":m.a", "-vv")
 	if code != 0 {
 		t.Fatalf("inspect: code=%d out=%s", code, out)
 	}

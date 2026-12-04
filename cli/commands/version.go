@@ -18,6 +18,7 @@ func (c VersionCommand) Run(ctx Context) (output.Result, int) {
 func (c VersionCommand) Meta() Meta {
 	return Meta{
 		Lock:  LockNone,
+		Class: ClassReader,
 		Name:  "version",
 		Short: "Show version",
 		Usage: "Usage: drift version\n\nShow the drift version string.",

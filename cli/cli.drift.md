@@ -50,7 +50,7 @@ DESIGN PRINCIPLE: drift intentionally provides NO command to accept, acknowledge
 
 ## help
 
-The help command prints, via the [help generator](./output/output_impl.drift.md#help_generator), a multi-line reference: tool description, a prominent "First time? Run drift skill" suggestion, all commands with syntax and their short names where they exist (see [short names](#short_names)): status, check, inspect, accept, coverage, config theme, doctor, help, skill, and version, global flags (--json, --no-color, --color), available themes, marker syntax (d~ declarations with start and end), spec file format (Markdown with a module heading and one section per spec, module.spec qualification), quick start, and worked examples. Exit code 0.
+The help command prints, via the [help generator](./output/output_impl.drift.md#help_generator), a multi-line reference: tool description, a prominent "First time? Run drift skill" suggestion, all commands with syntax and their short names where they exist (see [short names](#short_names)): status, check, inspect, accept, coverage, config theme, doctor, help, skill, and version, global flags (--json, --dry-run, -v/-vv/-vvv, --no-color, --color), available themes, marker syntax (d~ declarations with start and end), spec file format (Markdown with a module heading and one section per spec, module.spec qualification), quick start, and worked examples. Exit code 0.
 
 ## skill
 
@@ -81,6 +81,14 @@ The commands `drift todo` and `drift diff` are removed. `drift status` replaces 
 ## accept_format
 
 The accept command requires exactly one argument: an 8-character closure hash, plus optional --dry-run and --dangerously-override-friction flags. Missing arguments return a usage error with an example. Without --dry-run: on success it prints "Closure HASH resolved." followed by a per-event change summary (each node hash delta truncated to 8 chars, each edge add/remove) and exits 0. With --dry-run: it prints the same change summary prefixed by a "Preview — no changes written" line and exits 3 (special code alerting LLM consumers that no state mutation occurred). Closures containing only broken-edge events are refused with an error directing the user to fix the scan. Unknown hashes return a "closure hash not found; run `drift status` to list current closures" error. See principles.friction and cli.accept_friction_block for the runtime rate-limit layer that may block an accept.
+
+## verbosity
+
+There are three levels: `-v` (the default, so `-v` and no flag are the same), `-vv`, and `-vvv`. Dispatch removes the flag and puts the level in `Context.Verbosity` as 1, 2, or 3 (see [dispatch](#dispatch)). A result carries the level, and the presenters branch on it. Text and JSON follow the same levels: a higher level adds fields. `drift status` at `-v` prints one line per item, at `-vv` adds the events of each closure, and at `-vvv` adds the diff of every closure. `drift status <hash>` at `-v` prints the members and the question, at `-vv` adds the diff of each changed node, and at `-vvv` adds the content of each member. `drift inspect <ref>` at `-v` prints the graph without content, and at `-vv` adds the content of the item. `drift check` at `-v` prints one line per reason, and at `-vv` adds the items behind each reason. Every output ends with the next command.
+
+## dry_run
+
+Every command accepts `--dry-run`. Dispatch removes the flag and returns the class of the command: `ClassReader` or `ClassWriter`, declared in `Meta.Class`. A reader ignores the flag and runs as normal, so its normal exit code stands; a build gate that runs `drift check --dry-run` still fails on a dirty tree. A writer must write nothing and exit 3. `Context.DryRun` is true for a writer under the flag. `drift init`, `drift accept`, `drift config`, and `drift doctor version-migrate` are writers and print what they would change. A test walks the registry and fails when a command has no class, and a CLI test runs every writer with `--dry-run` on a fixture project, checks exit 3, and checks that no file changed.
 
 ## references
 

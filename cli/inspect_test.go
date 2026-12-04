@@ -74,7 +74,7 @@ func TestInspect_NoArgument(t *testing.T) {
 // the markers, the citers, and the next command.
 func TestInspect_Spec(t *testing.T) {
 	dir := inspectProject(t)
-	out, code := runInspect(t, dir, "inspect", ":m.b")
+	out, code := runInspect(t, dir, "inspect", ":m.b", "-vv")
 	if code != 0 {
 		t.Fatalf("code=%d\n%s", code, out)
 	}
@@ -95,7 +95,7 @@ func TestInspect_Spec(t *testing.T) {
 // the linked specs.
 func TestInspect_Marker(t *testing.T) {
 	dir := inspectProject(t)
-	out, code := runInspect(t, dir, "inspect", "+ca")
+	out, code := runInspect(t, dir, "inspect", "+ca", "-vv")
 	if code != 0 {
 		t.Fatalf("code=%d\n%s", code, out)
 	}

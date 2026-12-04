@@ -256,6 +256,17 @@ When two events live in the same closure (e.g. spec text changed AND the linked 
 
 <!-- d~end(+skilldt) -->
 
+## Verbosity and dry-run
+
+Three verbosity levels: `-v` (the default), `-vv`, and `-vvv`. A higher level adds detail, in text and in JSON.
+
+- `drift status -v`: one line per item. `-vv`: the events of each closure. `-vvv`: the diff of every closure.
+- `drift status <hash> -v`: the members and the question. `-vv`: the diff of each changed node. `-vvv`: the content of each member.
+- `drift inspect <ref> -v`: the graph, without content. `-vv`: the content of the item. `-vvv`: the content of its neighbors.
+- `drift check -v`: one line per reason. `-vv`: the items behind each reason.
+
+Every command accepts `--dry-run`. A command that reads (`status`, `check`, `inspect`, `coverage`, `help`, `skill`, `version`) ignores the flag and keeps its normal exit code, so `drift check --dry-run` still fails on a dirty tree. A command that writes (`init`, `accept`, `config`, `doctor version-migrate`) prints what it would change, writes nothing, and exits 3.
+
 ## Output modes
 
 Every command supports three modes:

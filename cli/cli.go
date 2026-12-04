@@ -16,6 +16,7 @@ import (
 )
 
 // d~start(+cembed, :cli.embedded_assets)
+//
 //go:embed skill.md
 var SkillContent string
 
@@ -24,6 +25,7 @@ var HelpContent string
 
 //go:embed init_main.drift.md
 var initMainDriftMD string
+
 // d~end(+cembed)
 
 // d~start(+crun, :cli.legacy_run_entries)
@@ -48,6 +50,7 @@ func RunAuto(args []string, dir string) (string, int) {
 	}
 	return RunWithRender(args, dir, presenter)
 }
+
 // d~end(+crun)
 
 // RunWithRender dispatches a command via the Registry, builds a typed Result,
@@ -63,6 +66,8 @@ func RunAuto(args []string, dir string) (string, int) {
 // d~start(+cdisp, :cli.dispatch, :cli.dispatch_lock_modes)
 func RunWithRender(args []string, dir string, presenter output.Presenter) (string, int) {
 	args = stripGlobalFlags(args)
+	args, dryRun := stripDryRun(args)
+	args, verbosity := stripVerbosity(args)
 
 	if len(args) == 0 || args[0] == "help" || args[0] == "--help" || args[0] == "-h" {
 		return presenter.Text(output.TextResult{Text: HelpContent}), 0
@@ -125,11 +130,15 @@ func RunWithRender(args []string, dir string, presenter output.Presenter) (strin
 		defer sess.Close()
 	}
 
+	// A reader ignores --dry-run and runs as normal, so its normal exit code
+	// stands. A writer must write nothing and exit 3. See cli.dry_run.
 	ctx := commands.Context{
-		Args: args,
-		Dir:  dir,
-		Orch: orch,
-		Sess: sess,
+		Args:      args,
+		Dir:       dir,
+		Orch:      orch,
+		Sess:      sess,
+		DryRun:    dryRun && cmd.Meta().Class == commands.ClassWriter,
+		Verbosity: verbosity,
 	}
 
 	result, code := cmd.Run(ctx)
@@ -139,10 +148,48 @@ func RunWithRender(args []string, dir string, presenter output.Presenter) (strin
 // d~end(+cdisp)
 
 // d~start(+cstrip, :cli.flag_stripping_impl)
+// stripVerbosity removes -v, -vv, and -vvv from args and returns the level:
+// 1 for -v or no flag (the default), 2 for -vv, and 3 for -vvv. See
+// cli.verbosity.
+// d~start(+cglobals, :cli.dry_run, :cli.verbosity)
+func stripVerbosity(args []string) ([]string, int) {
+	out := make([]string, 0, len(args))
+	level := 1
+	for _, a := range args {
+		switch a {
+		case "-v":
+		case "-vv":
+			level = 2
+		case "-vvv":
+			level = 3
+		default:
+			out = append(out, a)
+		}
+	}
+	return out, level
+}
+
+// stripDryRun removes every --dry-run from args and reports whether it was
+// present. See cli.dry_run.
+func stripDryRun(args []string) ([]string, bool) {
+	out := make([]string, 0, len(args))
+	found := false
+	for _, a := range args {
+		if a == "--dry-run" {
+			found = true
+			continue
+		}
+		out = append(out, a)
+	}
+	return out, found
+}
+
 // stripGlobalFlags removes recognized global flags (--json, --no-color,
 // --color=...) from args. These flags are handled before dispatch and must
 // not appear in any command's recognized flag list or trigger
 // unknown_flag_rejection.
+// d~end(+cglobals)
+
 func stripGlobalFlags(args []string) []string {
 	out := make([]string, 0, len(args))
 	for _, a := range args {
@@ -156,4 +203,5 @@ func stripGlobalFlags(args []string) []string {
 	}
 	return out
 }
+
 // d~end(+cstrip)

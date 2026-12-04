@@ -32,6 +32,8 @@ Commands:
 
 Global flags (accepted by every command):
   --json                        Output structured JSON instead of text
+  --dry-run                     Write nothing; a writer exits 3, a reader runs as normal
+  -v, -vv, -vvv                 Verbosity: default, add events, add diffs or content
   --no-color                    Disable color output
   --color=auto|always|never     Control color mode (default: auto)
   --help, -h                    Show command-specific help

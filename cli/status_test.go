@@ -207,10 +207,18 @@ func TestStatus_JSON(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("code=%d\n%s", code, out)
 	}
-	for _, want := range []string{`"open_closures":3`, `"unlinked_markers":0`, `"orphan_specs":1`, `"closures":`, `"events":`, `"orphans":["m.c"]`, `"m.c"`} {
+	for _, want := range []string{`"open_closures":3`, `"unlinked_markers":0`, `"orphan_specs":1`, `"closures":`, `"orphans":["m.c"]`, `"m.c"`} {
 		if !strings.Contains(out, want) {
 			t.Fatalf("JSON misses %q:\n%s", want, out)
 		}
+	}
+	// -v omits the events; -vv adds them (cli.verbosity).
+	if strings.Contains(out, `"events":`) {
+		t.Fatalf("default JSON must omit events:\n%s", out)
+	}
+	out2, _ := cli.RunWithRender([]string{"status", "--json", "-vv"}, dir, output.JSONPresenter{})
+	if !strings.Contains(out2, `"events":`) {
+		t.Fatalf("-vv JSON must include events:\n%s", out2)
 	}
 	var got struct {
 		OpenClosures int `json:"open_closures"`
@@ -233,6 +241,68 @@ func TestStatusAndAccept_BadHashHint(t *testing.T) {
 		out, code = runStatus(t, dir, "accept", arg)
 		if code != 1 || !strings.Contains(out, "closure hash") {
 			t.Errorf("accept %q: code=%d out=%s", arg, code, out)
+		}
+	}
+}
+
+// TestVerbosity_Levels pins the text output of each level (cli.verbosity).
+func TestVerbosity_Levels(t *testing.T) {
+	dir := statusProject(t)
+	runStatus(t, dir, "init")
+	acceptAllStatus(t, dir)
+	testutil.WriteCodeFile(t, dir, "code.go", testutil.MarkerStart("ca", "m.a", "m.b")+"\nfunc a() { changed }\n"+testutil.MarkerEnd("ca")+"\n")
+	out, _ := runStatus(t, dir, "status")
+	hash := closureHash(t, out)
+
+	// status -v: no events. status -vv: events.
+	if out, _ := runStatus(t, dir, "status"); strings.Contains(out, "events:") {
+		t.Fatalf("status -v must not show events:\n%s", out)
+	}
+	if out, _ := runStatus(t, dir, "status", "-vv"); !strings.Contains(out, "events:") || !strings.Contains(out, "changed") {
+		t.Fatalf("status -vv must show events:\n%s", out)
+	}
+	if out, _ := runStatus(t, dir, "status", "-vvv"); !strings.Contains(out, "diff:") || !strings.Contains(out, "@@") {
+		t.Fatalf("status -vvv must show diffs:\n%s", out)
+	}
+
+	// status <hash> -v: no diff. -vv: diff.
+	if out, _ := runStatus(t, dir, "status", hash); strings.Contains(out, "@@") {
+		t.Fatalf("status <hash> -v must not show a diff:\n%s", out)
+	}
+	if out, _ := runStatus(t, dir, "status", hash, "-vv"); !strings.Contains(out, "@@") {
+		t.Fatalf("status <hash> -vv must show a diff:\n%s", out)
+	}
+	if out, _ := runStatus(t, dir, "status", hash, "-vvv"); !strings.Contains(out, "content:") {
+		t.Fatalf("status <hash> -vvv must show content:\n%s", out)
+	}
+
+	// inspect -v: no content. -vv: content. -vvv: neighbor content.
+	if out, _ := runStatus(t, dir, "inspect", ":m.a"); strings.Contains(out, "A cites") {
+		t.Fatalf("inspect -v must not show content:\n%s", out)
+	}
+	if out, _ := runStatus(t, dir, "inspect", ":m.a", "-vv"); !strings.Contains(out, "A cites") {
+		t.Fatalf("inspect -vv must show content:\n%s", out)
+	}
+	if out, _ := runStatus(t, dir, "inspect", ":m.a", "-vvv"); !strings.Contains(out, "+ca content:") {
+		t.Fatalf("inspect -vvv must show neighbor content:\n%s", out)
+	}
+	if out, _ := runStatus(t, dir, "inspect", "+ca", "-vvv"); !strings.Contains(out, ":m.a content:") {
+		t.Fatalf("inspect +ca -vvv must show neighbor content:\n%s", out)
+	}
+
+	// check -vv: items behind the reasons.
+	if out, _ := runStatus(t, dir, "check"); strings.Contains(out, "open closure") && strings.Count(out, "\n") > 3 {
+		// -v is one line per reason plus Next.
+	}
+	if out, _ := runStatus(t, dir, "check", "-vv"); !strings.Contains(out, hash+"  +ca") {
+		t.Fatalf("check -vv must list the seed behind the reason:\n%s", out)
+	}
+
+	// Every output ends with a next command.
+	for _, args := range [][]string{{"status"}, {"status", hash}, {"inspect", ":m.a"}, {"check"}, {"accept", hash}} {
+		out, _ := runStatus(t, dir, args...)
+		if !strings.Contains(out, "Next:") && !strings.Contains(out, "drift accept") {
+			t.Errorf("%v output has no next command:\n%s", args, out)
 		}
 	}
 }

@@ -26,7 +26,7 @@ func (c InspectCommand) Run(ctx Context) (output.Result, int) {
 		arg = a
 	}
 	if arg == "" {
-		return output.InspectResult{State: state}, 0
+		return output.InspectResult{State: state, Verbosity: ctx.Verbosity}, 0
 	}
 	r, err := ref.ParseRef(arg)
 	if err != nil {
@@ -36,13 +36,17 @@ func (c InspectCommand) Run(ctx Context) (output.Result, int) {
 		if !fileExistsUnder(ctx.Dir, r.Path) {
 			return output.ErrorResult{Command: "inspect", Message: "file not found: " + r.Path, Exit: 2}, 2
 		}
-		return output.InspectResult{State: state, Ref: r, HasRef: true}, 0
+		return output.InspectResult{State: state, Ref: r, HasRef: true, Verbosity: ctx.Verbosity}, 0
 	}
 	res, err := output.BuildInspectResult(state, ctx.Dir, r)
 	if err != nil {
 		return output.ErrorResult{Command: "inspect", Message: err.Error(), Exit: 2}, 2
 	}
 	res.HasRef = true
+	res.Verbosity = ctx.Verbosity
+	if ctx.Verbosity >= 3 {
+		res.NeighborContents = output.BuildNeighborContents(state, ctx.Dir, r)
+	}
 	return res, 0
 }
 
@@ -59,6 +63,7 @@ func fileExistsUnder(dir, rel string) bool {
 func (c InspectCommand) Meta() Meta {
 	return Meta{
 		Lock:  LockRequire,
+		Class: ClassReader,
 		Name:  "inspect",
 		Alias: "i",
 		Short: "List every module, spec, marker, and edge, or inspect one of them",

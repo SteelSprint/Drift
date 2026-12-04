@@ -40,9 +40,11 @@ type Result interface {
 // requested closure: "" lists every item, and a hash shows that closure with
 // its diffs (see cli.status_and_check).
 type StatusResult struct {
-	State core.EvaluatedState
-	Hash  string
-	Diffs []DiffEntry
+	State     core.EvaluatedState
+	Hash      string
+	Diffs     []DiffEntry
+	AllDiffs  []orchestrator.ClosureDiff
+	Verbosity int
 }
 
 // DiffEntry is one side of a closure in `status <hash> -vv` and `check -vv`.
@@ -56,17 +58,20 @@ type DiffEntry struct {
 
 // CheckResult carries the reasons of `drift check`.
 type CheckResult struct {
-	State core.EvaluatedState
+	State     core.EvaluatedState
+	Verbosity int
 }
 
 // InspectResult carries `drift inspect`. With no reference it is the
 // inventory; with one, it is that module, spec, marker, or file location,
 // and Content holds the text of a spec or a marker (see cli.inspect_command).
 type InspectResult struct {
-	State   core.EvaluatedState
-	Ref     ref.Ref
-	HasRef  bool
-	Content string
+	State            core.EvaluatedState
+	Ref              ref.Ref
+	HasRef           bool
+	Content          string
+	NeighborContents map[string]string
+	Verbosity        int
 }
 
 // ListResult carries state plus pre-resolved content for verbose previews.
@@ -96,6 +101,7 @@ type ChangeSummaryResult struct {
 	Preview bool   // true for dry-run; false for post-apply
 	Message string // optional lead-in (e.g. "Closure a3f7b2c1 resolved.")
 	Warning string // optional bypass notice (e.g. "bypass-friction"); empty in normal operation
+	Next    string // the next command, printed last (cli.verbosity)
 }
 
 // CoverageResult carries the read-only coverage report built by the

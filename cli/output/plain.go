@@ -6,6 +6,8 @@ import (
 	"strings"
 
 	"drift/core"
+	"drift/internal/diff"
+	"drift/orchestrator"
 	"drift/ref"
 )
 
@@ -197,6 +199,9 @@ func formatChangeSummary(r ChangeSummaryResult) string {
 	}
 	for _, ec := range r.Summary.EdgeChanges {
 		sb.WriteString(fmt.Sprintf("  edge %-8s %s → %s\n", ec.Kind, ec.From, ec.To))
+	}
+	if r.Next != "" {
+		sb.WriteString("Next: " + r.Next + "\n")
 	}
 	return strings.TrimRight(sb.String(), "\n")
 }
@@ -472,8 +477,63 @@ func (p PlainPresenter) Status(r StatusResult) string {
 	for _, f := range r.State.UnimportedSpecFiles {
 		fmt.Fprintf(&b, "          unimported spec file  %s\n", f)
 	}
+	if r.Verbosity >= 2 {
+		for _, c := range r.State.Closures {
+			fmt.Fprintf(&b, "\n%s events:\n", c.Hash)
+			for _, ev := range c.Events {
+				b.WriteString("  " + eventLine(ev) + "\n")
+			}
+		}
+	}
+	if r.Verbosity >= 3 {
+		for _, cd := range r.AllDiffs {
+			fmt.Fprintf(&b, "\n%s diff:\n", cd.Hash)
+			b.WriteString(renderDiffs(cd.Diffs))
+		}
+	}
 	b.WriteString("Next: drift status\n")
 	return b.String()
+}
+
+// eventLine is one line for one drift event.
+func eventLine(ev core.DriftEvent) string {
+	label := eventWord(ev.Kind)
+	switch ev.Kind {
+	case core.EventEdgeAdded, core.EventEdgeRemoved, core.EventEdgeBroken:
+		if ev.Edge != nil {
+			return fmt.Sprintf("%-11s %s → %s", label, refOf(ev.Edge.From), refOf(ev.Edge.To))
+		}
+	case core.EventNodeChanged:
+		return fmt.Sprintf("%-11s %-20s %s → %s", label, refOf(ev.NodeID), shortHash(ev.OldHash), shortHash(ev.NewHash))
+	default:
+		return fmt.Sprintf("%-11s %s", label, refOf(ev.NodeID))
+	}
+	return label
+}
+
+// renderDiffs renders one unified diff per changed node side.
+func renderDiffs(diffs []orchestrator.DiffResult) string {
+	var b strings.Builder
+	for _, d := range diffs {
+		side := d.Spec
+		if side == nil {
+			side = d.Marker
+		}
+		if side == nil || side.Baseline == side.Current {
+			continue
+		}
+		fmt.Fprintf(&b, "--- %s %s\n", side.ID, side.BaselineHash[:min(8, len(side.BaselineHash))])
+		fmt.Fprintf(&b, "+++ %s %s\n", side.ID, side.CurrentHash[:min(8, len(side.CurrentHash))])
+		b.WriteString(diff.UnifiedDiff(side.Baseline, side.Current))
+	}
+	return b.String()
+}
+
+func min(a, b int) int {
+	if a < b {
+		return a
+	}
+	return b
 }
 
 // kindWord returns "spec" or "marker" for the kind of a node ID.
@@ -542,7 +602,31 @@ func statusClosure(r StatusResult) string {
 	}
 	fmt.Fprintf(&b, "  yes → drift accept %s\n", c.Hash)
 	fmt.Fprintf(&b, "  no  → fix the code, then drift accept %s\n", c.Hash)
-	b.WriteString("Next: drift status " + r.Hash + " -vv   (show the diff)\n")
+	if r.Verbosity >= 2 {
+		var dr []orchestrator.DiffResult
+		for _, e := range r.Diffs {
+			dr = append(dr, e.DiffResult)
+		}
+		if d := renderDiffs(dr); d != "" {
+			b.WriteString("\n" + d)
+		}
+	}
+	if r.Verbosity >= 3 {
+		for _, e := range r.Diffs {
+			side := e.Spec
+			if side == nil {
+				side = e.Marker
+			}
+			if side != nil && side.Current != "" {
+				fmt.Fprintf(&b, "\n%s content:\n%s", refOf(side.ID), side.Current)
+			}
+		}
+	}
+	if r.Verbosity >= 2 {
+		b.WriteString("Next: drift status " + r.Hash + " -vvv   (show the content)\n")
+	} else {
+		b.WriteString("Next: drift status " + r.Hash + " -vv   (show the diff)\n")
+	}
 	return b.String()
 }
 
@@ -558,7 +642,31 @@ func (p PlainPresenter) Check(r CheckResult) string {
 	for _, l := range reasons {
 		b.WriteString("  " + l + "\n")
 	}
+	if r.Verbosity >= 2 {
+		b.WriteString(checkItems(r.State))
+	}
 	b.WriteString("Next: drift status\n")
+	return b.String()
+}
+
+// checkItems lists the items behind each check reason, for -vv.
+func checkItems(s core.EvaluatedState) string {
+	var b strings.Builder
+	for _, c := range s.Closures {
+		fmt.Fprintf(&b, "    %s  %s\n", c.Hash, refOf(seedOf(&c)))
+	}
+	for _, id := range unlinkedMarkerIDs(s) {
+		fmt.Fprintf(&b, "    unlinked marker  +%s  %s\n", id, markerLocation(s, id))
+	}
+	for _, id := range s.Orphans {
+		fmt.Fprintf(&b, "    orphan spec      :%s  %s\n", id, specLocation(s, id))
+	}
+	for _, id := range brokenTargets(s) {
+		fmt.Fprintf(&b, "    broken ref       %s\n", id)
+	}
+	for _, f := range s.UnimportedSpecFiles {
+		fmt.Fprintf(&b, "    unimported file  %s\n", f)
+	}
 	return b.String()
 }
 
@@ -649,16 +757,47 @@ func (p PlainPresenter) Inspect(r InspectResult) string {
 	if !r.HasRef {
 		return inspectInventory(r.State)
 	}
+	content := ""
+	if r.Verbosity >= 2 {
+		content = r.Content
+	}
 	switch r.Ref.Kind {
 	case ref.Spec:
-		return inspectSpec(r.State, r.Ref.Spec, r.Content)
+		out := inspectSpec(r.State, r.Ref.Spec, content)
+		if r.Verbosity >= 3 {
+			out += inspectNeighbors(r)
+		}
+		return out
 	case ref.Marker:
-		return inspectMarker(r.State, r.Ref.Marker, r.Content)
+		out := inspectMarker(r.State, r.Ref.Marker, content)
+		if r.Verbosity >= 3 {
+			out += inspectNeighbors(r)
+		}
+		return out
 	case ref.Module:
 		return inspectModule(r.State, r.Ref.Module)
 	default:
 		return inspectFileLine(r.State, r.Ref)
 	}
+}
+
+// inspectNeighbors prints the content of the immediate neighbors of an item,
+// for `inspect <ref> -vvv` (cli.verbosity). The command reads the content and
+// passes it in NeighborContents.
+func inspectNeighbors(r InspectResult) string {
+	var b strings.Builder
+	var ids []string
+	for id := range r.NeighborContents {
+		ids = append(ids, id)
+	}
+	sort.Strings(ids)
+	for _, id := range ids {
+		c := r.NeighborContents[id]
+		if c != "" {
+			fmt.Fprintf(&b, "\n%s content:\n%s", refOf(id), c)
+		}
+	}
+	return b.String()
 }
 
 // moduleFile returns the spec file of the first spec of a module.

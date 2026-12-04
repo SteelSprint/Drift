@@ -26,7 +26,14 @@ func (c StatusCommand) Run(ctx Context) (output.Result, int) {
 		return output.ErrorResult{Command: "status", Message: err.Error(), Exit: 2}, 2
 	}
 	if hash == "" {
-		return output.StatusResult{State: state}, 0
+		res := output.StatusResult{State: state, Verbosity: ctx.Verbosity}
+		if ctx.Verbosity >= 3 {
+			closures, _, err := ctx.Orch.DiffAll(ctx.Sess)
+			if err == nil {
+				res.AllDiffs = closures
+			}
+		}
+		return res, 0
 	}
 	hash, err = ref.ParseHash(hash)
 	if err != nil {
@@ -39,7 +46,7 @@ func (c StatusCommand) Run(ctx Context) (output.Result, int) {
 		}
 		return output.ErrorResult{Command: "status", Message: err.Error(), Exit: 2}, 2
 	}
-	return output.StatusResult{State: state, Hash: hash, Diffs: toDiffEntries(diffs)}, 0
+	return output.StatusResult{State: state, Hash: hash, Diffs: toDiffEntries(diffs), Verbosity: ctx.Verbosity}, 0
 }
 
 // toDiffEntries copies the diff results of the orchestrator into the result.
@@ -56,6 +63,7 @@ func toDiffEntries(diffs []orchestrator.DiffResult) []output.DiffEntry {
 func (c StatusCommand) Meta() Meta {
 	return Meta{
 		Lock:  LockRequire,
+		Class: ClassReader,
 		Name:  "status",
 		Alias: "s",
 		Short: "Show open closures, unlinked markers, orphan specs, and structural problems",
@@ -75,9 +83,9 @@ func (c CheckCommand) Run(ctx Context) (output.Result, int) {
 		return output.ErrorResult{Command: "check", Message: err.Error(), Exit: 2}, 2
 	}
 	if len(output.CheckReasons(state)) == 0 {
-		return output.CheckResult{State: state}, 0
+		return output.CheckResult{State: state, Verbosity: ctx.Verbosity}, 0
 	}
-	return output.CheckResult{State: state}, 1
+	return output.CheckResult{State: state, Verbosity: ctx.Verbosity}, 1
 }
 
 // d~end(+ccheck)
@@ -85,6 +93,7 @@ func (c CheckCommand) Run(ctx Context) (output.Result, int) {
 func (c CheckCommand) Meta() Meta {
 	return Meta{
 		Lock:  LockRequire,
+		Class: ClassReader,
 		Name:  "check",
 		Alias: "c",
 		Short: "The gate: exit 0 when clean, exit 1 with one line per reason",

@@ -212,12 +212,16 @@ Each step changes the commands on a repository that is already 2.0. Each step ha
 - `-v` (the default), `-vv`, and `-vvv`, with the table in DESIGN.md section 6, in text and in JSON.
 - Every output ends with the next command.
 
+**Status: done.** `Context.Verbosity` (1, 2, 3) from `-v`/`-vv`/`-vvv`. The text and JSON presenters follow the DESIGN section 6 table. `drift inspect -v` hides content; `-vv` shows it; `-vvv` shows neighbor content. `drift status -vvvv` shows per-closure diffs. `accept` output ends with `Next: drift status`. Spec `cli.verbosity`; test `TestVerbosity_Levels`.
+
 ### Step 11. `--dry-run` on every command
 
 - Add the class `reader` or `writer` to each command's `Meta`.
 - Dispatch applies the flag from the class. A writer exits 3 before its own code runs. A reader runs as normal.
 - A unit test walks the registry and fails when a command has no class.
 - A CLI-level test runs every writer with `--dry-run` on a fixture project, and checks that no file changed and that the exit code is 3.
+
+**Status: done.** `Meta.Class` (`ClassReader`/`ClassWriter`, with `ClassUnset` as the zero that a test rejects). Dispatch strips `--dry-run` and sets `Context.DryRun` for a writer. `init`, `accept`, `config`, and `doctor` are writers; `init` and `config` now print a preview and exit 3. Spec `cli.dry_run`; tests `TestDryRun_*` in `cli/dryrun_test.go`.
 
 ### Step 12. `drift.jsonc`
 

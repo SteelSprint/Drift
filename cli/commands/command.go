@@ -25,10 +25,13 @@ type Command interface {
 // of the CLI invocation; commands must route all orchestrator calls through
 // it (see fileio.session).
 type Context struct {
-	Args []string
-	Dir  string
-	Orch *orchestrator.Orchestrator
-	Sess *fileio.Session
+	Args   []string
+	Dir    string
+	Orch   *orchestrator.Orchestrator
+	Sess   *fileio.Session
+	DryRun bool // --dry-run was given; a writer must write nothing and exit 3
+	// Verbosity is 1 by default, 2 for -vv, and 3 for -vvv. See cli.verbosity.
+	Verbosity int
 }
 
 // LockMode declares a command's state-access needs. The dispatcher reads it
@@ -43,6 +46,18 @@ type Context struct {
 //	             'drift init' first" message. No .drift/ is created.
 //	LockInit     only init. The dispatcher locks via fileio.BeginCreate, which
 //	             creates .drift/ — init is the single command that may.
+//
+// Class declares whether a command reads or writes. Dispatch uses it for
+// --dry-run: a reader ignores the flag, and a writer must write nothing and
+// exit 3. See cli.dry_run.
+type Class int
+
+const (
+	ClassUnset Class = iota // a command must set ClassReader or ClassWriter
+	ClassReader
+	ClassWriter
+)
+
 type LockMode int
 
 const (
@@ -60,6 +75,7 @@ type Meta struct {
 	Short string   // one-line description for the command table in `drift help`
 	Usage string   // multi-line usage text for `drift <cmd> --help`
 	Alias string   // the short name, when the command has one (e.g. "s" for status)
+	Class Class    // reader or writer; see Class and cli.dry_run
 	Flags []string // recognized long flags beyond --help (e.g. "--verbose", "--all")
 	Lock  LockMode // state-access mode; see LockMode. Zero value is LockNone.
 }

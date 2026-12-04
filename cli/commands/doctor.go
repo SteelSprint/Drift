@@ -21,12 +21,7 @@ func (c DoctorCommand) Run(ctx Context) (output.Result, int) {
 	if len(ctx.Args) < 2 || ctx.Args[1] != "version-migrate" {
 		return output.ErrorResult{Command: "doctor", Message: "drift doctor needs a subcommand.\n\n" + doctorUsage, Exit: 1}, 1
 	}
-	dryRun := false
-	for _, a := range ctx.Args[2:] {
-		if a == "--dry-run" {
-			dryRun = true
-		}
-	}
+	dryRun := ctx.DryRun
 	report, err := migrate.Run(ctx.Dir, ctx.Sess, migrate.Options{DryRun: dryRun})
 	if err != nil {
 		return output.ErrorResult{Command: "doctor", Message: err.Error(), Exit: 2}, 2
@@ -47,6 +42,7 @@ func (c DoctorCommand) Run(ctx Context) (output.Result, int) {
 func (c DoctorCommand) Meta() Meta {
 	return Meta{
 		Lock:  LockRequire,
+		Class: ClassWriter,
 		Name:  "doctor",
 		Short: "Commands about Drift itself (version-migrate)",
 		Usage: doctorUsage,

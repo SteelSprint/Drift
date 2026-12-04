@@ -24,12 +24,9 @@ func (c AcceptCommand) Run(ctx Context) (output.Result, int) {
 		}, 1
 	}
 	var hash string
-	var dryRun bool
 	var overrideFriction bool
 	for _, arg := range args[1:] {
 		switch arg {
-		case "--dry-run":
-			dryRun = true
 		case "--dangerously-override-friction":
 			overrideFriction = true
 		default:
@@ -38,6 +35,7 @@ func (c AcceptCommand) Run(ctx Context) (output.Result, int) {
 			}
 		}
 	}
+	dryRun := ctx.DryRun
 	if hash == "" {
 		return output.ErrorResult{
 			Command: "accept",
@@ -84,6 +82,7 @@ func (c AcceptCommand) Run(ctx Context) (output.Result, int) {
 		Summary: summary,
 		Preview: false,
 		Message: fmt.Sprintf("Closure %s resolved.", hash),
+		Next:    "drift status",
 	}
 	if overrideFriction {
 		result.Warning = frictionWarningField
@@ -96,6 +95,7 @@ func (c AcceptCommand) Run(ctx Context) (output.Result, int) {
 func (c AcceptCommand) Meta() Meta {
 	return Meta{
 		Lock:  LockRequire,
+		Class: ClassWriter,
 		Name:  "accept",
 		Alias: "a",
 		Short: "Resolve a drift closure by syncing baseline to scan",

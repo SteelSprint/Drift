@@ -137,3 +137,33 @@ func moduleExists(state core.EvaluatedState, module string) bool {
 }
 
 // d~end(+obldi)
+
+// BuildNeighborContents reads the content of the immediate neighbors of the
+// inspected item: the markers of a spec, or the specs of a marker. For
+// `drift inspect <ref> -vvv` (cli.verbosity). A read that fails is skipped.
+func BuildNeighborContents(state core.EvaluatedState, dir string, r ref.Ref) map[string]string {
+	out := map[string]string{}
+	switch r.Kind {
+	case ref.Spec:
+		for _, id := range markersOfSpec(state, r.Spec) {
+			m, ok := markerByID(state, id)
+			if !ok {
+				continue
+			}
+			if c, err := readMarkerContent(dir, m.Filepath, m.LineNumber+1, m.EndLineNumber); err == nil {
+				out["+"+id] = c
+			}
+		}
+	case ref.Marker:
+		for _, id := range specsOfMarker(state, r.Marker) {
+			sp, ok := specByID(state, id)
+			if !ok {
+				continue
+			}
+			if c, err := readSpecContent(dir, sp.Filepath, sp.ID); err == nil {
+				out[":"+id] = c
+			}
+		}
+	}
+	return out
+}

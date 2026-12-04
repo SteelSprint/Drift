@@ -20,6 +20,7 @@ func (c HelpCommand) Run(ctx Context) (output.Result, int) {
 func (c HelpCommand) Meta() Meta {
 	return Meta{
 		Lock:  LockNone,
+		Class: ClassReader,
 		Name:  "help",
 		Short: "Show command reference with examples",
 		Usage: "Usage: drift help\n\nShow the drift command reference with examples.",

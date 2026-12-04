@@ -62,6 +62,12 @@ func (c ConfigCommand) configTheme(ctx Context) (output.Result, int) {
 		}, 1
 	}
 
+	if ctx.DryRun {
+		return output.OkResult{
+			Command: "config",
+			Message: fmt.Sprintf("Preview — no changes written\nWould set the theme to %s in .drift/user-settings.xml.", name),
+		}, 3
+	}
 	// Write user-settings.xml via the Session
 	if err := output.SaveUserSettings(ctx.Sess, output.UserSettings{Theme: name}); err != nil {
 		return output.ErrorResult{Command: "config", Message: err.Error(), Exit: 1}, 1
@@ -107,6 +113,7 @@ func ensureGitignore(dir string) {
 func (c ConfigCommand) Meta() Meta {
 	return Meta{
 		Lock:  LockRequire,
+		Class: ClassWriter,
 		Name:  "config",
 		Short: "Set user preferences (theme)",
 		Usage: "Usage: drift config theme <name>\n\nSet or display user-specific preferences stored in .drift/user-settings.xml\n(not committed to git).\n\nSubcommands:\n  config theme <name>   Set theme preference (e.g. gruvbox, nord, dracula)\n  config theme          Display current theme preference\n\nAvailable themes:\n  default, minimal, monochrome, high-contrast, dark, light, protanopia,\n  solarized-dark, solarized-light, gruvbox, nord, dracula\n\nExample:\n  drift config theme gruvbox",

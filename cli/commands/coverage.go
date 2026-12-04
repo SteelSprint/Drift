@@ -66,6 +66,7 @@ func (c CoverageCommand) Run(ctx Context) (output.Result, int) {
 func (c CoverageCommand) Meta() Meta {
 	return Meta{
 		Lock:  LockRequire,
+		Class: ClassReader,
 		Name:  "coverage",
 		Short: "Report spec coverage (lines covered by markers)",
 		Flags: []string{"--check"},

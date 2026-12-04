@@ -220,6 +220,21 @@ func TestMigrate_RefsAndEntities(t *testing.T) {
 	p.assertClean2()
 }
 
+// TestMigrate_RefLabelWhitespace pins that whitespace at the start or end of a
+// ref label goes outside the link brackets, so the canonical text and the hash
+// do not change and no drift opens.
+func TestMigrate_RefLabelWhitespace(t *testing.T) {
+	p := oneX(t, map[string]string{
+		"main.drift.xml": "<main><spec id=\"a\">see <ref spec=\"main.b\">\nbee </ref>here</spec><spec id=\"b\">B.</spec></main>",
+		"x.go":           "package x\n" + mk("mx") + "\nx\n" + end("mx") + "\n",
+	}, [2]string{"mx", "main.a"})
+	p.migrate(0)
+	if main := p.read("main.drift.md"); !strings.Contains(main, "see \n[bee](#b) here") {
+		t.Fatalf("main.drift.md:\n%s", main)
+	}
+	p.assertClean2()
+}
+
 // TestMigrate_MeaningChangeFails pins the structure check: spec text that
 // Markdown reads as a heading must fail, name the spec, and change nothing.
 func TestMigrate_MeaningChangeFails(t *testing.T) {

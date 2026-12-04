@@ -9,6 +9,7 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+	"unicode"
 
 	"drift/core"
 	"drift/internal/fileio"
@@ -330,7 +331,8 @@ func (m *migration) convertSpecs() error {
 			newID := m.newSpec(f.module + "." + s.id)
 			text := refPattern.ReplaceAllStringFunc(s.inner, func(ref string) string {
 				g := refPattern.FindStringSubmatch(ref)
-				return "[" + g[2] + "](" + m.refDest(f, out, g[1]) + ")"
+				lead, label, trail := splitSpace(g[2])
+				return lead + "[" + label + "](" + m.refDest(f, out, g[1]) + ")" + trail
 			})
 			b.WriteString("\n")
 			lines = append(lines, lineSpec{line: strings.Count(b.String(), "\n") + 1, id: newID})
@@ -354,6 +356,16 @@ func (m *migration) moduleOf(rel string) string {
 		}
 	}
 	return ""
+}
+
+// splitSpace splits s into its leading whitespace, its trimmed text, and its
+// trailing whitespace. Whitespace-only s is all leading. See
+// migrate.spec_conversion.
+func splitSpace(s string) (lead, text, trail string) {
+	text = strings.TrimLeftFunc(s, unicode.IsSpace)
+	lead = s[:len(s)-len(text)]
+	trimmed := strings.TrimRightFunc(text, unicode.IsSpace)
+	return lead, trimmed, text[len(trimmed):]
 }
 
 // refDest returns the 2.0 link destination for a 1.x ref target.

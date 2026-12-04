@@ -67,6 +67,7 @@ type DeclaredMarker struct {
 	RegionStartLine int      // first line of the region
 	EndLine         int      // line of the sigil that opens the end declaration
 	Hash            string
+	Content         string // the hashed region text
 }
 
 type declParam struct {
@@ -419,13 +420,15 @@ func (p *lineParser) pair(decls []declaration) ([]DeclaredMarker, error) {
 	var out []DeclaredMarker
 	for id, s := range starts {
 		e := ends[id]
+		content := p.regionContent(s.closeLine, e.line-1)
 		out = append(out, DeclaredMarker{
 			ID:              id,
 			Specs:           s.specs,
 			StartLine:       s.line,
 			RegionStartLine: s.closeLine + 1,
 			EndLine:         e.line,
-			Hash:            p.regionHash(s.closeLine, e.line-1),
+			Hash:            sha1Hex(content),
+			Content:         content,
 		})
 	}
 	sort.Slice(out, func(a, b int) bool { return out[a].StartLine < out[b].StartLine })
@@ -436,9 +439,9 @@ func (p *lineParser) pair(decls []declaration) ([]DeclaredMarker, error) {
 
 // D! id=lhash range-start
 
-// regionHash hashes the lines with index from <= j < to. On a Drift line,
-// only the text before the sigil is kept.
-func (p *lineParser) regionHash(from, to int) string {
+// regionContent returns the hashed text of the lines with index
+// from <= j < to. On a Drift line, only the text before the sigil is kept.
+func (p *lineParser) regionContent(from, to int) string {
 	var b strings.Builder
 	for j := from; j < to; j++ {
 		line := p.lines[j]
@@ -448,7 +451,7 @@ func (p *lineParser) regionHash(from, to int) string {
 		b.WriteString(line)
 		b.WriteByte('\n')
 	}
-	return sha1Hex(b.String())
+	return b.String()
 }
 
 // D! id=lhash range-end

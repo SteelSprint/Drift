@@ -48,7 +48,7 @@ For each marker, the parser reports the line of the sigil that opens the `start`
 
 ## hash_rule
 
-A marker's hash is the SHA-1 of its region lines, each followed by a newline. A region with no lines hashes the empty string. On every Drift line inside a region, the text from the sigil to the end of the line is removed, and the text before the sigil stays. Every line stays a line. The Drift lines are the lines of every parsed declaration, also the ignore declarations. Lines inside an ignore span are not Drift lines, so they are hashed as they are. For a one-line nested declaration, this is the same as the 1.x rule, which keeps the text before `D!`. So a line added to a nested declaration changes the outer hash, and a change to the links on an existing line does not.
+A marker's content is its region lines, each followed by a newline, and its hash is the SHA-1 of that content. The parser returns both. A region with no lines hashes the empty string. On every Drift line inside a region, the text from the sigil to the end of the line is removed, and the text before the sigil stays. Every line stays a line. The Drift lines are the lines of every parsed declaration, also the ignore declarations. Lines inside an ignore span are not Drift lines, so they are hashed as they are. For a one-line nested declaration, this is the same as the 1.x rule, which keeps the text before `D!`. So a line added to a nested declaration changes the outer hash, and a change to the links on an existing line does not.
 
 ## line_endings
 

@@ -86,6 +86,8 @@ Add a new parser in `scanner/` that reads `d~` declarations (DESIGN.md section 4
 
 **Done when:** the parser passes its tests, and the existing 1.x scanner is unchanged.
 
+**Status: done** (commit `bbae0c6`). `scanner.ParseDeclarations` in `scanner/lines.go`, specs in `scanner/lines.drift.md`. Step 3 added a `Content` field with the hashed region text.
+
 ### Step 2. Scanned marker-to-spec edges in core (behind the 1.x scanner)
 
 Core must accept marker-to-spec edges from the scan, not only from the baseline.
@@ -100,6 +102,8 @@ Core must accept marker-to-spec edges from the scan, not only from the baseline.
 **Tests:** orchestrator-level tests, red first: add a link and see `EDGE_ADDED`, remove a link and see `EDGE_REMOVED`, accept both, and check orphans and unlinked markers from scanned edges. Unit tests in `core` for the boundaries.
 
 **Done when:** the new tests pass, and all 1.x tests still pass.
+
+**Status: done** (commit `5ae758b`). Two changes to the plan: (1) The orchestrator has a switch, `WithScannedLinks()`. Without it (1.x mode, the default), the stored links are added to the scan. With it, only scanned links count. Always adding the stored links would make a removed link impossible to see. Step 4 removes the switch. (2) A scanned link to a spec that awaits its `NODE_REMOVED` accept is not broken until the removal is accepted. Specs in `core/links.drift.md`.
 
 ### Step 3. `drift doctor version-migrate`
 
@@ -133,6 +137,8 @@ Build the migration as a new command. It runs on 1.x projects, so it keeps the X
 The main check for each fixture: after the migration, a 2.0 scan of the result opens no closures, except the ones that were open before.
 
 **Done when:** all fixtures pass. The migration is not yet run on Drift itself.
+
+**Status: done.** Package `migrate/`, command `drift doctor version-migrate`, specs in `migrate/migrate.drift.md`. Owner decisions: a ref to a missing spec stops the migration; module, spec, and marker IDs become lowercase, and a collision stops it; existing `d~` text in a walked file stops it; `state.lock` is deleted after the lock is released; `coverage.xml` comments become `//` comments; 1.x commands are reported from every walked text file and converted spec file, and not changed; `## Imports` follows the module heading. Also: an unimported XML spec file stops the migration. Change to the plan: the 2.0 scan mode (`FileScanner.WithV2()`, specs in `scanner/v2.drift.md`) is built in this step, because the main check needs a 2.0 scan. Step 4 makes it the only mode. `ReadMarkerContent` still blanks only 1.x lines; step 4 must switch it to the declaration parser.
 
 ## 5. Phase B: cut over
 

@@ -370,3 +370,32 @@ func TestWriteRecreatesDriftDirIfMissing(t *testing.T) {
 		t.Fatalf("round-trip after dir recreation: got %q want %q", got, "data\n")
 	}
 }
+
+// TestRemove pins Session.Remove: it deletes a file under .drift/, a missing
+// file is not an error, bad names are rejected, and a closed Session fails.
+func TestRemove(t *testing.T) {
+	dir := t.TempDir()
+	sess, err := fileio.BeginCreate(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := sess.Write("x.xml", []byte("x")); err != nil {
+		t.Fatal(err)
+	}
+	if err := sess.Remove("x.xml"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, ".drift", "x.xml")); !os.IsNotExist(err) {
+		t.Fatalf("file not removed: %v", err)
+	}
+	if err := sess.Remove("x.xml"); err != nil {
+		t.Fatalf("missing file must not be an error: %v", err)
+	}
+	if err := sess.Remove("../x"); err == nil {
+		t.Fatal("bad name must be rejected")
+	}
+	sess.Close()
+	if err := sess.Remove("x.xml"); err == nil {
+		t.Fatal("closed session must fail")
+	}
+}

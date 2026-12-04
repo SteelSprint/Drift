@@ -60,6 +60,7 @@ Requirements:
 
 See also: fileio.session, fileio.read.
 </spec>
+<spec id="remove">Session.Remove(name) deletes .drift/&lt;name&gt;. A missing file is not an error, so the call is idempotent. Remove MUST NOT take a lock per-call; it relies on the lock held since Begin (see <ref spec="fileio.session">session</ref>). It MUST reject names with the same restrictions as Read, and it MUST return an error on a closed Session.</spec>
 <spec id="platform_syscalls">
 Overview: The platform-specific lock acquisition and release functions translate the cross-platform Session contract (fileio.session) into the actual syscall API of the host operating system. Exactly one of fileio_unix.go or fileio_windows.go is compiled into any given build, selected by Go's build-tag mechanism.
 

@@ -127,6 +127,18 @@ type Scanner interface {
 
 type FileScanner struct {
 	dir string
+	v2  bool // 2.0 format: Markdown specs and declarations (see scan2.spec_files)
+}
+
+// WithV2 switches the scanner to the 2.0 format and returns it.
+func (s *FileScanner) WithV2() *FileScanner {
+	s.v2 = true
+	return s
+}
+
+// errXMLIn2 is the 2.0 error for any XML spec file (see scan2.spec_files).
+func errXMLIn2(path string) error {
+	return fmt.Errorf("%s: XML spec files are not supported in 2.0. Run `drift doctor version-migrate`.", path)
 }
 
 func NewFileScanner(dir string) *FileScanner {
@@ -149,10 +161,11 @@ func (s *FileScanner) Scan() (ScanResult, error) {
 	if err != nil {
 		return ScanResult{}, err
 	}
-	markers, walked, diskSpecFiles, err := s.scanMarkers(ignore)
+	markers, walked, diskSpecFiles, links, err := s.scanMarkers(ignore)
 	if err != nil {
 		return ScanResult{}, err
 	}
+	edges = append(edges, links...)
 	// Detect spec files that exist on disk but were never loaded through
 	// the import chain — their content is silently untracked otherwise.
 	// See scanner.unimported_spec_files.
@@ -200,6 +213,9 @@ func (s *FileScanner) scanSpecs() ([]core.Spec, []core.Edge, []string, error) {
 	mainMD := filepath.Join(s.dir, "main.drift.md")
 	xmlOK := fileExists(mainXML)
 	mdOK := fileExists(mainMD)
+	if s.v2 && xmlOK {
+		return nil, nil, nil, errXMLIn2("main.drift.xml")
+	}
 	switch {
 	case xmlOK && mdOK:
 		return nil, nil, nil, fmt.Errorf("both main.drift.xml and main.drift.md exist in %s; keep one entry spec file", s.dir)
@@ -218,6 +234,7 @@ func (s *FileScanner) scanSpecs() ([]core.Spec, []core.Edge, []string, error) {
 		entryPath:   mainPath,
 		fileModules: make(map[string]string),
 		visitStack:  nil,
+		v2:          s.v2,
 	}
 	abRoot, err := filepath.Abs(s.dir)
 	if err != nil {
@@ -254,6 +271,7 @@ type importLoader struct {
 	mdRefs      []mdPendingRef
 	visitStack  []string
 	rootDir     string
+	v2          bool // reject XML spec files (see scan2.spec_files)
 }
 
 // mdPendingRef is a Markdown ref waiting for every module name to be known.
@@ -370,6 +388,9 @@ func (l *importLoader) load(absPath string) ([]core.Spec, []core.Edge, error) {
 
 	l.seenFiles[absPath] = true
 
+	if l.v2 && !hasSuffixFold(absPath, ".drift.md") {
+		return nil, nil, errXMLIn2(relPath(l.rootDir, absPath))
+	}
 	if hasSuffixFold(absPath, ".drift.md") {
 		return l.loadMarkdown(absPath)
 	}
@@ -490,8 +511,9 @@ func (l *importLoader) load(absPath string) ([]core.Spec, []core.Edge, error) {
 // D! id=simpl range-end
 
 // D! id=smark range-start
-func (s *FileScanner) scanMarkers(ignore *driftIgnore) ([]core.Marker, []string, []string, error) {
+func (s *FileScanner) scanMarkers(ignore *driftIgnore) ([]core.Marker, []string, []string, []core.Edge, error) {
 	var markers []core.Marker
+	var links []core.Edge
 	seenIDs := make(map[string]bool)
 	var walked []string
 	var specFiles []string
@@ -522,14 +544,28 @@ func (s *FileScanner) scanMarkers(ignore *driftIgnore) ([]core.Marker, []string,
 		// spec files (*.drift.xml, *.drift.md) are parsed for specs, not markers —
 		// their spec text may legitimately show marker or link syntax.
 		// They are still recorded so Scan can detect unimported spec files.
+		if s.v2 && hasSuffixFold(relPath, ".drift.xml") {
+			return errXMLIn2(filepath.ToSlash(relPath))
+		}
 		if hasSuffixFold(relPath, ".drift.xml") || hasSuffixFold(relPath, ".drift.md") {
 			specFiles = append(specFiles, filepath.ToSlash(relPath))
 			return nil
 		}
 		walked = append(walked, filepath.ToSlash(relPath))
-		fileMarkers, err := parseMarkerFile(path, relPath)
-		if err != nil {
-			return fmt.Errorf("%s: %w", path, err)
+		var fileMarkers []core.Marker
+		var err2 error
+		if s.v2 {
+			var fileLinks []core.Edge
+			fileMarkers, fileLinks, err2 = parseDeclarationFile(path, filepath.ToSlash(relPath))
+			links = append(links, fileLinks...)
+		} else {
+			fileMarkers, err2 = parseMarkerFile(path, relPath)
+		}
+		if err2 != nil {
+			if s.v2 {
+				return err2
+			}
+			return fmt.Errorf("%s: %w", path, err2)
 		}
 		for _, marker := range fileMarkers {
 			// D! id=sdupm range-start
@@ -543,11 +579,40 @@ func (s *FileScanner) scanMarkers(ignore *driftIgnore) ([]core.Marker, []string,
 		return nil
 	})
 	if err != nil {
-		return nil, nil, nil, err
+		return nil, nil, nil, nil, err
 	}
 	sort.Strings(walked)
 	sort.Strings(specFiles)
-	return markers, walked, specFiles, nil
+	return markers, walked, specFiles, links, nil
+}
+
+// parseDeclarationFile reads the 2.0 declarations of one file (see
+// scan2.markers and scan2.links). Errors name the file by its scan-relative
+// path.
+func parseDeclarationFile(path, storePath string) ([]core.Marker, []core.Edge, error) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return nil, nil, err
+	}
+	decls, err := ParseDeclarations(storePath, data)
+	if err != nil {
+		return nil, nil, err
+	}
+	var markers []core.Marker
+	var links []core.Edge
+	for _, d := range decls {
+		markers = append(markers, core.Marker{
+			ID:            d.ID,
+			Hash:          d.Hash,
+			Filepath:      storePath,
+			LineNumber:    d.RegionStartLine - 1,
+			EndLineNumber: d.EndLine,
+		})
+		for _, spec := range d.Specs {
+			links = append(links, core.Edge{From: d.ID, To: spec})
+		}
+	}
+	return markers, links, nil
 }
 
 // D! id=smark range-end

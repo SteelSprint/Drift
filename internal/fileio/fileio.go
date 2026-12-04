@@ -159,6 +159,25 @@ func (s *Session) Write(name string, data []byte) error {
 
 // D! id=fwrite range-end
 
+// D! id=fremove range-start
+// Remove deletes .drift/<name>. A missing file is not an error. Remove
+// relies on the lock held since Begin and rejects the same names as Read.
+func (s *Session) Remove(name string) error {
+	if err := s.checkOpen(); err != nil {
+		return err
+	}
+	if err := validName(name); err != nil {
+		return err
+	}
+	err := os.Remove(filepath.Join(s.driftDir, name))
+	if err != nil && !os.IsNotExist(err) {
+		return fmt.Errorf("fileio: remove %s: %w", name, err)
+	}
+	return nil
+}
+
+// D! id=fremove range-end
+
 // checkOpen returns an error if the Session has been Closed.
 func (s *Session) checkOpen() error {
 	s.mu.Lock()

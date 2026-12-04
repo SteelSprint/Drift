@@ -26,6 +26,8 @@ Commands:
                                 Bypass the reset rate-limit block (see cli.reset_friction_block)
   config theme <name>           Set theme preference (default, gruvbox, nord, dracula, etc.)
   config theme                  Show current theme preference
+  doctor version-migrate        Migrate a 1.x project to the Drift 2.0 format
+  doctor version-migrate --dry-run  Print the migration report without writing (exit 3)
   help                          Show this help
   skill                         Print comprehensive guide (for LLM agents)
   version                       Show version

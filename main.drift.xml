@@ -10,11 +10,13 @@
   <import path="./scanner/scanner.drift.xml" />
   <import path="./scanner/markdown.drift.md" />
   <import path="./scanner/lines.drift.md" />
+  <import path="./scanner/v2.drift.md" />
   <import path="./internal/fileio/fileio.drift.xml" />
   <import path="./internal/diff/diff.drift.xml" />
   <import path="./internal/testutil/testutil.drift.xml" />
   <import path="./statestore/statestore.drift.xml" />
   <import path="./orchestrator/orchestrator.drift.xml" />
+  <import path="./migrate/migrate.drift.md" />
   <import path="./cli/cli.drift.xml" />
   <import path="./cli/output/output_intent.drift.xml" />
   <import path="./cli/output/build.drift.xml" />

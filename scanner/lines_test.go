@@ -64,6 +64,7 @@ func TestParseDeclarations_SingleLine(t *testing.T) {
 		RegionStartLine: 3,
 		EndLine:         4,
 		Hash:            sha1Hex("func a() {}\n"),
+		Content:         "func a() {}\n",
 	}
 	if !reflect.DeepEqual(m, want) {
 		t.Fatalf("got %+v\nwant %+v", m, want)

@@ -197,16 +197,16 @@ Closures are strictly disjoint across seeds. Two seeds produce two closures, eve
 | `drift status` | Show open closures, unlinked markers, orphan specs, and structural problems, one line each. Exit 0 when the project is read. |
 | `drift status <hash>` | Show one closure: members, the question, and the next command. |
 | `drift status --json` | JSON output (counts, closure nodes, edges, and events). |
-| `drift check` | The gate. Exit 0 with `PASS`, or exit 1 with one line per reason. |
+| `drift check` | The gate. Exit 0 with `PASS`, or exit 1 with one line per reason. It also fails while coverage is below `coverage.target` in `drift.jsonc`. |
 | `drift inspect` | List every module, spec, marker, and edge. |
 | `drift inspect :module.spec` | Show one spec: its text, its markers, its citers. |
 | `drift inspect +marker` | Show one marker: its code and its specs. |
 | `drift inspect path:line` | Show the markers that contain a line, and their specs. |
 | `drift coverage` | Read-only spec coverage report: lines covered by marker ranges, spec-enforced vs unenforced, plus the size of the spec layer. Exits 0 on every successful run; exit 1 on error. `--json` for build tools. |
-| `drift check` | The build gate: exits 1 while coverage is below the `coverage.target` in `drift.jsonc`, or another reason. See the earlier `drift check` row | `drift mark +marker :spec... file:start-end` | Write the marker lines, with their links, around a range. The comment style comes from the file extension. |
+| `drift mark +marker :spec... file:start-end` | Write the marker lines, with their links, around a range. The comment style comes from the file extension. |
 | `drift rename <old> <new>` | Rename a module, a spec, or a marker. No content hash changes. |
-| `drift accept <hash>` | Resolve a closure. |
-| `drift accept --dangerously-override-friction <hash>` | Resolve a closure, bypassing the rate-limit block (see cli.accept_friction_block). Intended for tests and CI. |
+| `drift accept <hash>` | Mark a closure as reviewed (the 1.x `reset`). |
+| `drift accept --dangerously-override-friction <hash>` | Accept a closure, bypassing the rate-limit block (see cli.accept_friction_block). Intended for tests and CI. |
 | `drift skill` | Print this guide. |
 | `drift docs [section]` | Print the user documentation, by section. `drift skill` is this guide; `drift docs` is deeper. |
 | `drift help` | Print command reference. |

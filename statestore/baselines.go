@@ -13,7 +13,7 @@ import (
 // baselinesFileName is the name of the gob-encoded packfile inside .drift/.
 const baselinesFileName = "baselines.bin"
 
-// D! id=pbase range-start
+// d~start(+pbase, :pinstore.baselines)
 
 // ErrBaselineHashMismatch is retained for backward-compatibility with the
 // pre-packed format; the new BaselineStore does not verify sha1(content)==hash
@@ -103,4 +103,4 @@ func (b *BaselineStore) saveAll(sess *fileio.Session, data map[string]string) er
 	return sess.Write(baselinesFileName, buf.Bytes())
 }
 
-// D! id=pbase range-end
+// d~end(+pbase)

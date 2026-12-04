@@ -6,15 +6,17 @@ import (
 	"path/filepath"
 )
 
-var markerSyntax = "D" + "! id=<markerid>"
+// markerSyntax is the user-facing form of a start declaration. The sigil is
+// never one literal in this file, so a scan finds no declaration here.
+var markerSyntax = "d" + "~start(+<marker>, :<module.spec>)"
 
-// D! id=cinit range-start
+// d~start(+cinit, :cli.init_template)
 func writeInitFile(dir, template string) (bool, error) {
-	mainPath := filepath.Join(dir, "main.drift.xml")
-	mdPath := filepath.Join(dir, "main.drift.md")
+	xmlPath := filepath.Join(dir, "main.drift.xml")
+	mainPath := filepath.Join(dir, "main.drift.md")
 	wroteMain := false
 	if _, err := os.Stat(mainPath); os.IsNotExist(err) {
-		if _, mdErr := os.Stat(mdPath); os.IsNotExist(mdErr) {
+		if _, xmlErr := os.Stat(xmlPath); os.IsNotExist(xmlErr) {
 			if err := os.WriteFile(mainPath, []byte(template), 0644); err != nil {
 				return false, err
 			}
@@ -23,10 +25,10 @@ func writeInitFile(dir, template string) (bool, error) {
 	}
 
 	// Always create .drift/.gitignore so user-settings.xml and runtime
-	// artifacts are never committed, even when main.drift.xml already exists.
+	// artifacts are never committed, even when main.drift.md already exists.
 	gitignorePath := filepath.Join(dir, ".drift", ".gitignore")
 	if _, err := os.Stat(gitignorePath); os.IsNotExist(err) {
-		content := "# User-specific settings — not committed\nuser-settings.xml\n# Runtime lock file — not committed\nstate.lock\n# Rate-limit telemetry — not committed\nfriction.json\n"
+		content := "# User-specific settings — not committed\nuser-settings.xml\n# Runtime lock file — not committed\ndrift-session.lock\n# Rate-limit telemetry — not committed\nfriction.json\n"
 		if err := os.WriteFile(gitignorePath, []byte(content), 0644); err != nil {
 			return wroteMain, fmt.Errorf("failed to write .drift/.gitignore: %w", err)
 		}
@@ -34,4 +36,4 @@ func writeInitFile(dir, template string) (bool, error) {
 	return wroteMain, nil
 }
 
-// D! id=cinit range-end
+// d~end(+cinit)

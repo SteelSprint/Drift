@@ -9,7 +9,7 @@ import (
 //   - drift diff --all      Show diffs for ALL closures
 type DiffCommand struct{}
 
-// D! id=cdiff range-start
+// d~start(+cdiff, :cli.diff_command)
 func (c DiffCommand) Run(ctx Context) (output.Result, int) {
 	args := ctx.Args
 	if len(args) < 2 {
@@ -34,7 +34,7 @@ func (c DiffCommand) Run(ctx Context) (output.Result, int) {
 	return output.DiffClosureResult{Hash: hash, Diffs: diffs}, 0
 }
 
-// D! id=cdiff range-end
+// d~end(+cdiff)
 func (c DiffCommand) Meta() Meta {
 	return Meta{
 		Lock:  LockRequire,

@@ -6,7 +6,7 @@ Usage:
   drift <command> [args]
 
 Commands:
-  init                          Initialize: create .drift/ + starter main.drift.xml
+  init                          Initialize: create .drift/ + starter main.drift.md
   todo                          Scan specs and markers, report drift closures
   list [--verbose]              Show all specs, markers, edges, and sync state
   show <marker|spec>            Show full citation closure of a spec or marker
@@ -16,10 +16,6 @@ Commands:
                                 --check enforces .drift/coverage.xml targets
   diff <hash>                   Show what changed for every node in the closure
   diff --all                    Show diffs for ALL closures at once (review before reset)
-  link <marker> <module.spec>   Connect a marker to a spec (link-style edge)
-  link --dry-run <marker> <spec>   Preview the link without writing (exit 3)
-  unlink <marker> <module.spec>  Remove a link-style edge
-  unlink --dry-run <marker> <spec> Preview the unlink without writing (exit 3)
   reset <hash>                  Resolve a closure by syncing its seed events to baseline
   reset --dry-run <hash>        Preview the reset change summary without writing (exit 3)
   reset --dangerously-override-friction <hash>
@@ -83,7 +79,6 @@ Quick start:
 
 Examples:
   drift init
-  drift link validate_input core.validate_input
   drift list
   drift todo
   drift todo --json               # JSON output for LLM consumption

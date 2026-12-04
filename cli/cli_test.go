@@ -1,8 +1,8 @@
 package cli_test
 
 import (
-	"encoding/json"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -58,38 +58,29 @@ func TestSkill_ContainsReportedClarifications(t *testing.T) {
 }
 
 // TestCLI_ClosureWorkflow exercises the closure-driven UX end-to-end:
-// init → link → drift → todo shows closures → reset by hash → clean.
+// init → review the new nodes → drift → todo shows closures → reset by
+// hash → clean. The link is in the start declaration.
 func TestCLI_ClosureWorkflow(t *testing.T) {
 	dir := t.TempDir()
-	testutil.WriteSpecFile(t, dir, "main.drift.xml",
-		`<module name="m">
-<spec id="validate">Validate input.</spec>
-</module>`)
+	writeModM(t, dir, [2]string{"validate", "Validate input."})
 	testutil.WriteCodeFile(t, dir, "code.go",
-		"// D! id=cval range-start\npackage main\nfunc validate() {}\n// D! id=cval range-end\n")
+		"// d~start(+cval, :m.validate)\npackage main\nfunc validate() {}\n// d~end(+cval)\n")
 
 	run := func(args ...string) (string, int) {
 		return cli.RunWithRender(args, dir, output.PlainPresenter{})
 	}
 
-	// Init + link.
 	if out, code := run("init"); code != 0 {
 		t.Fatalf("init: code=%d out=%s", code, out)
 	}
-	if out, code := run("link", "cval", "m.validate"); code != 0 {
-		t.Fatalf("link: code=%d out=%s", code, out)
-	}
 
-	// The new spec is pending review — link registers the marker only and
-	// never baselines spec content (see orch.link). Review and reset the
-	// NODE_ADDED closure to establish the baseline.
+	// The new spec and marker are pending review. Reset the NODE_ADDED
+	// closures to establish the baseline.
 	out, code := run("todo")
 	if code != 1 {
-		t.Fatalf("new-spec todo: code=%d out=%s", code, out)
+		t.Fatalf("new-node todo: code=%d out=%s", code, out)
 	}
-	if out, code := run("reset", firstClosureHash(t, out)); code != 0 {
-		t.Fatalf("baseline reset: code=%d out=%s", code, out)
-	}
+	resetAll(t, run, out)
 
 	// Baseline should be clean.
 	out, code = run("todo")
@@ -101,10 +92,7 @@ func TestCLI_ClosureWorkflow(t *testing.T) {
 	}
 
 	// Mutate the spec.
-	testutil.WriteSpecFile(t, dir, "main.drift.xml",
-		`<module name="m">
-<spec id="validate">Validate input more strictly.</spec>
-</module>`)
+	writeModM(t, dir, [2]string{"validate", "Validate input more strictly."})
 
 	// todo should show 1 closure.
 	out, code = run("todo")
@@ -134,12 +122,9 @@ func TestCLI_ClosureWorkflow(t *testing.T) {
 // TestCLI_JSONTodo: JSON output structure for closures.
 func TestCLI_JSONTodo(t *testing.T) {
 	dir := t.TempDir()
-	testutil.WriteSpecFile(t, dir, "main.drift.xml",
-		`<module name="m">
-<spec id="a">A spec.</spec>
-</module>`)
+	writeModM(t, dir, [2]string{"a", "A spec."})
 	testutil.WriteCodeFile(t, dir, "code.go",
-		"// D! id=ca range-start\npackage main\n// D! id=ca range-end\n")
+		"// d~start(+ca, :m.a)\npackage main\n// d~end(+ca)\n")
 
 	run := func(args ...string) (string, int) {
 		return cli.RunWithRender(args, dir, output.JSONPresenter{})
@@ -147,15 +132,10 @@ func TestCLI_JSONTodo(t *testing.T) {
 	if _, code := run("init"); code != 0 {
 		t.Fatal("init failed")
 	}
-	if _, code := run("link", "ca", "m.a"); code != 0 {
-		t.Fatal("link failed")
-	}
+	acceptAll(t, dir)
 
 	// Drift the spec.
-	testutil.WriteSpecFile(t, dir, "main.drift.xml",
-		`<module name="m">
-<spec id="a">A spec that changed.</spec>
-</module>`)
+	writeModM(t, dir, [2]string{"a", "A spec that changed."})
 
 	out, code := run("todo")
 	if code != 1 {
@@ -174,16 +154,11 @@ func TestCLI_JSONTodo(t *testing.T) {
 // across runs.
 func TestCLI_ListEdgesSorted(t *testing.T) {
 	dir := t.TempDir()
-	testutil.WriteSpecFile(t, dir, "main.drift.xml",
-		`<module name="m">
-<spec id="a">A.</spec>
-<spec id="b">B.</spec>
-<spec id="c">C.</spec>
-</module>`)
+	writeModM(t, dir, [2]string{"a", "A."}, [2]string{"b", "B."}, [2]string{"c", "C."})
 	testutil.WriteCodeFile(t, dir, "code.go",
-		"// D! id=za range-start\npackage main\n// D! id=za range-end\n"+
-			"// D! id=aa range-start\nvar _ = 1\n// D! id=aa range-end\n"+
-			"// D! id=ma range-start\nvar _ = 2\n// D! id=ma range-end\n")
+		"// d~start(+za, :m.c)\npackage main\n// d~end(+za)\n"+
+			"// d~start(+aa, :m.a)\nvar _ = 1\n// d~end(+aa)\n"+
+			"// d~start(+ma, :m.b)\nvar _ = 2\n// d~end(+ma)\n")
 
 	run := func(args ...string) (string, int) {
 		return cli.RunWithRender(args, dir, output.PlainPresenter{})
@@ -191,16 +166,9 @@ func TestCLI_ListEdgesSorted(t *testing.T) {
 	if _, code := run("init"); code != 0 {
 		t.Fatalf("init: code=%d", code)
 	}
-	// Link in non-alphabetical order to expose any storage-order dependence.
-	for _, pair := range [][2]string{
-		{"za", "m.c"}, // spec C, marker za
-		{"aa", "m.a"}, // spec A, marker aa
-		{"ma", "m.b"}, // spec B, marker ma
-	} {
-		if out, code := run("link", pair[0], pair[1]); code != 0 {
-			t.Fatalf("link %v: code=%d\n%s", pair, code, out)
-		}
-	}
+	// The markers are in non-alphabetical order in the file, to expose any
+	// storage-order dependence.
+	acceptAll(t, dir)
 
 	out, code := run("list")
 	if code != 0 {
@@ -243,28 +211,20 @@ func TestCLI_ListEdgesSorted(t *testing.T) {
 // [SEED] or [citer] based on whether it originated the closure.
 func TestCLI_DiffSeedLabel(t *testing.T) {
 	dir := t.TempDir()
-	testutil.WriteSpecFile(t, dir, "main.drift.xml",
-		`<module name="m">
-<spec id="a">A spec.</spec>
-</module>`)
+	writeModM(t, dir, [2]string{"a", "A spec."})
 	testutil.WriteCodeFile(t, dir, "code.go",
-		"// D! id=ca range-start\npackage main\n// D! id=ca range-end\n")
+		"// d~start(+ca, :m.a)\npackage main\n// d~end(+ca)\n")
 	run := func(args ...string) (string, int) {
 		return cli.RunWithRender(args, dir, output.PlainPresenter{})
 	}
 	if _, code := run("init"); code != 0 {
 		t.Fatal("init failed")
 	}
-	if _, code := run("link", "ca", "m.a"); code != 0 {
-		t.Fatal("link failed")
-	}
+	acceptAll(t, dir)
 
 	// Drift the spec. Marker ca is a citer of m.a (via the link edge),
 	// so when m.a drifts, m.a is the SEED and ca is the citer.
-	testutil.WriteSpecFile(t, dir, "main.drift.xml",
-		`<module name="m">
-<spec id="a">A spec that changed.</spec>
-</module>`)
+	writeModM(t, dir, [2]string{"a", "A spec that changed."})
 
 	out, code := run("todo")
 	if code != 1 {
@@ -303,26 +263,18 @@ func TestCLI_DiffSeedLabel(t *testing.T) {
 // - Exit code is 3 (special dry-run code).
 func TestCLI_ResetDryRun(t *testing.T) {
 	dir := t.TempDir()
-	testutil.WriteSpecFile(t, dir, "main.drift.xml",
-		`<module name="m">
-<spec id="a">A spec.</spec>
-</module>`)
+	writeModM(t, dir, [2]string{"a", "A spec."})
 	testutil.WriteCodeFile(t, dir, "code.go",
-		"// D! id=ca range-start\npackage main\n// D! id=ca range-end\n")
+		"// d~start(+ca, :m.a)\npackage main\n// d~end(+ca)\n")
 	run := func(args ...string) (string, int) {
 		return cli.RunWithRender(args, dir, output.PlainPresenter{})
 	}
 	if _, code := run("init"); code != 0 {
 		t.Fatal("init failed")
 	}
-	if _, code := run("link", "ca", "m.a"); code != 0 {
-		t.Fatal("link failed")
-	}
+	acceptAll(t, dir)
 	// Drift the spec.
-	testutil.WriteSpecFile(t, dir, "main.drift.xml",
-		`<module name="m">
-<spec id="a">A spec that changed.</spec>
-</module>`)
+	writeModM(t, dir, [2]string{"a", "A spec that changed."})
 	out, code := run("todo")
 	if code != 1 {
 		t.Fatalf("todo: code=%d", code)
@@ -384,21 +336,15 @@ func TestCLI_ResetDryRun(t *testing.T) {
 // after applying (same shape as the dry-run preview).
 func TestCLI_ResetSummary(t *testing.T) {
 	dir := t.TempDir()
-	testutil.WriteSpecFile(t, dir, "main.drift.xml",
-		`<module name="m">
-<spec id="a">A spec.</spec>
-</module>`)
+	writeModM(t, dir, [2]string{"a", "A spec."})
 	testutil.WriteCodeFile(t, dir, "code.go",
-		"// D! id=ca range-start\npackage main\n// D! id=ca range-end\n")
+		"// d~start(+ca, :m.a)\npackage main\n// d~end(+ca)\n")
 	run := func(args ...string) (string, int) {
 		return cli.RunWithRender(args, dir, output.PlainPresenter{})
 	}
 	run("init")
-	run("link", "ca", "m.a")
-	testutil.WriteSpecFile(t, dir, "main.drift.xml",
-		`<module name="m">
-<spec id="a">A spec that changed.</spec>
-</module>`)
+	acceptAll(t, dir)
+	writeModM(t, dir, [2]string{"a", "A spec that changed."})
 	out, _ := run("todo")
 	hashLine := ""
 	for _, l := range strings.Split(out, "\n") {
@@ -431,161 +377,29 @@ func TestCLI_ResetSummary(t *testing.T) {
 	}
 }
 
-// TestCLI_LinkDryRun verifies link --dry-run previews, doesn't save, exits 3.
-func TestCLI_LinkDryRun(t *testing.T) {
-	dir := t.TempDir()
-	testutil.WriteSpecFile(t, dir, "main.drift.xml",
-		`<module name="m">
-<spec id="a">A.</spec>
-</module>`)
-	testutil.WriteCodeFile(t, dir, "code.go",
-		"// D! id=ca range-start\npackage main\n// D! id=ca range-end\n")
-	run := func(args ...string) (string, int) {
-		return cli.RunWithRender(args, dir, output.PlainPresenter{})
+// writeModM writes an entry spec file that imports module m, and m.drift.md
+// with one section per spec (local ID, text).
+func writeModM(t *testing.T, dir string, specs ...[2]string) {
+	t.Helper()
+	testutil.WriteSpecFile(t, dir, "main.drift.md", "# main\n\n## Imports\n\n- [m](./m.drift.md)\n")
+	var b strings.Builder
+	b.WriteString("# m\n")
+	for _, sp := range specs {
+		b.WriteString("\n## " + sp[0] + "\n\n" + sp[1] + "\n")
 	}
-	run("init")
-
-	statePath := dir + "/.drift/state.xml"
-	before, _ := os.ReadFile(statePath)
-
-	out, code := run("link", "--dry-run", "ca", "m.a")
-	if code != 3 {
-		t.Fatalf("dry-run link: expected exit 3, got %d\n%s", code, out)
-	}
-	if !strings.Contains(out, "Preview — no changes written") {
-		t.Fatalf("missing preview banner:\n%s", out)
-	}
-	if !strings.Contains(out, "ca") || !strings.Contains(out, "m.a") {
-		t.Fatalf("missing edge info in preview:\n%s", out)
-	}
-
-	after, _ := os.ReadFile(statePath)
-	if string(before) != string(after) {
-		t.Fatalf("dry-run link mutated state.xml")
-	}
-
-	// Real link still works.
-	_, code = run("link", "ca", "m.a")
-	if code != 0 {
-		t.Fatalf("real link after dry-run: code=%d", code)
-	}
+	testutil.WriteSpecFile(t, dir, "m.drift.md", b.String())
 }
 
-// TestCLI_UnlinkDryRun verifies unlink --dry-run previews, doesn't save, exits 3.
-func TestCLI_UnlinkDryRun(t *testing.T) {
-	dir := t.TempDir()
-	testutil.WriteSpecFile(t, dir, "main.drift.xml",
-		`<module name="m">
-<spec id="a">A.</spec>
-</module>`)
-	testutil.WriteCodeFile(t, dir, "code.go",
-		"// D! id=ca range-start\npackage main\n// D! id=ca range-end\n")
+// acceptAll resets every open closure, so the project starts clean.
+func acceptAll(t *testing.T, dir string) {
+	t.Helper()
 	run := func(args ...string) (string, int) {
 		return cli.RunWithRender(args, dir, output.PlainPresenter{})
 	}
-	run("init")
-	run("link", "ca", "m.a")
-
-	statePath := dir + "/.drift/state.xml"
-	before, _ := os.ReadFile(statePath)
-
-	out, code := run("unlink", "--dry-run", "ca", "m.a")
-	if code != 3 {
-		t.Fatalf("dry-run unlink: expected exit 3, got %d\n%s", code, out)
-	}
-	if !strings.Contains(out, "Preview — no changes written") {
-		t.Fatalf("missing preview banner:\n%s", out)
-	}
-
-	after, _ := os.ReadFile(statePath)
-	if string(before) != string(after) {
-		t.Fatalf("dry-run unlink mutated state.xml")
-	}
-}
-
-// TestCLI_LinkPreservesPendingSpecDrift reproduces the reported defect
-// end-to-end: establish a clean baseline, edit a spec, confirm `drift todo`
-// flags it, then create a NEW marker and link it to that spec. The link must
-// not absorb the pending edit — the NODE_CHANGED closure must survive (todo
-// still exits 1). Pre-fix, link baselined the spec's content and todo
-// reported clean, exit 0.
-func TestCLI_LinkPreservesPendingSpecDrift(t *testing.T) {
-	dir := t.TempDir()
-	testutil.WriteSpecFile(t, dir, "main.drift.xml",
-		`<module name="m">
-<spec id="x">X behavior.</spec>
-</module>`)
-	testutil.WriteCodeFile(t, dir, "code.go",
-		"// D! id=cx range-start\npackage main\n// D! id=cx range-end\n")
-
-	run := func(args ...string) (string, int) {
-		return cli.RunWithRender(args, dir, output.PlainPresenter{})
-	}
-	runJSON := func(args ...string) (string, int) {
-		return cli.RunWithRender(args, dir, output.JSONPresenter{})
-	}
-
-	if _, code := run("init"); code != 0 {
-		t.Fatal("init failed")
-	}
-	if _, code := run("link", "cx", "m.x"); code != 0 {
-		t.Fatal("link failed")
-	}
-
-	// Establish a reviewed baseline. Post-fix, a newly linked spec stays
-	// pending (NODE_ADDED) until reviewed — review and reset it. Pre-fix the
-	// link already baselined the spec, so todo is clean here and this is a
-	// no-op.
-	out, code := runJSON("todo")
-	if code != 0 && code != 1 {
-		t.Fatalf("todo: code=%d\n%s", code, out)
-	}
-	if code == 1 {
-		var parsed struct {
-			Closures []struct {
-				Hash string `json:"hash"`
-			} `json:"closures"`
-		}
-		if err := json.Unmarshal([]byte(out), &parsed); err != nil {
-			t.Fatalf("json parse: %v\n%s", err, out)
-		}
-		for _, c := range parsed.Closures {
-			if out, code := run("reset", c.Hash); code != 0 {
-				t.Fatalf("reset %s: code=%d\n%s", c.Hash, code, out)
-			}
-		}
-	}
+	out, _ := run("todo")
+	resetAll(t, run, out)
 	if out, code := run("todo"); code != 0 {
-		t.Fatalf("baseline todo not clean: code=%d\n%s", code, out)
-	}
-
-	// Edit the spec — pending, never reviewed.
-	testutil.WriteSpecFile(t, dir, "main.drift.xml",
-		`<module name="m">
-<spec id="x">X behavior. Additional sentence.</spec>
-</module>`)
-	out, code = run("todo")
-	if code != 1 {
-		t.Fatalf("pending edit not flagged: code=%d\n%s", code, out)
-	}
-
-	// Create a NEW marker in a new file (the report's step 4)...
-	testutil.WriteCodeFile(t, dir, "code2.go",
-		"// D! id=cm range-start\npackage main\n// D! id=cm range-end\n")
-
-	// ...and link it to the spec carrying the pending edit (step 5).
-	out, code = run("link", "cm", "m.x")
-	if code != 0 {
-		t.Fatalf("link: code=%d\n%s", code, out)
-	}
-
-	// The pending edit must survive the link (step 6).
-	out, code = run("todo")
-	if code != 1 {
-		t.Fatalf("link absorbed the pending spec edit (todo exit %d, want 1):\n%s", code, out)
-	}
-	if !strings.Contains(out, "NODE-CHANGED") || !strings.Contains(out, "m.x") {
-		t.Fatalf("expected surviving NODE_CHANGED closure for m.x:\n%s", out)
+		t.Fatalf("project not clean: code=%d\n%s", code, out)
 	}
 }
 
@@ -605,92 +419,63 @@ func firstClosureHash(t *testing.T, out string) string {
 	return ""
 }
 
-// TestCLI_LinkPreservesPendingRefEdge reproduces the report's "wider blast
-// radius": a pending, never-reviewed spec-spec ref (EDGE_ADDED closure) must
-// survive a link whose target spec is clean. Pre-fix, link merged ALL
-// scanned spec-spec edges into baseline and the pending ref was never
-// reviewed.
-func TestCLI_LinkPreservesPendingRefEdge(t *testing.T) {
+// TestCLI_LinkCommandsRemoved pins that `drift link` and `drift unlink` are
+// gone: links live in the start declarations, so both are unknown commands
+// with exit 1, and help does not list them.
+func TestCLI_LinkCommandsRemoved(t *testing.T) {
 	dir := t.TempDir()
-	testutil.WriteSpecFile(t, dir, "main.drift.xml",
-		`<module name="m">
-<spec id="a">A behavior.</spec>
-<spec id="b">B behavior.</spec>
-</module>`)
-	testutil.WriteCodeFile(t, dir, "code.go",
-		"// D! id=ca range-start\npackage main\n// D! id=ca range-end\n")
-	testutil.WriteCodeFile(t, dir, "code2.go",
-		"// D! id=cb range-start\npackage main\n// D! id=cb range-end\n")
-
-	run := func(args ...string) (string, int) {
-		return cli.RunWithRender(args, dir, output.PlainPresenter{})
+	if out, code := cli.RunWithRender([]string{"init"}, dir, output.PlainPresenter{}); code != 0 {
+		t.Fatalf("init: code=%d out=%s", code, out)
 	}
-	runJSON := func(args ...string) (string, int) {
-		return cli.RunWithRender(args, dir, output.JSONPresenter{})
-	}
-
-	if _, code := run("init"); code != 0 {
-		t.Fatal("init failed")
-	}
-	if _, code := run("link", "ca", "m.a"); code != 0 {
-		t.Fatal("link ca failed")
-	}
-	if _, code := run("link", "cb", "m.b"); code != 0 {
-		t.Fatal("link cb failed")
-	}
-
-	// Establish a reviewed baseline (reset the NODE_ADDED closures for both
-	// newly linked specs).
-	out, code := runJSON("todo")
-	if code != 0 && code != 1 {
-		t.Fatalf("todo: code=%d\n%s", code, out)
-	}
-	if code == 1 {
-		var parsed struct {
-			Closures []struct {
-				Hash string `json:"hash"`
-			} `json:"closures"`
-		}
-		if err := json.Unmarshal([]byte(out), &parsed); err != nil {
-			t.Fatalf("json parse: %v\n%s", err, out)
-		}
-		for _, c := range parsed.Closures {
-			if out, code := run("reset", c.Hash); code != 0 {
-				t.Fatalf("reset %s: code=%d\n%s", c.Hash, code, out)
-			}
+	for _, cmd := range []string{"link", "unlink"} {
+		out, code := cli.RunWithRender([]string{cmd, "m1", "main.first_spec"}, dir, output.PlainPresenter{})
+		if code != 1 || !strings.Contains(out, "unknown command: "+cmd) {
+			t.Fatalf("%s: code=%d out=%s", cmd, code, out)
 		}
 	}
-	if out, code := run("todo"); code != 0 {
-		t.Fatalf("baseline todo not clean: code=%d\n%s", code, out)
+	help, _ := cli.RunWithRender([]string{"help"}, dir, output.PlainPresenter{})
+	for _, l := range strings.Split(help, "\n") {
+		f := strings.Fields(l)
+		if len(f) > 0 && (f[0] == "link" || f[0] == "unlink") {
+			t.Fatalf("help still lists %q", l)
+		}
 	}
+}
 
-	// Add a ref in m.b citing m.a — a pending, unreviewed EDGE_ADDED. The
-	// self-closing form is stripped entirely from the canonical hash, so the
-	// ref edge is the ONLY pending drift.
-	testutil.WriteSpecFile(t, dir, "main.drift.xml",
-		`<module name="m">
-<spec id="a">A behavior.</spec>
-<spec id="b">B behavior.<ref spec="m.a" /></spec>
-</module>`)
-	out, code = run("todo")
-	if code != 1 {
-		t.Fatalf("pending ref not flagged: code=%d\n%s", code, out)
+// TestCLI_InitWritesMarkdownStarter pins the 2.0 init: a starter
+// main.drift.md with one spec, the 2.0 lock file in .drift/.gitignore, and a
+// clean scan of the starter (decision 4 of PLAN.md step 4).
+func TestCLI_InitWritesMarkdownStarter(t *testing.T) {
+	dir := t.TempDir()
+	out, code := cli.RunWithRender([]string{"init"}, dir, output.PlainPresenter{})
+	if code != 0 || !strings.Contains(out, "main.drift.md") {
+		t.Fatalf("init: code=%d out=%s", code, out)
 	}
-
-	// Create a NEW marker and link it to the CLEAN spec m.a.
-	testutil.WriteCodeFile(t, dir, "code3.go",
-		"// D! id=cn range-start\npackage main\n// D! id=cn range-end\n")
-	out, code = run("link", "cn", "m.a")
-	if code != 0 {
-		t.Fatalf("link: code=%d\n%s", code, out)
+	if _, err := os.Stat(filepath.Join(dir, "main.drift.xml")); err == nil {
+		t.Fatal("init must not write main.drift.xml")
 	}
-
-	// The pending ref closure must survive the link.
-	out, code = run("todo")
-	if code != 1 {
-		t.Fatalf("link absorbed the pending ref edge (todo exit %d, want 1):\n%s", code, out)
+	main, err := os.ReadFile(filepath.Join(dir, "main.drift.md"))
+	if err != nil {
+		t.Fatal(err)
 	}
-	if !strings.Contains(out, "EDGE-ADDED") || !strings.Contains(out, "m.b") {
-		t.Fatalf("expected surviving EDGE_ADDED closure for m.b:\n%s", out)
+	if !strings.HasPrefix(string(main), "# main\n\n## first_spec\n") || !strings.Contains(string(main), ":main.first_spec)") {
+		t.Fatalf("starter:\n%s", main)
+	}
+	ignore, err := os.ReadFile(filepath.Join(dir, ".drift", ".gitignore"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(ignore), "drift-session.lock\n") || strings.Contains(string(ignore), "state.lock") {
+		t.Fatalf(".drift/.gitignore:\n%s", ignore)
+	}
+	if _, err := os.Stat(filepath.Join(dir, ".drift", "drift-session.lock")); err != nil {
+		t.Fatalf("lock file: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, ".drift", "state.lock")); err == nil {
+		t.Fatal("the 1.x lock file must not be created")
+	}
+	out, code = cli.RunWithRender([]string{"todo"}, dir, output.PlainPresenter{})
+	if code != 1 || !strings.Contains(out, "main.first_spec") {
+		t.Fatalf("todo on the starter: code=%d out=%s", code, out)
 	}
 }

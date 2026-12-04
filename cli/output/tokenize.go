@@ -2,7 +2,7 @@ package output
 
 import "strings"
 
-// D! id=otok range-start
+// d~start(+otok, :output.code_colorization, :output_impl.tokenizer)
 
 // Token represents a classified segment of a line.
 type Token struct {
@@ -190,4 +190,4 @@ func tokenizeBlock(content string) [][]Token {
 	return result
 }
 
-// D! id=otok range-end
+// d~end(+otok)

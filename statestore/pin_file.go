@@ -11,7 +11,7 @@ import (
 	"drift/internal/fileio"
 )
 
-// D! id=pnope range-start
+// d~start(+pnope, :pinstore.not_found)
 var ErrStateNotFound = errors.New(".drift/state.xml not found, run 'drift init' first")
 
 // ErrStateVersionUnsupported is returned when state.xml carries a version
@@ -19,9 +19,9 @@ var ErrStateNotFound = errors.New(".drift/state.xml not found, run 'drift init' 
 // earlier are refused with a clear error directing the user to re-init.
 var ErrStateVersionUnsupported = errors.New("state.xml version unsupported; delete .drift/ and run 'drift init'")
 
-// D! id=pnope range-end
+// d~end(+pnope)
 
-// D! id=pshape range-start
+// d~start(+pshape, :pinstore.state_shape)
 // State is the in-memory shape of .drift/state.xml. Edges is the unified
 // list of both link-style (marker→spec) and ref-style (spec→spec) edges.
 // State.xml v4 carries baseline only — no per-edge resolutions.
@@ -51,9 +51,9 @@ func NewFileStateStore(dir string) *FileStateStore {
 func (s *FileStateStore) Dir() string {
 	return s.dir
 }
-// D! id=pshape range-end
+// d~end(+pshape)
 
-// D! id=pinit range-start
+// d~start(+pinit, :pinstore.initialized)
 func (s *FileStateStore) Initialized() (bool, error) {
 	_, err := os.Stat(filepath.Join(s.dir, ".drift", stateFileName))
 	if err == nil {
@@ -64,9 +64,9 @@ func (s *FileStateStore) Initialized() (bool, error) {
 	}
 	return false, err
 }
-// D! id=pinit range-end
+// d~end(+pinit)
 
-// D! id=pxmld range-start
+// d~start(+pxmld, :pinstore.xml_types)
 // stateFileXML serializes .drift/state.xml. version=4 is the
 // provenance-closure format: baseline only, no <edgeResolutions>.
 // v3 (with resolutions) and earlier are refused on Load.
@@ -97,9 +97,9 @@ type edgeXML struct {
 	From string `xml:"from,attr"`
 	To   string `xml:"to,attr"`
 }
-// D! id=pxmld range-end
+// d~end(+pxmld)
 
-// D! id=pload range-start
+// d~start(+pload, :pinstore.load)
 func (s *FileStateStore) Load(sess *fileio.Session) (State, error) {
 	data, err := sess.Read(stateFileName)
 	if err != nil {
@@ -153,9 +153,9 @@ func (s *FileStateStore) Load(sess *fileio.Session) (State, error) {
 	}, nil
 }
 
-// D! id=pload range-end
+// d~end(+pload)
 
-// D! id=psave range-start
+// d~start(+psave, :pinstore.save)
 func (s *FileStateStore) Save(sess *fileio.Session, state State) error {
 	if err := validateEdgeEndpoints(state); err != nil {
 		return err
@@ -199,9 +199,9 @@ func (s *FileStateStore) Save(sess *fileio.Session, state State) error {
 	return sess.Write(stateFileName, data)
 }
 
-// D! id=psave range-end
+// d~end(+psave)
 
-// D! id=pval range-start
+// d~start(+pval, :pinstore.dangling_edge_invariant)
 // ErrDanglingEdge is returned by Save when an edge endpoint does not resolve
 // to any spec or marker in the same state. This invariant previously held
 // only implicitly and was violated by reset accepting a spec deletion while
@@ -233,4 +233,4 @@ func validateEdgeEndpoints(state State) error {
 	}
 	return nil
 }
-// D! id=pval range-end
+// d~end(+pval)

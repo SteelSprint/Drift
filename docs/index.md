@@ -46,6 +46,6 @@ First time? Start with [Why drift exists](01-why-drift-exists.md).
 
 ---
 
-<!-- D! id=docnavs range-start -->
+<!-- d~start(+docnavs, :docs.page_navigation) -->
 [Index](index.md) | [Getting started &rarr;](01-why-drift-exists.md)
-<!-- D! id=docnavs range-end -->
+<!-- d~end(+docnavs) -->

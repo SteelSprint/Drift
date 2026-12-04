@@ -2,7 +2,7 @@ package commands
 
 import "drift/cli/output"
 
-// D! id=chelpcmd range-start
+// d~start(+chelpcmd, :cli.help)
 
 // HelpCommand implements `drift help`. The help text is injected by the
 // Registry from the embedded help.txt (or, in a future landing, generated from
@@ -15,7 +15,7 @@ func (c HelpCommand) Run(ctx Context) (output.Result, int) {
 	return output.TextResult{Text: c.Text}, 0
 }
 
-// D! id=chelpcmd range-end
+// d~end(+chelpcmd)
 
 func (c HelpCommand) Meta() Meta {
 	return Meta{

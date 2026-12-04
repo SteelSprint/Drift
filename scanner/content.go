@@ -4,11 +4,10 @@ import (
 	"encoding/xml"
 	"fmt"
 	"os"
-	"regexp"
 	"strings"
 )
 
-// D! id=scon range-start
+// d~start(+scon, :scanner.spec_content_read)
 
 // ReadSpecContent reads the .drift.xml file at filepath, locates the <spec>
 // element whose id attribute matches the local part of specID (the suffix
@@ -53,59 +52,39 @@ func ReadSpecContent(filepath, specID string) (string, error) {
 	return "", fmt.Errorf("spec %q not found in %s", specID, filepath)
 }
 
-// D! id=scon range-end
+// d~end(+scon)
 
-// D! id=mcon range-start
+// d~start(+mcon, :scanner.marker_content_read)
 
-var showMarkerPattern = regexp.MustCompile(`D!\s+id=\S+`)
-
-// ReadMarkerContent reads the file at filepath, extracts the lines in the
-// half-open range [startLine, endLine) (1-indexed), blanks any nested marker
-// declarations (strips from "D!" to end of line), and returns the joined
-// content with a trailing newline when non-empty.
+// ReadMarkerContent reads the file at filepath and returns the hashed text of
+// the lines in the half-open range [startLine, endLine) (1-indexed), by the
+// 2.0 hash rule: on a Drift line, the text from the sigil to the end of the
+// line is dropped (see lines.hash_rule). Each line ends with a newline. Lines
+// past the end of the file are left out. A declaration error in the file is
+// returned.
 //
-// startLine is the line AFTER the range-start marker; endLine is the line
-// OF the range-end marker (so the half-open range excludes both marker
-// lines themselves).
+// startLine is the first line of the region; endLine is the line OF the end
+// declaration (so the half-open range excludes it).
 func ReadMarkerContent(filepath string, startLine, endLine int) (string, error) {
 	data, err := os.ReadFile(filepath)
 	if err != nil {
 		return "", err
 	}
-
-	lines := strings.Split(string(data), "\n")
-	if len(lines) > 0 && lines[len(lines)-1] == "" {
-		lines = lines[:len(lines)-1]
+	p, _, err := parseLines(filepath, data)
+	if err != nil {
+		return "", err
 	}
-
-	markerLines := make(map[int]bool)
-	for i, line := range lines {
-		if showMarkerPattern.MatchString(line) {
-			markerLines[i] = true
-		}
+	from, to := startLine-1, endLine-1
+	if from < 0 {
+		from = 0
 	}
-
-	var contentLines []string
-	for lineNo := startLine; lineNo <= endLine-1; lineNo++ {
-		i := lineNo - 1
-		if i >= len(lines) {
-			break
-		}
-		line := lines[i]
-		if markerLines[i] {
-			idx := strings.Index(line, "D!")
-			if idx >= 0 {
-				line = line[:idx]
-			}
-		}
-		contentLines = append(contentLines, line)
+	if to > len(p.lines) {
+		to = len(p.lines)
 	}
-
-	content := strings.Join(contentLines, "\n")
-	if len(contentLines) > 0 {
-		content += "\n"
+	if from >= to {
+		return "", nil
 	}
-	return content, nil
+	return p.regionContent(from, to), nil
 }
 
-// D! id=mcon range-end
+// d~end(+mcon)

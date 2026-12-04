@@ -7,7 +7,7 @@ import (
 	"drift/cli/commands"
 )
 
-// D! id=oreg range-start
+// d~start(+oreg, :output_impl.registry)
 
 // Registry is the single source of truth for command metadata. Every command
 // registers here with its name, implementation, and Meta. Help text, usage
@@ -18,14 +18,12 @@ import (
 // embedded content (help text, skill guide, init template) receive it via
 // struct fields set here from the package-level embeds in cli.go.
 var Registry = map[string]commands.Command{
-	"init":     commands.InitCommand{InitTemplate: initMainDriftXML},
+	"init":     commands.InitCommand{InitTemplate: initMainDriftMD},
 	"todo":     commands.TodoCommand{},
 	"list":     commands.ListCommand{},
 	"show":     commands.ShowCommand{},
 	"coverage": commands.CoverageCommand{},
 	"diff":     commands.DiffCommand{},
-	"link":     commands.LinkCommand{},
-	"unlink":   commands.UnlinkCommand{},
 	"reset":    commands.ResetCommand{},
 	"help":     commands.HelpCommand{Text: HelpContent},
 	"skill":    commands.SkillCommand{Text: SkillContent},
@@ -34,9 +32,9 @@ var Registry = map[string]commands.Command{
 	"doctor":   commands.DoctorCommand{},
 }
 
-// D! id=oreg range-end
+// d~end(+oreg)
 
-// D! id=chelp range-start
+// d~start(+chelp, :cli.help, :cli.help_flag)
 // subcommandHelp returns the usage text for a known subcommand. Derived from
 // Registry — no separate map to maintain.
 func subcommandHelp(name string) (string, bool) {
@@ -47,9 +45,9 @@ func subcommandHelp(name string) (string, bool) {
 	return cmd.Meta().Usage, true
 }
 
-// D! id=chelp range-end
+// d~end(+chelp)
 
-// D! id=cflag range-start
+// d~start(+cflag, :cli.unknown_flag_rejection)
 // recognizedFlagsFor returns the set of recognized long flags for a subcommand
 // (beyond the universal --help/-h). Derived from Registry — no separate map
 // to maintain.
@@ -92,4 +90,4 @@ func rejectUnknownFlags(args []string) (string, bool) {
 	return "", false
 }
 
-// D! id=cflag range-end
+// d~end(+cflag)

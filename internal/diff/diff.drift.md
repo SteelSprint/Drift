@@ -1,5 +1,7 @@
-<module name="diff">
-<spec id="unified_format">
+# diff
+
+## unified_format
+
 Overview: UnifiedDiff computes a unified-diff style comparison of two text inputs, suitable for human review in `drift diff` output. The format follows the conventional `@@ -oldStart,oldCount +newStart,newCount @@` hunk-header shape with single-character prefixes on body lines.
 
 Defined terms:
@@ -26,10 +28,10 @@ Algorithm:
   (iv)  Group ops into hunks of up to 3 context lines each side (buildHunks).
   (v)   Format each hunk header + body (formatHunkHeader, formatRange).
 
-See also: cli.diff_command, <ref spec="output.diff_seed_label">output.diff_seed_label</ref>.
-</spec>
+See also: cli.diff_command, [output.diff_seed_label](../../cli/output/output.drift.md#diff_seed_label).
 
-<spec id="range_format">
+## range_format
+
 Overview: formatRange formats a single side (old or new) of a hunk header per GNU diff conventions.
 
 Defined terms:
@@ -42,5 +44,3 @@ Requirements:
   R4. itoa(n) MUST return the decimal representation of n, including a leading '-' for negative inputs and "0" for zero.
 
 See also: diff.unified_format.
-</spec>
-</module>

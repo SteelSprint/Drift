@@ -18,7 +18,7 @@ learned during training, which may or may not match what your project
 actually requires. When an agent adds a feature, it also adds
 assumptions, side effects, and new rules you never asked for.
 
-<!-- D! id=docwhy range-start -->
+<!-- d~start(+docwhy, :docs.chapter_01_why_drift_exists) -->
 
 ## The problem: spec drift
 
@@ -74,11 +74,11 @@ amplifies what the agent can do.
 
 We'll see all of this in practice over the next few chapters.
 
-<!-- D! id=docwhy range-end -->
+<!-- d~end(+docwhy) -->
 
 ## Try it yourself
 
-<!-- D! id=docwhy_ex range-start -->
+<!-- d~start(+docwhy_ex, :docs.chapter_01_why_drift_exists) -->
 
 **Goal:** Think of a recent pull request where an LLM agent added code
 that violated an implicit rule in your project. Name the rule and write
@@ -88,10 +88,10 @@ down what spec text would have caught the violation.
 that a scanner comparing it to the agent's code would have flagged the
 drift.
 
-<!-- D! id=docwhy_ex range-end -->
+<!-- d~end(+docwhy_ex) -->
 
 ---
 
-<!-- D! id=docnav1 range-start -->
+<!-- d~start(+docnav1, :docs.page_navigation) -->
 [&larr; Index](index.md) | [Getting started &rarr;](02-getting-started.md)
-<!-- D! id=docnav1 range-end -->
+<!-- d~end(+docnav1) -->

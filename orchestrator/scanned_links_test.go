@@ -1,10 +1,8 @@
 package orchestrator_test
 
 // Orchestrator-level tests for marker-to-spec edges that come from the scan
-// (PLAN.md step 2). WithScannedLinks makes the scan the only source of
-// links, as in Drift 2.0. Without it (1.x mode), the stored links are added
-// to the scan, so 1.x behaviour does not change. The real scanner does not
-// return links yet, so these tests use the fake scanner.
+// (links.scanned_links). The scan is the only source of links. These tests
+// use the fake scanner, so each case sets the scanned links directly.
 
 import (
 	"os"
@@ -48,7 +46,7 @@ func TestScannedLinks_AddLink(t *testing.T) {
 	sc := &fakeScanner{result: scanner.ScanResult{
 		Specs: []core.Spec{spec}, Markers: []core.Marker{marker}, Edges: []core.Edge{link},
 	}}
-	orch := orchestrator.NewOrchestrator(store, sc, nil).WithScannedLinks()
+	orch := orchestrator.NewOrchestrator(store, sc, nil)
 
 	state, err := orch.Todo(nil)
 	testutil.AssertNoError(t, err)
@@ -86,7 +84,7 @@ func TestScannedLinks_RemoveLink(t *testing.T) {
 	sc := &fakeScanner{result: scanner.ScanResult{
 		Specs: []core.Spec{spec}, Markers: []core.Marker{marker},
 	}}
-	orch := orchestrator.NewOrchestrator(store, sc, nil).WithScannedLinks()
+	orch := orchestrator.NewOrchestrator(store, sc, nil)
 
 	state, err := orch.Todo(nil)
 	testutil.AssertNoError(t, err)
@@ -125,7 +123,7 @@ func TestScannedLinks_LinkToRemovedSpec(t *testing.T) {
 	sc := &fakeScanner{result: scanner.ScanResult{
 		Markers: []core.Marker{marker}, Edges: []core.Edge{link},
 	}}
-	orch := orchestrator.NewOrchestrator(store, sc, nil).WithScannedLinks()
+	orch := orchestrator.NewOrchestrator(store, sc, nil)
 
 	state, err := orch.Todo(nil)
 	testutil.AssertNoError(t, err)
@@ -145,60 +143,8 @@ func TestScannedLinks_LinkToRemovedSpec(t *testing.T) {
 	}
 }
 
-// TestScannedLinks_OneXModeUnchanged pins that without WithScannedLinks the
-// stored links still count: a scan with no links gives no events, the
-// marker stays linked, and the spec is not an orphan.
-func TestScannedLinks_OneXModeUnchanged(t *testing.T) {
-	spec := testutil.NewSpec("m.a", "hash-a")
-	marker := testutil.NewMarker("cval", "hash-m")
-	link := testutil.NewLink("m.a", "cval")
-	store := &fakeStateStore{state: statestore.State{
-		Specs: []core.Spec{spec}, Markers: []core.Marker{marker}, Edges: []core.Edge{link},
-	}}
-	sc := &fakeScanner{result: scanner.ScanResult{
-		Specs: []core.Spec{spec}, Markers: []core.Marker{marker},
-	}}
-	orch := orchestrator.NewOrchestrator(store, sc, nil)
-
-	state, err := orch.Todo(nil)
-	testutil.AssertNoError(t, err)
-	testutil.AssertClosureCount(t, state, 0)
-	if isUnlinked(state, "cval") || len(state.Orphans) != 0 {
-		t.Fatalf("stored link lost in 1.x mode: links=%v orphans=%v", state.LinkEdges, state.Orphans)
-	}
-}
-
-// TestScannedLinks_OneXModeRemovedSpec pins that in 1.x mode a stored link
-// to a deleted spec gives only the NODE_REMOVED event, as before step 2, and
-// no extra broken-edge closure.
-func TestScannedLinks_OneXModeRemovedSpec(t *testing.T) {
-	spec := testutil.NewSpec("m.a", "hash-a")
-	marker := testutil.NewMarker("cval", "hash-m")
-	link := testutil.NewLink("m.a", "cval")
-	store := &fakeStateStore{state: statestore.State{
-		Specs: []core.Spec{spec}, Markers: []core.Marker{marker}, Edges: []core.Edge{link},
-	}}
-	sc := &fakeScanner{result: scanner.ScanResult{Markers: []core.Marker{marker}}}
-	orch := orchestrator.NewOrchestrator(store, sc, nil)
-
-	state, err := orch.Todo(nil)
-	testutil.AssertNoError(t, err)
-	testutil.AssertClosureCount(t, state, 1)
-	if k := eventKinds(state.Closures[0]); k[core.EventNodeRemoved] != 1 || len(state.Closures[0].Events) != 1 {
-		t.Fatalf("want only NODE_REMOVED, got %+v", state.Closures[0].Events)
-	}
-	if isUnlinked(state, "cval") {
-		t.Fatal("marker must stay linked until the removal is accepted")
-	}
-	_, err = orch.ResetClosure(nil, state.Closures[0].Hash)
-	testutil.AssertNoError(t, err)
-	state, err = orch.Todo(nil)
-	testutil.AssertNoError(t, err)
-	testutil.AssertClosureCount(t, state, 0)
-}
-
 // TestScannedLinks_Coverage pins that coverage counts a marker as linked
-// from the scanned links in 2.0 mode, and from the stored links in 1.x mode.
+// from the scanned links only, never from the stored links.
 func TestScannedLinks_Coverage(t *testing.T) {
 	dir := t.TempDir()
 	if err := os.WriteFile(filepath.Join(dir, "a.go"), []byte("1\n2\n3\n4\n"), 0o644); err != nil {
@@ -217,9 +163,8 @@ func TestScannedLinks_Coverage(t *testing.T) {
 		orch   *orchestrator.Orchestrator
 		linked int
 	}{
-		{"2.0 scanned", orchestrator.NewOrchestrator(&fakeStateStore{}, scan([]core.Edge{link}), nil).WithScannedLinks(), 1},
-		{"2.0 stored only", orchestrator.NewOrchestrator(stored(), scan(nil), nil).WithScannedLinks(), 0},
-		{"1.x stored", orchestrator.NewOrchestrator(stored(), scan(nil), nil), 1},
+		{"scanned", orchestrator.NewOrchestrator(&fakeStateStore{}, scan([]core.Edge{link}), nil), 1},
+		{"stored only", orchestrator.NewOrchestrator(stored(), scan(nil), nil), 0},
 	}
 	for _, c := range cases {
 		r, err := c.orch.Coverage(nil)

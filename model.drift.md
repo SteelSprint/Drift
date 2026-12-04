@@ -1,14 +1,17 @@
-<module name="model">
-<spec id="provenance">CONCEPTUAL SPEC — the main idea of the product. Lives above all implementation specs; changes here have far-reaching consequences.
+# model
+
+## provenance
+
+CONCEPTUAL SPEC — the main idea of the product. Lives above all implementation specs; changes here have far-reaching consequences.
 
 PROBLEM STATEMENT. Drift detects divergence between specifications and code. Specifications ("specs") declare intended behavior; code markers wrap the lines that implement each spec. Each spec and each marker has a content hash. When a hash changes on either side, the edge between them is "drifted" and a human or LLM agent must review before the baseline is re-established.
 
 Specs themselves cite other specs ("See spec T for the rule this derives from"). Those citations are meaningful: if T's content changes, every spec that cites T may need re-verification. Tracking citations as first-class edges lets drift propagate correctly through the spec graph — without them, edits to a foundational spec silently invalidate every downstream spec without any signal.
 
 THE UNIFIED EDGE. The post-collapse model has ONE edge type. An Edge is a directed relationship between two nodes (specs and/or markers). The From endpoint declares/stores the edge (the citer); the To endpoint is the target (the cited). Two establishment kinds are encoded by endpoint types:
-  - marker → spec (created by `drift link`): the marker stores the edge to the spec it implements.
+  - marker → spec (a link in the start declaration of the marker, in the code): the marker stores the edge to the spec it implements.
   - spec → spec (auto-parsed from &lt;ref spec="…"&gt; in spec text): the source spec stores the edge to the spec it references.
-The establishment ceremony differs (explicit command vs ambient parse), but the storage and the drift semantics are identical. There is no separate "link" or "ref" type — they are unified under Edge.
+The establishment ceremony differs (a link in the code vs a ref in the spec text), but the storage and the drift semantics are identical. There is no separate "link" or "ref" type — they are unified under Edge.
 
 NOTATION. We adopt a uniform notation for nodes and edges:
   $ — a spec. $1, $2, $3 are distinct specs.
@@ -61,5 +64,4 @@ RESOLUTION. Each closure resolves with `drift reset &lt;hash&gt;`:
   - EDGE_BROKEN(X, Y)  → no-op (user must fix the scan: add the missing spec or remove the ref).
 Closures containing ONLY broken-edge events are refused — the user must fix the scan first.
 
-This spec is the contract. Implementation specs (core.validate, core.provenance_closure, scanner.ref_parsing, orch.reset_closure, pinstore.baselines) describe how the contract is realized; they may be refactored freely as long as the behavior here is preserved.</spec>
-</module>
+This spec is the contract. Implementation specs (core.validate, core.provenance_closure, scanner.ref_parsing, orch.reset_closure, pinstore.baselines) describe how the contract is realized; they may be refactored freely as long as the behavior here is preserved.

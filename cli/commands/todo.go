@@ -5,7 +5,7 @@ import (
 	"drift/core"
 )
 
-// D! id=ctodocmd range-start
+// d~start(+ctodocmd, :cli.format_todo)
 
 // TodoCommand implements `drift todo`.
 type TodoCommand struct{}
@@ -35,7 +35,7 @@ func hasUnlinkedMarkers(state core.EvaluatedState) bool {
 	return false
 }
 
-// D! id=ctodocmd range-end
+// d~end(+ctodocmd)
 
 func (c TodoCommand) Meta() Meta {
 	return Meta{

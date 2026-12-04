@@ -30,8 +30,8 @@ func TestBeginCreatesDriftDir(t *testing.T) {
 	if _, err := os.Stat(driftDir); err != nil {
 		t.Fatalf(".drift/ should exist after Begin: %v", err)
 	}
-	if _, err := os.Stat(filepath.Join(driftDir, "state.lock")); err != nil {
-		t.Fatalf("state.lock should exist after Begin: %v", err)
+	if _, err := os.Stat(filepath.Join(driftDir, "drift-session.lock")); err != nil {
+		t.Fatalf("drift-session.lock should exist after Begin: %v", err)
 	}
 }
 
@@ -311,7 +311,7 @@ func TestCrossProcessMutualExclusion(t *testing.T) {
 	acquired := make(chan struct{})
 	go func() {
 		for i := 0; i < 50; i++ {
-			if _, err := os.Stat(filepath.Join(dir, ".drift", "state.lock")); err == nil {
+			if _, err := os.Stat(filepath.Join(dir, ".drift", "drift-session.lock")); err == nil {
 				// File exists; give flock a moment more.
 				time.Sleep(50 * time.Millisecond)
 				close(acquired)
@@ -347,7 +347,7 @@ func TestCrossProcessMutualExclusion(t *testing.T) {
 // removed after Begin (defense-in-depth per write_atomicity R2).
 func TestWriteRecreatesDriftDirIfMissing(t *testing.T) {
 	if runtime.GOOS == "windows" {
-		t.Skip("Windows holds state.lock open; .drift/ cannot be removed while the session is live")
+		t.Skip("Windows holds drift-session.lock open; .drift/ cannot be removed while the session is live")
 	}
 	dir := t.TempDir()
 	sess, err := fileio.BeginCreate(dir)

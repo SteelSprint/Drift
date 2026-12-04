@@ -106,7 +106,7 @@ func TestFileScanner_MarkdownSpecFileNotMarkerScanned(t *testing.T) {
 	dir := t.TempDir()
 	writeMD(t, dir, "main.drift.md", "# main\n\n## Imports\n\n- [M](./m.drift.md)\n")
 	writeMD(t, dir, "m.drift.md", "# m\n\n## a\n\nA.\n")
-	writeMD(t, dir, "extra.drift.md", "# extra\n\n## a\n\nExample:\n\n// D! id=oops range-start\n// D! id=oops range-end\n")
+	writeMD(t, dir, "extra.drift.md", "# extra\n\n## a\n\nExample:\n\n// d~start(+oops)\n// d~end(+oops)\n")
 
 	result, err := NewFileScanner(dir).Scan()
 	if err != nil {

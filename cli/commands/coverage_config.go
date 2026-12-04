@@ -12,7 +12,7 @@ import (
 	"drift/orchestrator"
 )
 
-// D! id=ccfgcov range-start
+// d~start(+ccfgcov, :cli.coverage_config)
 
 // PathTarget is a per-path coverage override from .drift/coverage.xml.
 // Files whose path starts with the pattern resolve to this target instead
@@ -163,4 +163,4 @@ func EvaluateCoverageCheck(cfg CoverageConfig, report orchestrator.CoverageRepor
 	return failures
 }
 
-// D! id=ccfgcov range-end
+// d~end(+ccfgcov)

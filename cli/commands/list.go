@@ -5,7 +5,7 @@ import "drift/cli/output"
 // ListCommand implements `drift list [--verbose]`.
 type ListCommand struct{}
 
-// D! id=clst range-start
+// d~start(+clst, :cli.list_format)
 func (c ListCommand) Run(ctx Context) (output.Result, int) {
 	verbose := len(ctx.Args) >= 2 && ctx.Args[1] == "--verbose"
 	state, err := ctx.Orch.Todo(ctx.Sess)
@@ -16,7 +16,7 @@ func (c ListCommand) Run(ctx Context) (output.Result, int) {
 	return result, 0
 }
 
-// D! id=clst range-end
+// d~end(+clst)
 func (c ListCommand) Meta() Meta {
 	return Meta{
 		Lock:  LockRequire,

@@ -8,12 +8,12 @@ type SkillCommand struct {
 	Text string // full skill guide, injected by Registry
 }
 
-// D! id=cskill range-start
+// d~start(+cskill, :cli.skill)
 func (c SkillCommand) Run(ctx Context) (output.Result, int) {
 	return output.TextResult{Text: c.Text}, 0
 }
 
-// D! id=cskill range-end
+// d~end(+cskill)
 func (c SkillCommand) Meta() Meta {
 	return Meta{
 		Lock:  LockNone,

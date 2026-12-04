@@ -8,7 +8,7 @@ Drift reports NODE_REMOVED events, and the agent resolves them. Get
 this wrong and you'll leave orphan state. Get it right and the
 removal is seamless.
 
-<!-- D! id=docrem range-start -->
+<!-- d~start(+docrem, :docs.chapter_08_remove_feature) -->
 
 ## Remove the spec and marker
 
@@ -88,11 +88,11 @@ marker from the code. And don't forget to `drift unlink` the edge
 before resolving, or it'll persist in the baseline even after both
 endpoints are gone.
 
-<!-- D! id=docrem range-end -->
+<!-- d~end(+docrem) -->
 
 ## Try it yourself
 
-<!-- D! id=docrem_ex range-start -->
+<!-- d~start(+docrem_ex, :docs.chapter_08_remove_feature) -->
 
 **Goal:** Remove a feature from your project. Have the agent delete
 the spec, remove the marker, unlink the edge, and resolve the
@@ -102,10 +102,10 @@ closures.
 with the spec and marker counts decremented. No orphan markers or
 specs remain.
 
-<!-- D! id=docrem_ex range-end -->
+<!-- d~end(+docrem_ex) -->
 
 ---
 
-<!-- D! id=docnav8 range-start -->
+<!-- d~start(+docnav8, :docs.page_navigation) -->
 [&larr; How to change a spec](07-how-to-change-a-spec.md) | [Index](index.md)
-<!-- D! id=docnav8 range-end -->
+<!-- d~end(+docnav8) -->

@@ -9,7 +9,7 @@ import (
 	"drift/orchestrator"
 )
 
-// D! id=ojson range-start
+// d~start(+ojson, :output_impl.json_presenter)
 // JSONPresenter serializes each Result as a JSON object. Field order is
 // deterministic (struct-defined). Output is a single JSON object with no
 // trailing newline (main.go adds the newline). JSON output never contains
@@ -505,7 +505,7 @@ func (p JSONPresenter) Text(r TextResult) string {
 	return marshal(jsonText{Text: r.Text})
 }
 
-// D! id=ojcsum range-start
+// d~start(+ojcsum, :output.change_summary_format)
 type jsonChangeNode struct {
 	ID      string `json:"id"`
 	Kind    string `json:"kind"`
@@ -561,7 +561,7 @@ func (p JSONPresenter) ChangeSummary(r ChangeSummaryResult) string {
 	})
 }
 
-// D! id=ojcsum range-end
+// d~end(+ojcsum)
 
 type jsonVersion struct {
 	Version string `json:"version"`
@@ -571,9 +571,9 @@ func (p JSONPresenter) Version(r VersionResult) string {
 	return marshal(jsonVersion{Version: r.Version})
 }
 
-// D! id=ojson range-end
+// d~end(+ojson)
 
-// D! id=ojcov range-start
+// d~start(+ojcov, :cli.coverage_output)
 type jsonCoverageFile struct {
 	Path          string `json:"path"`
 	TotalLines    int    `json:"totalLines"`
@@ -653,4 +653,4 @@ func (p JSONPresenter) Coverage(r CoverageResult) string {
 	})
 }
 
-// D! id=ojcov range-end
+// d~end(+ojcov)

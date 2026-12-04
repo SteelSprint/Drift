@@ -48,7 +48,7 @@ For every spec and marker in the baseline whose 1.x scan hash equals its baselin
 
 ## drift_folder
 
-`.drift/coverage.xml` becomes `drift.jsonc` at the project root, from the template in `DESIGN.md` section 8, with the coverage section filled in from the XML targets. Each XML comment in `coverage.xml` becomes a `//` comment above the coverage section. Without `coverage.xml`, `drift.jsonc` is the template with the coverage section commented out. `.drift/theme.xml`, `.drift/user-settings.xml`, and `.drift/coverage.xml` are deleted. After the command releases its lock, it deletes `.drift/state.lock`. Drift 2.0 creates `.drift/drift-session.lock` when it needs a lock.
+`.drift/coverage.xml` becomes `drift.jsonc` at the project root, from the template in `DESIGN.md` section 8, with the coverage section filled in from the XML targets. Each XML comment in `coverage.xml` becomes a `//` comment above the coverage section. Without `coverage.xml`, `drift.jsonc` is the template with the coverage section commented out. `.drift/theme.xml`, `.drift/user-settings.xml`, and `.drift/coverage.xml` are deleted. The command holds the 2.0 lock, `.drift/drift-session.lock`, and it deletes the 1.x lock file `.drift/state.lock`. In `.drift/.gitignore`, a line that is only `state.lock` becomes `drift-session.lock`. The other lines and the line endings stay, and the report lists the change. A `.gitignore` without that line is not changed.
 
 ## old_commands
 

@@ -8,11 +8,11 @@ import (
 	"drift/orchestrator"
 )
 
-// D! id=cinitcmd range-start
+// d~start(+cinitcmd, :cli.init_template)
 
 // InitCommand implements `drift init`.
 type InitCommand struct {
-	InitTemplate string // starter main.drift.xml content, injected by Registry
+	InitTemplate string // starter main.drift.md content, injected by Registry
 }
 
 func (c InitCommand) Run(ctx Context) (output.Result, int) {
@@ -32,26 +32,26 @@ func (c InitCommand) Run(ctx Context) (output.Result, int) {
 			Message: fmt.Sprintf("Initialized .drift/ but failed to write template: %s", err.Error()),
 		}, 0
 	}
-	msg := "Initialized .drift/ and main.drift.xml"
+	msg := "Initialized .drift/ and main.drift.md"
 	if !wroteMain {
-		msg = "Initialized .drift/ (kept existing main.drift.xml)"
+		msg = "Initialized .drift/ (kept the existing entry spec file)"
 	}
 	return output.OkResult{
 		Command: "init",
-		Message: msg + "\nEdit main.drift.xml to add your specs, then place " + markerSyntax + " markers in your code.\n" +
-			"Split specs across files? Import each from main.drift.xml with <import path=\"./file.drift.xml\" /> — only imported files are scanned.\n" +
+		Message: msg + "\nEdit main.drift.md to add your specs, then mark your code with " + markerSyntax + " comments.\n" +
+			"Split specs across files? Link each file from the ## Imports section of main.drift.md — only imported files are scanned.\n" +
 			"Run `drift skill` for a comprehensive guide.",
 	}, 0
 }
 
-// D! id=cinitcmd range-end
+// d~end(+cinitcmd)
 
 func (c InitCommand) Meta() Meta {
 	return Meta{
 		Lock:  LockInit,
 		Name:  "init",
-		Short: "Initialize: create .drift/ + starter main.drift.xml",
-		Usage: "Usage: drift init\n\nInitialize the .drift/ directory (state.xml) and write a starter\nmain.drift.xml template if one does not already exist. baselines.bin is\ncreated lazily on the first baseline write (e.g. drift link).\n\nIdempotent: if .drift/state.xml already exists, prints \"Already initialized\"\nwith exit code 0 and does not modify any files. To forcibly reinitialize,\ndelete .drift/ by hand (drift provides no command for this, by design).\n\nNo arguments.",
+		Short: "Initialize: create .drift/ + starter main.drift.md",
+		Usage: "Usage: drift init\n\nInitialize the .drift/ directory (state.xml) and write a starter\nmain.drift.md template if no entry spec file exists. baselines.bin is\ncreated lazily on the first baseline write (e.g. drift reset).\n\nIdempotent: if .drift/state.xml already exists, prints \"Already initialized\"\nwith exit code 0 and does not modify any files. To forcibly reinitialize,\ndelete .drift/ by hand (drift provides no command for this, by design).\n\nNo arguments.",
 		Flags: nil,
 	}
 }

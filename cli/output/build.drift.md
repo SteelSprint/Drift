@@ -1,5 +1,7 @@
-<module name="build">
-<spec id="list_result">
+# build
+
+## list_result
+
 Overview: BuildListResult constructs a ListResult by resolving file content for each spec and marker when verbose mode is requested. Presenters consume the fully-resolved result; they never perform I/O themselves.
 
 Defined terms:
@@ -12,9 +14,9 @@ Requirements:
   R4. BuildListResult MUST NOT return an error; content-read failures are best-effort.
 
 See also: cli.list_format.
-</spec>
 
-<spec id="show_result">
+## show_result
+
 Overview: BuildShowResult constructs a ShowResult containing the full citation closure reachable from the seed (a spec or marker ID). The closure walks spec-spec edges in both directions to fixpoint via BFS, includes every marker linked to any reached spec, and resolves content for every node. Used by `drift show &lt;id&gt;`.
 
 Defined terms:
@@ -30,9 +32,9 @@ Requirements:
   R6. Nodes and edges in the ShowResult MUST be sorted by ID and by (From, To) respectively for deterministic output.
 
 See also: cli.show_command.
-</spec>
 
-<spec id="edge_predicates">
+## edge_predicates
+
 Overview: EntityExists and DiffEdgeExists query state for the existence of nodes and edges, used by command dispatch to set exit codes without constructing full results.
 
 Requirements:
@@ -41,5 +43,3 @@ Requirements:
   R3. sortEdgesByFromTo MUST sort edges lexicographically by (From, To) using insertion sort. The sort MUST be stable to preserve deterministic output across state-store iteration orders.
 
 See also: cli.show_command, cli.list_format.
-</spec>
-</module>

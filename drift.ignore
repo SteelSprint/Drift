@@ -2,7 +2,7 @@
 internal/testutil/fixtures.go
 
 # Exclude init template (a fixture copied into new projects, not this repo's specs)
-cli/init_main.drift.xml
+cli/init_main.drift.md
 
 # Exclude test files (contain D! marker literals in test cases)
 *_test.go

@@ -25,7 +25,7 @@ def list_todos(user_id):
     return [t for t in todos if t["owner"] == user_id]
 ```
 
-<!-- D! id=docaddp range-start -->
+<!-- d~start(+docaddp, :docs.chapter_03_add_drift_to_project) -->
 
 ## Survey existing code
 
@@ -52,7 +52,7 @@ code in a way that breaks one of these rules, drift will catch it.
 The agent writes each rule as a spec, compressed intent in a
 `*.drift.xml` file:
 
-<!-- D! instruction=ignore-span-start -->
+<!-- d~ignoreStart() -->
 ```xml
 <module name="app">
   <spec id="create_todo">
@@ -66,7 +66,7 @@ The agent writes each rule as a spec, compressed intent in a
   </spec>
 </module>
 ```
-<!-- D! instruction=ignore-span-end -->
+<!-- d~ignoreEnd() -->
 
 You might notice these specs are short. That's the point. A good spec
 captures the rule in one or two sentences. It doesn't dictate
@@ -77,7 +77,7 @@ if len(title) == 0 on line 4" is too brittle. It breaks on refactor.
 
 Next, the agent wraps the implementing code with markers:
 
-<!-- D! instruction=ignore-span-start -->
+<!-- d~ignoreStart() -->
 ```python
 # D! id=ctodo range-start
 def create_todo(title, user_id):
@@ -88,7 +88,7 @@ def create_todo(title, user_id):
     return todo
 # D! id=ctodo range-end
 ```
-<!-- D! instruction=ignore-span-end -->
+<!-- d~ignoreEnd() -->
 
 The shortcode `ctodo` contains no dot. Any text file is a valid marker
 host, Python, Go, JavaScript, YAML, you name it. The scanner hashes
@@ -150,11 +150,11 @@ excludes local-only files like `user-settings.xml`, `state.lock`, and
 `friction.json`. You don't need to manage this manually.
 
 
-<!-- D! id=docaddp range-end -->
+<!-- d~end(+docaddp) -->
 
 ## Try it yourself
 
-<!-- D! id=docaddp_ex range-start -->
+<!-- d~start(+docaddp_ex, :docs.chapter_03_add_drift_to_project) -->
 
 **Goal:** Take the todo app above (or a small project of your own).
 Give drift to your agent and tell it to survey the code, write specs,
@@ -165,10 +165,10 @@ tell the agent to edit one function inside a marker and run
 `drift todo` again. You should see a closure appear containing the
 changed marker and its linked spec.
 
-<!-- D! id=docaddp_ex range-end -->
+<!-- d~end(+docaddp_ex) -->
 
 ---
 
-<!-- D! id=docnav3 range-start -->
+<!-- d~start(+docnav3, :docs.page_navigation) -->
 [&larr; Getting started](02-getting-started.md) | [Index](index.md) | [How to add a feature &rarr;](04-how-to-add-a-feature.md)
-<!-- D! id=docnav3 range-end -->
+<!-- d~end(+docnav3) -->

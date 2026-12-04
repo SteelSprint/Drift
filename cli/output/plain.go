@@ -10,21 +10,23 @@ import (
 	"drift/orchestrator"
 )
 
-// D! id=oplain range-start
+// d~start(+oplain, :output_impl.plain_presenter)
 
 // PlainPresenter is the byte-identical continuation of pre-output-layer output.
 type PlainPresenter struct{}
 
 // markerSyntax is the user-facing shorthand for marker comments.
-var markerSyntax = "D" + "! id=<markerid>"
+// The sigil is never one literal in this file, so a scan finds no
+// declaration here.
+var markerSyntax = "d" + "~start(+<marker>, :<module.spec>)"
 
-// D! id=oplain range-end
+// d~end(+oplain)
 
-// D! id=cfmt range-start
+// d~start(+cfmt, :cli.format_todo, :cli.unlinked_warning)
 func (p PlainPresenter) Todo(r TodoResult) string {
 	state := r.State
 	if len(state.Specs) == 0 && len(state.Markers) == 0 {
-		return "Nothing to check: no specs or markers registered.\nCreate spec files (*.drift.xml) and place " + markerSyntax + " markers in your code,\nthen run `drift link <marker> <module.spec>` to connect them."
+		return "Nothing to check: no specs or markers registered.\nCreate spec files (*.drift.md) and mark your code with " + markerSyntax + " comments.\nThe :module.spec parameters link the marker to its specs."
 	}
 
 	var sb strings.Builder
@@ -284,17 +286,17 @@ func orphanSpecsBlock(state core.EvaluatedState) string {
 			sb.WriteString("    " + id + "\n")
 		}
 	}
-	sb.WriteString("Resolve each by: place a D! marker + drift link, add a <ref> from a reachable spec, or delete the spec.")
+	sb.WriteString("Resolve each by: link the spec from a marker's start declaration, add a link to it from a reachable spec, or delete the spec.")
 	return sb.String()
 }
 
-// D! id=cfmt range-end
+// d~end(+cfmt)
 
-// D! id=ofmtl range-start
+// d~start(+ofmtl, :cli.list_format)
 func (p PlainPresenter) List(r ListResult) string {
 	state := r.State
 	if len(state.Specs) == 0 && len(state.Markers) == 0 {
-		return "No specs or markers registered.\nRun `drift init` to get started, then create spec files (*.drift.xml) and place " + markerSyntax + " markers in your code."
+		return "No specs or markers registered.\nRun `drift init` to get started, then create spec files (*.drift.md) and mark your code with " + markerSyntax + " comments."
 	}
 
 	driftedNodes := make(map[string]bool)
@@ -391,7 +393,7 @@ func (p PlainPresenter) List(r ListResult) string {
 	return strings.TrimRight(sb.String(), "\n")
 }
 
-// D! id=osorth range-start
+// d~start(+osorth, :output_impl.list_sort_helpers)
 func sortSpecsByID(specs []core.Spec) {
 	for i := 1; i < len(specs); i++ {
 		for j := i; j > 0 && specs[j-1].ID > specs[j].ID; j-- {
@@ -408,11 +410,11 @@ func sortMarkersByID(markers []core.Marker) {
 	}
 }
 
-// D! id=osorth range-end
+// d~end(+osorth)
 
-// D! id=ofmtl range-end
+// d~end(+ofmtl)
 
-// D! id=oshow range-start
+// d~start(+oshow, :output_impl.show_rendering)
 func (p PlainPresenter) Show(r ShowResult) string {
 	var sb strings.Builder
 
@@ -503,9 +505,9 @@ func (p PlainPresenter) Show(r ShowResult) string {
 	return strings.TrimRight(sb.String(), "\n")
 }
 
-// D! id=oshow range-end
+// d~end(+oshow)
 
-// D! id=oclas range-start
+// d~start(+oclas, :output_impl.closure_classification)
 // classifyClosureSpecs walks the closure edges from the seed in both directions
 // to identify which specs are ancestors (can reach the seed via outgoing edges)
 // and which are descendants (reachable from the seed via outgoing edges).
@@ -572,9 +574,9 @@ func classifyClosureSpecs(r ShowResult, seedID string) (ancestors, descendants [
 	return ancestors, descendants
 }
 
-// D! id=oclas range-end
+// d~end(+oclas)
 
-// D! id=osec range-start
+// d~start(+osec, :output_impl.section_rendering)
 func renderSpecSection(sb *strings.Builder, n ShowNode) {
 	sb.WriteString(fmt.Sprintf("\n%s (%s)\n", n.ID, n.Filepath))
 	sb.WriteString(fmt.Sprintf("Hash: %s\n", n.Hash))
@@ -605,9 +607,9 @@ func renderMarkerSection(sb *strings.Builder, n ShowNode) {
 	sb.WriteString("\n")
 }
 
-// D! id=osec range-end
+// d~end(+osec)
 
-// D! id=cdifffmt range-start
+// d~start(+cdifffmt, :cli.diff_command)
 func (p PlainPresenter) DiffClosure(r DiffClosureResult) string {
 	if len(r.Diffs) == 0 {
 		return fmt.Sprintf("Closure %s: no diffable content.", r.Hash)
@@ -669,7 +671,7 @@ func (p PlainPresenter) formatDiffSide(label string, side orchestrator.DiffSide,
 	return strings.TrimRight(sb.String(), "\n")
 }
 
-// D! id=cdall range-start
+// d~start(+cdall, :cli.diff_all)
 func (p PlainPresenter) DiffAll(r DiffAllResult) string {
 	if len(r.Closures) == 0 {
 		return "No drift detected."
@@ -695,10 +697,10 @@ func (p PlainPresenter) DiffAll(r DiffAllResult) string {
 	return strings.TrimRight(sb.String(), "\n")
 }
 
-// D! id=cdall range-end
-// D! id=cdifffmt range-end
+// d~end(+cdall)
+// d~end(+cdifffmt)
 
-// D! id=ocsum range-start
+// d~start(+ocsum, :output.change_summary_format)
 // formatChangeSummary renders a ChangeSummary as a stable text block.
 // Used by both --dry-run preview (with banner) and post-apply printing
 // (with optional Message lead-in). Hashes are truncated to 8 chars.
@@ -736,7 +738,7 @@ func (p PlainPresenter) ChangeSummary(r ChangeSummaryResult) string {
 	return formatChangeSummary(r)
 }
 
-// D! id=ocsum range-end
+// d~end(+ocsum)
 
 func (p PlainPresenter) Ok(r OkResult) string {
 	return r.Message
@@ -757,7 +759,7 @@ func (p PlainPresenter) Version(r VersionResult) string {
 	return "drift version " + r.Version
 }
 
-// D! id=opcov range-start
+// d~start(+opcov, :cli.coverage_output)
 func (p PlainPresenter) Coverage(r CoverageResult) string {
 	t := r.Report.Totals
 	if t.FilesWalked == 0 {
@@ -794,7 +796,7 @@ func (p PlainPresenter) Coverage(r CoverageResult) string {
 	sb.WriteString("            closures that pull in the spec and its citers\n")
 	if unlinkedSpecs > 0 {
 		sb.WriteString("  specs without markers are visible but unenforced — wrap their code\n")
-		sb.WriteString("  in a marker and run `drift link`\n")
+		sb.WriteString("  in a marker whose start declaration links the spec\n")
 	}
 
 	sb.WriteString("\nCovered files:\n")
@@ -833,4 +835,4 @@ func (p PlainPresenter) Coverage(r CoverageResult) string {
 	return strings.TrimRight(sb.String(), "\n")
 }
 
-// D! id=opcov range-end
+// d~end(+opcov)

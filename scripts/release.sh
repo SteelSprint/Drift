@@ -38,7 +38,7 @@ mkdir -p "$OUT"
 
 LDFLAGS="-s -w -X main.version=${TAG}"
 
-# D! id=portable_binary range-start
+# d~start(+portable_binary, :principles.portable_binary)
 for t in "${TARGETS[@]}"; do
 	GOOS="${t%/*}"
 	GOARCH="${t#*/}"
@@ -54,7 +54,7 @@ for t in "${TARGETS[@]}"; do
 	CGO_ENABLED=0 GOOS="$GOOS" GOARCH="$GOARCH" \
 		go build -trimpath -ldflags="$LDFLAGS" \
 		-o "${STAGE}/${BIN}" ./cmd/drift
-# D! id=portable_binary range-end
+# d~end(+portable_binary)
 
 	if [ "$GOOS" = "windows" ]; then
 		zip -rq "${ARCHIVE}.zip" "${STAGE}/${BIN}" -j

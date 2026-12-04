@@ -19,7 +19,7 @@ import (
 // level-two headings start specs, an "Imports" section lists spec files, and
 // a link to a spec section is a ref.
 //
-// D! id=smdparse range-start
+// d~start(+smdparse, :markdown.commonmark_only, :markdown.content_read, :markdown.module_file, :markdown.ref_link, :markdown.spec_section)
 
 var (
 	// mdNameRe is the slug grammar for module and spec section names. It keeps
@@ -641,4 +641,4 @@ func readMarkdownSpecContent(path, specID string) (string, error) {
 	return "", fmt.Errorf("spec %q not found in %s", specID, path)
 }
 
-// D! id=smdparse range-end
+// d~end(+smdparse)

@@ -8,32 +8,32 @@ change through the citation graph. This is where drift becomes a
 control plane, one spec edit shows you every piece of code that
 depends on it.
 
-<!-- D! id=docsteer range-start -->
+<!-- d~start(+docsteer, :docs.chapter_07_change_spec) -->
 
 ## Edit the spec
 
 Let's tighten the password rule in our todo app. Suppose we originally
 spec'd:
 
-<!-- D! instruction=ignore-span-start -->
+<!-- d~ignoreStart() -->
 ```xml
 <spec id="create_todo">
   Create a new todo item. The title must not be empty.
   Returns the new todo with an auto-incremented id.
 </spec>
 ```
-<!-- D! instruction=ignore-span-end -->
+<!-- d~ignoreEnd() -->
 
 Now we want to require a minimum title length. We update the spec:
 
-<!-- D! instruction=ignore-span-start -->
+<!-- d~ignoreStart() -->
 ```xml
 <spec id="create_todo">
   Create a new todo item. The title must not be empty and must be
   at least 3 characters. Returns the new todo with an auto-incremented id.
 </spec>
 ```
-<!-- D! instruction=ignore-span-end -->
+<!-- d~ignoreEnd() -->
 
 The spec content changed. When the agent runs `drift todo`, drift
 reports:
@@ -102,11 +102,11 @@ up `<ref>` citations between specs in more detail in a future chapter.
 For now, the key takeaway: editing a spec is how you steer the project.
 
 
-<!-- D! id=docsteer range-end -->
+<!-- d~end(+docsteer) -->
 
 ## Try it yourself
 
-<!-- D! id=docsteer_ex range-start -->
+<!-- d~start(+docsteer_ex, :docs.chapter_07_change_spec) -->
 
 **Goal:** Edit a spec in your project. Tighten or loosen a
 requirement. Then have the agent run `drift todo` and look at the
@@ -116,10 +116,10 @@ should include transitively dependent specs.
 **Verify:** Read the closure output. Have the agent update any affected
 code, then resolve the closure.
 
-<!-- D! id=docsteer_ex range-end -->
+<!-- d~end(+docsteer_ex) -->
 
 ---
 
-<!-- D! id=docnav7 range-start -->
+<!-- d~start(+docnav7, :docs.page_navigation) -->
 [&larr; How to refactor a module](06-how-to-refactor-a-module.md) | [Index](index.md) | [How to remove a feature &rarr;](08-how-to-remove-a-feature.md)
-<!-- D! id=docnav7 range-end -->
+<!-- d~end(+docnav7) -->

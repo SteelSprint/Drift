@@ -18,21 +18,17 @@ func setupCoverageConfigProject(t *testing.T) string {
 	t.Helper()
 	dir := t.TempDir()
 
-	testutil.WriteSpecFile(t, dir, "main.drift.xml",
-		`<module name="m">
-<spec id="s">Validate input.</spec>
-</module>`)
+	for name, content := range testutil.ModuleSpecFiles("m", [2]string{"s", "Validate input."}) {
+		testutil.WriteSpecFile(t, dir, name, content)
+	}
 	testutil.WriteCodeFile(t, dir, "code.go",
-		"line1\nline2\n// D! id=cval range-start\nline4\nline5\nline6\nline7\n// D! id=cval range-end\nline9\nline10\n")
+		"line1\nline2\n// d~start(+cval, :m.s)\nline4\nline5\nline6\nline7\n// d~end(+cval)\nline9\nline10\n")
 	os.MkdirAll(filepath.Join(dir, "legacy"), 0755)
 	testutil.WriteCodeFile(t, dir, "legacy/old.go",
 		"l1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9\nl10\n")
 
 	if out, code := RunWithRender([]string{"init"}, dir, output.PlainPresenter{}); code != 0 {
 		t.Fatalf("init: code=%d out=%s", code, out)
-	}
-	if out, code := RunWithRender([]string{"link", "cval", "m.s"}, dir, output.PlainPresenter{}); code != 0 {
-		t.Fatalf("link: code=%d out=%s", code, out)
 	}
 	return dir
 }

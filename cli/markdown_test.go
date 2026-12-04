@@ -1,6 +1,8 @@
 package cli_test
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -10,7 +12,7 @@ import (
 )
 
 // TestCLI_MarkdownSpecWorkflow pins the Markdown spec graph end to end: scan,
-// link, closure propagation, and resolution. Catches a regression where the
+// the link in the start declaration, closure propagation, and resolution. Catches a regression where the
 // scanner reads only XML, so Markdown specs stay invisible to every command.
 func TestCLI_MarkdownSpecWorkflow(t *testing.T) {
 	dir := t.TempDir()
@@ -22,7 +24,7 @@ func TestCLI_MarkdownSpecWorkflow(t *testing.T) {
 	testutil.WriteSpecFile(t, dir, "drinks.drift.md",
 		"# drinks\n\n## soda\n\nSoda is sweet, with [a sharp bite](./carbonation.drift.md#bite).\n")
 	testutil.WriteCodeFile(t, dir, "code.go",
-		"// D! id=soda_wire range-start\nfunc soda() {}\n// D! id=soda_wire range-end\n")
+		"// d~start(+soda_wire, :drinks.soda)\nfunc soda() {}\n// d~end(+soda_wire)\n")
 
 	run := func(args ...string) (string, int) {
 		return cli.RunWithRender(args, dir, output.PlainPresenter{})
@@ -30,9 +32,6 @@ func TestCLI_MarkdownSpecWorkflow(t *testing.T) {
 
 	if out, code := run("init"); code != 0 {
 		t.Fatalf("init: code=%d out=%s", code, out)
-	}
-	if out, code := run("link", "soda_wire", "drinks.soda"); code != 0 {
-		t.Fatalf("link: code=%d out=%s", code, out)
 	}
 
 	// Two new specs and one new edge are pending review.
@@ -75,61 +74,25 @@ func TestCLI_MarkdownSpecWorkflow(t *testing.T) {
 	}
 }
 
-// TestCLI_MarkdownImportsXML pins mixed-format imports in both directions.
-// Catches a regression where the import loader dispatches on one format only.
-func TestCLI_MarkdownImportsXML(t *testing.T) {
+// TestCLI_XMLEntryRejected pins that a 1.x XML entry spec file fails every
+// scan with exit 2 and points to the migration (scan2.spec_files).
+func TestCLI_XMLEntryRejected(t *testing.T) {
 	dir := t.TempDir()
-
-	testutil.WriteSpecFile(t, dir, "main.drift.md",
-		"# main\n\n## Imports\n\n- [Legacy](./legacy.drift.xml)\n- [Modern](./modern.drift.md)\n")
-	testutil.WriteSpecFile(t, dir, "legacy.drift.xml",
-		`<module name="legacy"><spec id="old">The old spec.</spec></module>`)
-	testutil.WriteSpecFile(t, dir, "modern.drift.md",
-		"# modern\n\n## new\n\nThe new spec cites [the old one](./legacy.drift.xml#old).\n")
-
-	run := func(args ...string) (string, int) {
-		return cli.RunWithRender(args, dir, output.PlainPresenter{})
-	}
-	if out, code := run("init"); code != 0 {
-		t.Fatalf("init: code=%d out=%s", code, out)
-	}
-
-	out, code := run("todo")
-	if code != 1 {
-		// The edge is pending review, so todo must not be clean yet.
-		t.Fatalf("pending todo: code=%d out=%s", code, out)
-	}
-	resetAll(t, run, out)
-
-	out, code = run("list")
-	if code != 0 {
-		t.Fatalf("list: code=%d out=%s", code, out)
-	}
-	if !strings.Contains(out, "legacy.old") || !strings.Contains(out, "modern.new") {
-		t.Fatalf("list missing mixed-format specs:\n%s", out)
-	}
-	if !strings.Contains(out, "modern.new") || !strings.Contains(out, "legacy.old") || !strings.Contains(out, "→") {
-		t.Fatalf("list missing the cross-format edge:\n%s", out)
-	}
-}
-
-// TestCLI_MarkdownXMLEntryConflict pins the ambiguity rule. Catches a silent
-// choice between two entry files, which would scan the wrong graph.
-func TestCLI_MarkdownXMLEntryConflict(t *testing.T) {
-	dir := t.TempDir()
-	testutil.WriteSpecFile(t, dir, "main.drift.md", "# main\n\n## one\n\nOne.\n")
 	testutil.WriteSpecFile(t, dir, "main.drift.xml", `<main><spec id="two">Two.</spec></main>`)
 
 	out, code := cli.RunWithRender([]string{"init"}, dir, output.PlainPresenter{})
 	if code != 0 {
 		t.Fatalf("init: code=%d out=%s", code, out)
 	}
+	if _, err := os.Stat(filepath.Join(dir, "main.drift.md")); err == nil {
+		t.Fatal("init must not write main.drift.md next to main.drift.xml")
+	}
 	out, code = cli.RunWithRender([]string{"todo"}, dir, output.PlainPresenter{})
 	if code != 2 {
-		t.Fatalf("conflict todo: code=%d out=%s", code, out)
+		t.Fatalf("todo: code=%d out=%s", code, out)
 	}
-	if !strings.Contains(out, "main.drift.md") || !strings.Contains(out, "main.drift.xml") {
-		t.Fatalf("conflict error must name both entry files:\n%s", out)
+	if !strings.Contains(out, "main.drift.xml") || !strings.Contains(out, "drift doctor version-migrate") {
+		t.Fatalf("error must name the file and the migration:\n%s", out)
 	}
 }
 
@@ -173,16 +136,13 @@ func TestCLI_MarkdownShowAndDiff(t *testing.T) {
 	testutil.WriteSpecFile(t, dir, "main.drift.md", "# main\n\n## Imports\n\n- [M](./m.drift.md)\n")
 	testutil.WriteSpecFile(t, dir, "m.drift.md", "# m\n\n## a\n\nOne.\n")
 	testutil.WriteCodeFile(t, dir, "code.go",
-		"// D! id=m_a range-start\nfunc a() {}\n// D! id=m_a range-end\n")
+		"// d~start(+m_a, :m.a)\nfunc a() {}\n// d~end(+m_a)\n")
 
 	run := func(args ...string) (string, int) {
 		return cli.RunWithRender(args, dir, output.PlainPresenter{})
 	}
 	if out, code := run("init"); code != 0 {
 		t.Fatalf("init: code=%d out=%s", code, out)
-	}
-	if out, code := run("link", "m_a", "m.a"); code != 0 {
-		t.Fatalf("link: code=%d out=%s", code, out)
 	}
 	out, code := run("todo")
 	if code != 1 {
@@ -272,7 +232,7 @@ func TestCLI_MarkdownJSONDiffAllAndMarkerShow(t *testing.T) {
 	testutil.WriteSpecFile(t, dir, "main.drift.md", "# main\n\n## Imports\n\n- [M](./m.drift.md)\n")
 	testutil.WriteSpecFile(t, dir, "m.drift.md", "# m\n\n## a\n\nOne.\n")
 	testutil.WriteCodeFile(t, dir, "code.go",
-		"// D! id=m_a range-start\nfunc a() {}\n// D! id=m_a range-end\n")
+		"// d~start(+m_a, :m.a)\nfunc a() {}\n// d~end(+m_a)\n")
 
 	runPlain := func(args ...string) (string, int) {
 		return cli.RunWithRender(args, dir, output.PlainPresenter{})
@@ -282,9 +242,6 @@ func TestCLI_MarkdownJSONDiffAllAndMarkerShow(t *testing.T) {
 	}
 	if out, code := runPlain("init"); code != 0 {
 		t.Fatalf("init: code=%d out=%s", code, out)
-	}
-	if out, code := runPlain("link", "m_a", "m.a"); code != 0 {
-		t.Fatalf("link: code=%d out=%s", code, out)
 	}
 	out, code := runPlain("todo")
 	if code != 1 {

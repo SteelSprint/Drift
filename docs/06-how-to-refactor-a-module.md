@@ -8,14 +8,14 @@ reorganization that don't change behavior). It doesn't. Drift flags
 every content change inside a marker, including refactors. Let's see
 why.
 
-<!-- D! id=docrefac range-start -->
+<!-- d~start(+docrefac, :docs.chapter_06_refactor) -->
 
 ## Refactors produce drift
 
 Let's refactor our todo app. Suppose the agent extracts a validation
 helper from `create_todo`:
 
-<!-- D! instruction=ignore-span-start -->
+<!-- d~ignoreStart() -->
 ```python
 def validate_title(title):
     if not title:
@@ -31,7 +31,7 @@ def create_todo(title, user_id):
     return todo
 # D! id=ctodo range-end
 ```
-<!-- D! instruction=ignore-span-end -->
+<!-- d~ignoreEnd() -->
 
 The behavior is the same. But the content inside the `ctodo` marker
 changed. The validation logic moved out. When the agent runs
@@ -94,11 +94,11 @@ or function entirely. In that case:
 The spec doesn't change, only the marker location moves.
 
 
-<!-- D! id=docrefac range-end -->
+<!-- d~end(+docrefac) -->
 
 ## Try it yourself
 
-<!-- D! id=docrefac_ex range-start -->
+<!-- d~start(+docrefac_ex, :docs.chapter_06_refactor) -->
 
 **Goal:** Tell your agent to pick a function inside a marker and
 extract a helper from it, moving 2-3 lines into a separate function
@@ -108,10 +108,10 @@ diff. Confirm the change is purely structural.
 **Verify:** The diff shows the extraction. The spec still describes the
 function's behavior. The agent resolves the closure.
 
-<!-- D! id=docrefac_ex range-end -->
+<!-- d~end(+docrefac_ex) -->
 
 ---
 
-<!-- D! id=docnav6 range-start -->
+<!-- d~start(+docnav6, :docs.page_navigation) -->
 [&larr; How to fix a bug](05-how-to-fix-a-bug.md) | [Index](index.md) | [How to change a spec &rarr;](07-how-to-change-a-spec.md)
-<!-- D! id=docnav6 range-end -->
+<!-- d~end(+docnav6) -->

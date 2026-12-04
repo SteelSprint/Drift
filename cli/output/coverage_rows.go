@@ -9,7 +9,7 @@ import (
 	"drift/orchestrator"
 )
 
-// D! id=ocovrows range-start
+// d~start(+ocovrows, :cli.coverage_output)
 
 // coverageRow is one plain/color output row: either a marker-bearing file
 // (individual, with coverage numbers) or a marker-free subtree collapsed to
@@ -129,7 +129,7 @@ func sortCoverageRows(rows []coverageRow) {
 	sort.Slice(rows, func(i, j int) bool { return rows[i].label < rows[j].label })
 }
 
-// D! id=ocovrows range-end
+// d~end(+ocovrows)
 
 // formatInt renders an integer with thousands separators (12,345) for the
 // human-readable stat block. JSON keeps raw ints.

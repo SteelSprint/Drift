@@ -606,7 +606,7 @@ What stays the same:
 | `user-settings.xml` | no | removed |
 | `state.lock` | no | renamed `drift-session.lock` |
 | `friction.json` | no | stays |
-| `.gitignore` | yes | stays |
+| `.gitignore` | yes | stays; the migration changes its `state.lock` line to `drift-session.lock` |
 
 **[decided]** Stable state files are a separate task, designed later. The known problem: a small change rewrites much of `state.xml` and all of `baselines.bin`, because the records are not sorted, `state.xml` stores marker line numbers, and `baselines.bin` is a gob-encoded Go map with no fixed order.
 

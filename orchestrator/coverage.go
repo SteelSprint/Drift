@@ -10,7 +10,7 @@ import (
 	"drift/internal/fileio"
 )
 
-// D! id=ocov range-start
+// d~start(+ocov, :links.scanned_links, :orch.coverage_report)
 
 // CoverageFile reports coverage for one walked file. CoveredAny counts the
 // union of all marker interiors; CoveredLinked counts the union of interiors
@@ -27,10 +27,10 @@ type CoverageFile struct {
 }
 
 // CoverageTotals aggregates the per-file numbers plus the spec layer.
-// SpecLines is the raw line count of the unique *.drift.xml files in the
-// import chain — the size of the spec layer, reported separately from the
+// SpecLines is the raw line count of the unique spec files that hold the
+// scanned specs — the size of the spec layer, reported separately from the
 // walked files. SpecsTotal/SpecsLinked count non-deleted scan specs and
-// those named by a baseline link-style edge (spec is enforced); their
+// those named by a scanned link (spec is enforced); their
 // difference is the count of visible-but-unenforced specs.
 type CoverageTotals struct {
 	FilesWalked      int
@@ -53,19 +53,18 @@ type CoverageReport struct {
 }
 
 // Coverage reports how many lines marker ranges cover. It loads the baseline
-// (for link edges), scans (reusing the scanner walk, so drift.ignore and
+// (to check that the project is initialized), scans (reusing the scanner walk, so drift.ignore and
 // text-file detection apply), and computes per-file unions of marker
 // interiors. Read-only — it never mutates state.
 //
 // Covered lines are the interior lines between range-start and range-end
 // (end − start − 1), matching the scanner's half-open hashing semantics.
 // Nested and overlapping markers are unioned per file, never double-counted.
-// A marker counts as linked when a baseline link-style edge (marker → spec)
-// names it; unlinked markers count toward CoveredAny only. A spec counts as
-// linked when a baseline link-style edge names it on the To side.
+// A marker counts as linked when a scanned link (marker → spec) names it;
+// unlinked markers count toward CoveredAny only. A spec counts as linked
+// when a scanned link names it on the To side.
 func (o *Orchestrator) Coverage(sess *fileio.Session) (CoverageReport, error) {
-	state, err := o.stateStore.Load(sess)
-	if err != nil {
+	if _, err := o.stateStore.Load(sess); err != nil {
 		return CoverageReport{}, err
 	}
 
@@ -75,11 +74,11 @@ func (o *Orchestrator) Coverage(sess *fileio.Session) (CoverageReport, error) {
 	}
 
 	// Link edges (From is a marker — no dot) define which markers and specs
-	// are enforced. They come from the scan; in 1.x mode the stored links are
-	// added (see links.scanned_links). Ref edges never contribute to linkage.
+	// are enforced. They come from the scan (see links.scanned_links). Ref
+	// edges never contribute to linkage.
 	linkedMarkers := map[string]bool{}
 	linkedSpecs := map[string]bool{}
-	for _, e := range core.LinkEdges(o.scanEdges(scanResult, state.Edges)) {
+	for _, e := range core.LinkEdges(o.scanEdges(scanResult)) {
 		linkedMarkers[e.From] = true
 		linkedSpecs[e.To] = true
 	}
@@ -235,4 +234,4 @@ func maxInt(a, b int) int {
 	return b
 }
 
-// D! id=ocov range-end
+// d~end(+ocov)

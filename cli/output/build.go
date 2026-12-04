@@ -14,7 +14,7 @@ import (
 // resolution happens here so that every Presenter implementation — Plain,
 // Color, JSON — formats from identical, fully-resolved data.
 
-// D! id=obldl range-start
+// d~start(+obldl, :build.list_result)
 
 // resolvePath joins dir with a relative path, or returns p unchanged if it's
 // already absolute.
@@ -67,9 +67,9 @@ func BuildListResult(state core.EvaluatedState, dir string, verbose bool) ListRe
 	return result
 }
 
-// D! id=obldl range-end
+// d~end(+obldl)
 
-// D! id=oblds range-start
+// d~start(+oblds, :build.show_result)
 
 // BuildShowResult constructs a ShowResult containing the full citation closure
 // reachable from the seed (a spec or marker ID). The closure walks spec-spec
@@ -239,7 +239,7 @@ func BuildShowResult(state core.EvaluatedState, dir, id string) (ShowResult, err
 	}, nil
 }
 
-// D! id=oidpred range-start
+// d~start(+oidpred, :output_impl.id_predicates)
 func isSpecID(id string) bool {
 	return containsDot(id)
 }
@@ -252,11 +252,11 @@ func containsDot(s string) bool {
 	}
 	return false
 }
-// D! id=oidpred range-end
+// d~end(+oidpred)
 
-// D! id=oblds range-end
+// d~end(+oblds)
 
-// D! id=oblde range-start
+// d~start(+oblde, :build.edge_predicates)
 
 // EntityExists reports whether the given ID exists in state as a spec or
 // marker. Used by the dispatch to set the exit code for `drift show`.
@@ -298,7 +298,7 @@ func DiffEdgeExists(state core.EvaluatedState, markerID, specID string) bool {
 	return false
 }
 
-// D! id=osorte range-start
+// d~start(+osorte, :output_impl.edge_sort_helper)
 // sortEdgesByFromTo sorts a slice of edges lexicographically by (From, To).
 // Used by the List presenters to produce diff-stable output across runs
 // (state-store mutations may otherwise shuffle the slice). See
@@ -315,6 +315,6 @@ func sortEdgesByFromTo(edges []core.Edge) {
 		}
 	}
 }
-// D! id=osorte range-end
+// d~end(+osorte)
 
-// D! id=oblde range-end
+// d~end(+oblde)

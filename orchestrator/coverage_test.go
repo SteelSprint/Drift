@@ -10,7 +10,6 @@ import (
 	"drift/internal/testutil"
 	"drift/orchestrator"
 	"drift/scanner"
-	"drift/statestore"
 )
 
 // coverageScanner is a fake scanner that reports a fixed result from a real
@@ -47,10 +46,11 @@ func newCoverageFixtureWithSpecs(t *testing.T, edges []core.Edge, markers []core
 		walked = append(walked, name)
 	}
 	sort.Strings(walked)
-	store := &fakeStateStore{state: statestore.State{Edges: edges}}
+	store := &fakeStateStore{}
 	sc := &coverageScanner{dir: dir, result: scanner.ScanResult{
 		Specs:       specs,
 		Markers:     markers,
+		Edges:       edges, // the scanned links (links.scanned_links)
 		FilesWalked: walked,
 	}}
 	return orchestrator.NewOrchestrator(store, sc, nil)
@@ -76,9 +76,9 @@ func findCoverageFile(t *testing.T, files []orchestrator.CoverageFile, path stri
 func TestOrchestrator_Coverage_SingleMarker(t *testing.T) {
 	// 8 lines total; marker spans lines 2-7 → 4 interior lines (3,4,5,6)
 	content := "line1\n" +
-		"// D! id=cval range-start\n" +
+		"// d~start(+cval)\n" +
 		"a\nb\nc\nd\n" +
-		"// D! id=cval range-end\n" +
+		"// d~end(+cval)\n" +
 		"line8\n"
 	orch := newCoverageFixture(t,
 		[]core.Edge{testutil.NewLink("m.a", "cval")},
@@ -112,13 +112,13 @@ func TestOrchestrator_Coverage_NestedUnion(t *testing.T) {
 	// outer wraps lines 2-8 (interior 3..7 = 5 lines), inner wraps 4-6
 	// (interior 5 = 1 line) — union is 5 lines.
 	content := "l1\n" +
-		"// D! id=couter range-start\n" +
+		"// d~start(+couter)\n" +
 		"x\n" +
-		"// D! id=cinner range-start\n" +
+		"// d~start(+cinner)\n" +
 		"mid\n" +
-		"// D! id=cinner range-end\n" +
+		"// d~end(+cinner)\n" +
 		"y\n" +
-		"// D! id=couter range-end\n" +
+		"// d~end(+couter)\n" +
 		"l9\n"
 	orch := newCoverageFixture(t,
 		[]core.Edge{
@@ -149,9 +149,9 @@ func TestOrchestrator_Coverage_NestedUnion(t *testing.T) {
 // count toward CoveredLinked.
 func TestOrchestrator_Coverage_LinkedVsUnlinked(t *testing.T) {
 	content := "l1\n" +
-		"// D! id=clink range-start\nx\ny\n// D! id=clink range-end\n" +
+		"// d~start(+clink)\nx\ny\n// d~end(+clink)\n" +
 		"l5\n" +
-		"// D! id=cfree range-start\nz\n// D! id=cfree range-end\n" +
+		"// d~start(+cfree)\nz\n// d~end(+cfree)\n" +
 		"l8\nl9\nl10\n"
 	orch := newCoverageFixture(t,
 		[]core.Edge{testutil.NewLink("m.a", "clink")},
@@ -186,7 +186,7 @@ func TestOrchestrator_Coverage_LinkedVsUnlinked(t *testing.T) {
 // totals.
 func TestOrchestrator_Coverage_LanguageAgnostic(t *testing.T) {
 	mdContent := "# Doc\n" +
-		"<!-- D! id=cdoc range-start -->\nprose\n<!-- D! id=cdoc range-end -->\n" +
+		"<!-- d~start(+cdoc) -->\nprose\n<!-- d~end(+cdoc) -->\n" +
 		"tail\n"
 	orch := newCoverageFixture(t,
 		[]core.Edge{
@@ -228,13 +228,13 @@ func TestOrchestrator_Coverage_SpecsLinked(t *testing.T) {
 		},
 		[]core.Marker{markerAt("cval", "main.go", 1, 3)},
 		[]core.Spec{
-			testutil.NewSpecWithLocation("m.a", "h1", "main.drift.xml", 1),
-			testutil.NewSpecWithLocation("m.b", "h2", "main.drift.xml", 2),
-			testutil.NewSpecWithLocation("m.c", "h3", "main.drift.xml", 3),
+			testutil.NewSpecWithLocation("m.a", "h1", "main.drift.md", 1),
+			testutil.NewSpecWithLocation("m.b", "h2", "main.drift.md", 2),
+			testutil.NewSpecWithLocation("m.c", "h3", "main.drift.md", 3),
 		},
 		map[string]string{
-			"main.go":        "x\ny\n",
-			"main.drift.xml": "<main>\n<a/>\n<b/>\n</main>\n",
+			"main.go":       "x\ny\n",
+			"main.drift.md": "# main\n\n## a\n\n## b\n",
 		},
 	)
 	report, err := orch.Coverage(nil)
@@ -248,12 +248,12 @@ func TestOrchestrator_Coverage_SpecsLinked(t *testing.T) {
 	}
 }
 
-// TestOrchestrator_Coverage_SpecLines: unique .drift.xml files in the import
+// TestOrchestrator_Coverage_SpecLines: unique spec files in the import
 // chain contribute their raw line count to SpecLines, and do NOT appear in
 // the per-file list.
 func TestOrchestrator_Coverage_SpecLines(t *testing.T) {
 	dir := t.TempDir()
-	if err := os.WriteFile(filepath.Join(dir, "main.drift.xml"), []byte("<main>\n<spec id=\"a\">x</spec>\n</main>\n"), 0644); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "main.drift.md"), []byte("# main\n\n## a\n\nx\n"), 0644); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(filepath.Join(dir, "main.go"), []byte("a\nb\n"), 0644); err != nil {
@@ -261,18 +261,18 @@ func TestOrchestrator_Coverage_SpecLines(t *testing.T) {
 	}
 	store := &fakeStateStore{}
 	sc := &coverageScanner{dir: dir, result: scanner.ScanResult{
-		Specs:       []core.Spec{testutil.NewSpecWithLocation("m.a", "h", "main.drift.xml", 2)},
+		Specs:       []core.Spec{testutil.NewSpecWithLocation("m.a", "h", "main.drift.md", 2)},
 		FilesWalked: []string{"main.go"},
 	}}
 	orch := orchestrator.NewOrchestrator(store, sc, nil)
 	report, err := orch.Coverage(nil)
 	testutil.AssertNoError(t, err)
-	if report.Totals.SpecLines != 3 {
-		t.Fatalf("SpecLines = %d, want 3", report.Totals.SpecLines)
+	if report.Totals.SpecLines != 5 {
+		t.Fatalf("SpecLines = %d, want 5", report.Totals.SpecLines)
 	}
 	for _, cf := range report.Files {
-		if cf.Path == "main.drift.xml" {
-			t.Fatal(".drift.xml files must not appear in Files list")
+		if cf.Path == "main.drift.md" {
+			t.Fatal("spec files must not appear in Files list")
 		}
 	}
 }
@@ -280,7 +280,7 @@ func TestOrchestrator_Coverage_SpecLines(t *testing.T) {
 // TestOrchestrator_Coverage_EmptyAndZeroInterior: adjacent markers (no
 // interior lines) contribute 0; walked files with zero lines are reported.
 func TestOrchestrator_Coverage_EmptyAndZeroInterior(t *testing.T) {
-	content := "// D! id=cadj range-start\n// D! id=cadj range-end\n"
+	content := "// d~start(+cadj)\n// d~end(+cadj)\n"
 	orch := newCoverageFixture(t,
 		[]core.Edge{testutil.NewLink("m.a", "cadj")},
 		[]core.Marker{markerAt("cadj", "adj.go", 1, 2)},

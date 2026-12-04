@@ -1,6 +1,6 @@
 package output
 
-// D! id=opres range-start
+// d~start(+opres, :output_impl.presenter_interface)
 // Presenter is implemented by each output mode (Plain, Color, JSON). Each method
 // receives a typed Result and returns the rendered string. Presenters are pure:
 // no I/O, no state mutation, no command dispatch. The caller (cli.RunWithRender)
@@ -49,4 +49,4 @@ func Render(p Presenter, r Result) string {
 		return ""
 	}
 }
-// D! id=opres range-end
+// d~end(+opres)

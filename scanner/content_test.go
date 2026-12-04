@@ -1,180 +1,120 @@
 package scanner
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"testing"
 )
 
-// TestReadMarkerContent_R1SpecContract verifies ReadMarkerContent against the
-// literal spec contract in scanner.marker_content_read R1:
-//   startLine = "the line number (1-indexed) immediately after the range-start marker"
-//   endLine   = "the line number (1-indexed) of the range-end marker line itself"
-//   R1: return the half-open range [startLine, endLine-1], 1-indexed.
-//
-// The caller (orchestrator.writeBaseline) passes m.LineNumber (the range-start
-// marker's line) as startLine, NOT "the line immediately after". This test
-// exercises the spec's literal defined terms, not the caller's workaround.
-func TestReadMarkerContent_R1SpecContract(t *testing.T) {
-	dir := t.TempDir()
-	path := filepath.Join(dir, "sample.go")
+// Tests for ReadMarkerContent (scanner.marker_content_read). It reads the
+// region text by the 2.0 hash rule, so it must agree with the scanner.
 
-	// Line 1: package
-	// Line 2: (blank)
-	// Line 3: // D! id=foo range-start
-	// Line 4: content A
-	// Line 5: // D! id=foo range-end
-	content := "package main\n\n// D! id=foo range-start\ncontent A\n// D! id=foo range-end\n"
+func writeSample(t *testing.T, content string) string {
+	t.Helper()
+	path := filepath.Join(t.TempDir(), "sample.go")
 	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
 		t.Fatal(err)
 	}
+	return path
+}
 
-	// Per spec defined terms:
-	//   startLine = line immediately after range-start = 4
-	//   endLine   = line of range-end = 5
-	// R1: return [4, 4] = "content A\n"
-	got, err := ReadMarkerContent(path, 4, 5)
+func readContent(t *testing.T, path string, start, end int) string {
+	t.Helper()
+	got, err := ReadMarkerContent(path, start, end)
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := "content A\n"
-	if got != want {
-		t.Errorf("ReadMarkerContent(path, 4, 5) = %q, want %q\n"+
-			"Per spec R1: startLine=4 (line after range-start), endLine=5 (range-end line),\n"+
-			"half-open [4,4] should return line 4 only.", got, want)
+	return got
+}
+
+// TestReadMarkerContent_R1HalfOpen pins R1: the lines [startLine, endLine-1].
+func TestReadMarkerContent_R1HalfOpen(t *testing.T) {
+	path := writeSample(t, "package main\n\n// d~start(+foo, :m.a)\ncontent A\n// d~end(+foo)\n")
+	if got := readContent(t, path, 4, 5); got != "content A\n" {
+		t.Errorf("one line: got %q", got)
+	}
+	path = writeSample(t, "// d~start(+bar, :m.a)\nalpha\nbeta\ngamma\n// d~end(+bar)\n")
+	if got := readContent(t, path, 2, 5); got != "alpha\nbeta\ngamma\n" {
+		t.Errorf("three lines: got %q", got)
 	}
 }
 
-// TestReadMarkerContent_R1MultiLine verifies the half-open range with multiple
-// content lines, per the spec's defined terms.
-func TestReadMarkerContent_R1MultiLine(t *testing.T) {
-	dir := t.TempDir()
-	path := filepath.Join(dir, "sample.go")
-
-	// Line 1: // D! id=bar range-start
-	// Line 2: alpha
-	// Line 3: beta
-	// Line 4: gamma
-	// Line 5: // D! id=bar range-end
-	content := "// D! id=bar range-start\nalpha\nbeta\ngamma\n// D! id=bar range-end\n"
-	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
-		t.Fatal(err)
+// TestReadMarkerContent_R2DriftLines pins R2: on every Drift line in the
+// range (nested, multi-line, and ignore declarations), the text from the
+// sigil on is dropped, and the result equals the scanner's region text.
+func TestReadMarkerContent_R2DriftLines(t *testing.T) {
+	src := "// d~start(+outer, :m.a)\n" + // 1
+		"x := 1\n" + // 2
+		"/* d~start(+inner,\n" + // 3
+		"   d~ :m.b) */\n" + // 4
+		"y := 2\n" + // 5
+		"keep // d~end(+inner)\n" + // 6
+		"// d~ignoreStart()\n" + // 7
+		"z := 3\n" + // 8
+		"// d~ignoreEnd()\n" + // 9
+		"// d~end(+outer)\n" // 10
+	path := writeSample(t, src)
+	got := readContent(t, path, 2, 10)
+	want := "x := 1\n/* \n   \ny := 2\nkeep // \n// \nz := 3\n// \n"
+	if got != want {
+		t.Fatalf("got %q, want %q", got, want)
 	}
-
-	// startLine = 2 (line after range-start), endLine = 5 (range-end line)
-	// R1: [2, 4] = "alpha\nbeta\ngamma\n"
-	got, err := ReadMarkerContent(path, 2, 5)
+	decls, err := ParseDeclarations(path, []byte(src))
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := "alpha\nbeta\ngamma\n"
-	if got != want {
-		t.Errorf("ReadMarkerContent(path, 2, 5) = %q, want %q", got, want)
+	for _, d := range decls {
+		if c := readContent(t, path, d.RegionStartLine, d.EndLine); c != d.Content {
+			t.Errorf("+%s: ReadMarkerContent %q, scanner %q", d.ID, c, d.Content)
+		}
 	}
 }
 
-// TestReadMarkerContent_R2NestedBlanking verifies nested marker declarations
-// are blanked (R2), per the spec's defined terms for startLine/endLine.
-func TestReadMarkerContent_R2NestedBlanking(t *testing.T) {
-	dir := t.TempDir()
-	path := filepath.Join(dir, "sample.go")
-
-	// Line 1: // D! id=outer range-start
-	// Line 2: before
-	// Line 3: // D! id=inner range-start
-	// Line 4: inner-content
-	// Line 5: // D! id=inner range-end
-	// Line 6: after
-	// Line 7: // D! id=outer range-end
-	content := "// D! id=outer range-start\nbefore\n// D! id=inner range-start\ninner-content\n// D! id=inner range-end\nafter\n// D! id=outer range-end\n"
-	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
-		t.Fatal(err)
-	}
-
-	// startLine = 2, endLine = 7
-	// Lines [2, 6] = before, (blanked inner range-start), inner-content, (blanked inner range-end), after
-	got, err := ReadMarkerContent(path, 2, 7)
-	if err != nil {
-		t.Fatal(err)
-	}
-	// Nested marker declarations stripped from "D!" to end of line; comment prefix preserved.
-	// The "// " prefix before "D!" is preserved.
-	want := "before\n// \ninner-content\n// \nafter\n"
-	if got != want {
-		t.Errorf("ReadMarkerContent nested blanking = %q, want %q", got, want)
-	}
-}
-
-// TestReadMarkerContent_R3PastEOF verifies R3: range past end of file returns
-// available lines without error.
+// TestReadMarkerContent_R3PastEOF pins R3: a range past the end of the file
+// returns only the lines that exist.
 func TestReadMarkerContent_R3PastEOF(t *testing.T) {
-	dir := t.TempDir()
-	path := filepath.Join(dir, "sample.go")
-
-	// Line 1: // D! id=z range-start
-	// Line 2: only
-	// (no range-end in file — but caller may pass an endLine beyond EOF)
-	content := "// D! id=z range-start\nonly\n"
-	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
-		t.Fatal(err)
-	}
-
-	// startLine = 2, endLine = 10 (past EOF)
-	got, err := ReadMarkerContent(path, 2, 10)
-	if err != nil {
-		t.Fatalf("R3: unexpected error: %v", err)
-	}
-	want := "only\n"
-	if got != want {
-		t.Errorf("R3: ReadMarkerContent(path, 2, 10) = %q, want %q", got, want)
+	path := writeSample(t, "// d~start(+a, :m.a)\nline two\nline three\n// d~end(+a)\n")
+	if got := readContent(t, path, 2, 10); got != "line two\nline three\n// \n" {
+		t.Errorf("got %q", got)
 	}
 }
 
-// TestReadMarkerContent_R4EmptyReturnsEmpty verifies R4: empty result is the
-// empty string (no trailing newline).
-func TestReadMarkerContent_R4EmptyReturnsEmpty(t *testing.T) {
-	dir := t.TempDir()
-	path := filepath.Join(dir, "sample.go")
-
-	// Line 1: // D! id=e range-start
-	// Line 2: // D! id=e range-end
-	// startLine = 2, endLine = 2 → [2, 1] is empty
-	content := "// D! id=e range-start\n// D! id=e range-end\n"
-	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
-		t.Fatal(err)
-	}
-
-	got, err := ReadMarkerContent(path, 2, 2)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got != "" {
-		t.Errorf("R4: empty range returned %q, want %q", got, "")
+// TestReadMarkerContent_R4Empty pins R4: an empty range is the empty string.
+func TestReadMarkerContent_R4Empty(t *testing.T) {
+	path := writeSample(t, "// d~start(+e, :m.a)\n// d~end(+e)\n")
+	if got := readContent(t, path, 2, 2); got != "" {
+		t.Errorf("got %q, want empty", got)
 	}
 }
 
-// TestReadMarkerContent_CallerConvention verifies the caller's convention
-// (startLine = m.LineNumber+1, the line after the range-start marker).
-// This matches the spec's defined terms and the orchestrator/build callers.
+// TestReadMarkerContent_CallerConvention pins the caller convention: the
+// orchestrator passes the scanned marker's LineNumber+1 and EndLineNumber.
 func TestReadMarkerContent_CallerConvention(t *testing.T) {
 	dir := t.TempDir()
-	path := filepath.Join(dir, "sample.go")
-
-	// Line 1: // D! id=foo range-start
-	// Line 2: content A
-	// Line 3: // D! id=foo range-end
-	content := "// D! id=foo range-start\ncontent A\n// D! id=foo range-end\n"
-	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
-		t.Fatal(err)
+	write := func(name, content string) {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(content), 0o644); err != nil {
+			t.Fatal(err)
+		}
 	}
-
-	// Caller passes m.LineNumber+1=2 (line after range-start), m.EndLineNumber=3 (range-end line).
-	got, err := ReadMarkerContent(path, 2, 3)
+	write("main.drift.md", "# main\n\n## a\n\nA.\n")
+	write("x.go", "package x\n// d~start(+cc,\n// d~ :main.a)\nbody\n// d~end(+cc)\n")
+	res, err := NewFileScanner(dir).Scan()
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := "content A\n"
-	if got != want {
-		t.Errorf("caller convention ReadMarkerContent(path, 2, 3) = %q, want %q", got, want)
+	m := res.Markers[0]
+	got := readContent(t, filepath.Join(dir, "x.go"), m.LineNumber+1, m.EndLineNumber)
+	if got != "body\n" || sha1Hex(got) != m.Hash {
+		t.Errorf("got %q (hash match %v)", got, sha1Hex(got) == m.Hash)
+	}
+}
+
+// TestReadMarkerContent_DeclarationError pins that a declaration error in the
+// file is returned.
+func TestReadMarkerContent_DeclarationError(t *testing.T) {
+	path := writeSample(t, "// d~start(+a, :m.a)\nbody\n")
+	if _, err := ReadMarkerContent(path, 2, 3); !errors.Is(err, ErrDeclaration) {
+		t.Fatalf("err = %v, want ErrDeclaration", err)
 	}
 }

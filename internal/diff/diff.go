@@ -2,7 +2,7 @@ package diff
 
 import "strings"
 
-// D! id=dunif range-start
+// d~start(+dunif, :diff.unified_format)
 
 // UnifiedDiff returns a unified-diff style string comparing old and new.
 // Uses LCS-based algorithm with 3 lines of context. Returns empty string
@@ -251,9 +251,9 @@ func itoa(n int) string {
 	return string(buf[i:])
 }
 
-// D! id=dunif range-end
+// d~end(+dunif)
 
-// D! id=dfmt range-start
+// d~start(+dfmt, :diff.range_format)
 
 func formatHunkHeader(oldStart, oldCount, newStart, newCount int) string {
 	return formatRange("@@ -", oldStart, oldCount) + formatRange(" +", newStart, newCount) + " @@"
@@ -269,4 +269,4 @@ func formatRange(prefix string, start, count int) string {
 	return prefix + itoa(start) + "," + itoa(count)
 }
 
-// D! id=dfmt range-end
+// d~end(+dfmt)

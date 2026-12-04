@@ -13,7 +13,7 @@ import (
 )
 
 // setupCoverageProject builds a small drift project:
-//   - main.drift.xml with three specs (two linked, one orphan)
+//   - main.drift.md importing m.drift.md with three specs (two linked, one orphan)
 //   - code.go with a linked marker (3 interior lines)
 //   - doc.md with a linked marker (1 interior line)
 //   - plain.go and a clean subtree (lib/) with no markers
@@ -22,19 +22,16 @@ import (
 func setupCoverageProject(t *testing.T) string {
 	t.Helper()
 	dir := t.TempDir()
-	testutil.WriteSpecFile(t, dir, "main.drift.xml",
-		`<module name="m">
-<spec id="validate">Validate input.</spec>
-<spec id="doc">Document the validation flow.</spec>
-<spec id="orphan">Nobody wraps this one.</spec>
-</module>`)
+	for name, content := range testutil.ModuleSpecFiles("m", [2]string{"validate", "Validate input."}, [2]string{"doc", "Document the validation flow."}, [2]string{"orphan", "Nobody wraps this one."}) {
+		testutil.WriteSpecFile(t, dir, name, content)
+	}
 	testutil.WriteCodeFile(t, dir, "code.go",
 		"package main\n"+
-			"// D! id=cval range-start\n"+
+			"// d~start(+cval, :m.validate)\n"+
 			"func validate() {}\n"+
 			"func helper() {}\n"+
 			"func helper2() {}\n"+
-			"// D! id=cval range-end\n"+
+			"// d~end(+cval)\n"+
 			"// tail\n")
 	testutil.WriteCodeFile(t, dir, "plain.go", "package main\n\nfunc plain() {}\n")
 	if err := os.Mkdir(filepath.Join(dir, "lib"), 0755); err != nil {
@@ -43,9 +40,9 @@ func setupCoverageProject(t *testing.T) string {
 	testutil.WriteCodeFile(t, filepath.Join(dir, "lib"), "util.go", "package lib\n")
 	testutil.WriteSpecFile(t, dir, "doc.md",
 		"# Doc\n"+
-			"<!-- D! id=cdoc range-start -->\n"+
+			"<!-- d~start(+cdoc, :m.doc) -->\n"+
 			"prose line\n"+
-			"<!-- D! id=cdoc range-end -->\n"+
+			"<!-- d~end(+cdoc) -->\n"+
 			"tail\n")
 
 	run := func(args ...string) (string, int) {
@@ -53,12 +50,6 @@ func setupCoverageProject(t *testing.T) string {
 	}
 	if out, code := run("init"); code != 0 {
 		t.Fatalf("init: code=%d out=%s", code, out)
-	}
-	if out, code := run("link", "cval", "m.validate"); code != 0 {
-		t.Fatalf("link cval: code=%d out=%s", code, out)
-	}
-	if out, code := run("link", "cdoc", "m.doc"); code != 0 {
-		t.Fatalf("link cdoc: code=%d out=%s", code, out)
 	}
 	out, code := run("todo")
 	// Resolve the NODE_ADDED closures one at a time until clean. The fixture
@@ -133,11 +124,11 @@ func TestCoverage_ExitAlwaysZero(t *testing.T) {
 
 	// Mutate a marker region to create drift (inside the cval range).
 	mutated := "package main\n" +
-		"// D! id=cval range-start\n" +
+		"// d~start(+cval, :m.validate)\n" +
 		"func validate() CHANGED {}\n" +
 		"func helper() {}\n" +
 		"func helper2() {}\n" +
-		"// D! id=cval range-end\n" +
+		"// d~end(+cval)\n" +
 		"// tail\n"
 	if err := os.WriteFile(filepath.Join(dir, "code.go"), []byte(mutated), 0644); err != nil {
 		t.Fatal(err)
@@ -232,8 +223,8 @@ func TestCoverage_JSONShape(t *testing.T) {
 	if _, ok := byPath["lib/util.go"]; !ok {
 		t.Fatalf("lib/util.go missing from JSON files array (all walked files expected)")
 	}
-	if _, ok := byPath["main.drift.xml"]; ok {
-		t.Fatalf(".drift.xml must not appear in files array")
+	if _, ok := byPath["m.drift.md"]; ok {
+		t.Fatalf("spec files must not appear in files array")
 	}
 	for _, f := range doc.Files {
 		if f.Path == "code.go" && (f.CoveredAny != 3 || f.LinkedMarkers != 1) {
@@ -249,8 +240,9 @@ func TestCoverage_JSONShape(t *testing.T) {
 	if tot.TotalLines != 16 || tot.CoveredAny != 4 || tot.CoveredLinked != 4 {
 		t.Fatalf("line totals = %+v, want total 16 covered 4/4", tot)
 	}
-	if tot.SpecLines != 5 {
-		t.Fatalf("specLines = %d, want 5", tot.SpecLines)
+	// m.drift.md: the module heading plus 4 lines for each of 3 specs.
+	if tot.SpecLines != 13 {
+		t.Fatalf("specLines = %d, want 13", tot.SpecLines)
 	}
 	if tot.SpecsTotal != 3 || tot.SpecsLinked != 2 {
 		t.Fatalf("spec counts = %d/%d, want 3/2", tot.SpecsTotal, tot.SpecsLinked)

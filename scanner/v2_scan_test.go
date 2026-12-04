@@ -1,6 +1,7 @@
-// Tests for the 2.0 scan mode (scanner/v2.drift.md): FileScanner.WithV2
-// reads Markdown specs and d~ declarations, returns links as edges, and
-// rejects XML spec files. The 1.x mode is covered by the other scanner tests.
+// Tests for the 2.0 scan mode (scanner/v2.drift.md): the default
+// FileScanner reads Markdown specs and d~ declarations, returns links as
+// edges, and rejects XML spec files. WithOneX reads the 1.x format for the
+// migration; cli/migrate_test.go covers it end to end.
 package scanner_test
 
 import (
@@ -30,7 +31,7 @@ func writeTree(t *testing.T, files map[string]string) string {
 
 func scanV2(t *testing.T, dir string) (scanner.ScanResult, error) {
 	t.Helper()
-	return scanner.NewFileScanner(dir).WithV2().Scan()
+	return scanner.NewFileScanner(dir).Scan()
 }
 
 const v2Main = "# main\n\n## Imports\n\n- [core](./core.drift.md)\n"
@@ -152,7 +153,8 @@ func TestScanV2_DeclarationErrors(t *testing.T) {
 }
 
 // TestScanV2_OneXLinesIgnored pins that 2.0 mode does not read 1.x marker
-// lines, and that 1.x mode does not read declarations.
+// lines, and that WithOneX reads XML spec files and 1.x marker lines but not
+// declarations (scan2.one_x).
 func TestScanV2_OneXLinesIgnored(t *testing.T) {
 	dir := writeTree(t, map[string]string{
 		"main.drift.md": "# main\n",
@@ -163,11 +165,14 @@ func TestScanV2_OneXLinesIgnored(t *testing.T) {
 		t.Fatalf("2.0 mode read a 1.x marker: %+v %v", res.Markers, err)
 	}
 	dir = writeTree(t, map[string]string{
-		"main.drift.md": "# main\n",
-		"x.go":          "// d~start(+a)\nx\n// d~end(+a)\n",
+		"main.drift.xml": "<main><spec id=\"a\">A.</spec></main>",
+		"x.go":           "// d~start(+a)\nx\n// d~end(+a)\n// D! id=old range-start\ny\n// D! id=old range-end\n",
 	})
-	res, err = scanner.NewFileScanner(dir).Scan()
-	if err != nil || len(res.Markers) != 0 {
-		t.Fatalf("1.x mode read a declaration: %+v %v", res.Markers, err)
+	res, err = scanner.NewFileScanner(dir).WithOneX().Scan()
+	if err != nil || len(res.Markers) != 1 || res.Markers[0].ID != "old" {
+		t.Fatalf("1.x mode: want only the 1.x marker: %+v %v", res.Markers, err)
+	}
+	if len(res.Specs) != 1 || res.Specs[0].ID != "main.a" || len(res.Edges) != 0 {
+		t.Fatalf("1.x mode: specs %+v edges %+v", res.Specs, res.Edges)
 	}
 }

@@ -8,7 +8,7 @@ write the spec, write the code, place the marker, link it, and verify
 everything is clean. This is the workflow you'll use every time the
 agent adds something new.
 
-<!-- D! id=docfeat range-start -->
+<!-- d~start(+docfeat, :docs.chapter_04_add_feature) -->
 
 ## Prompt the agent
 
@@ -26,14 +26,14 @@ scanner can verify against the code.
 
 The agent adds the spec to `app.drift.xml`:
 
-<!-- D! instruction=ignore-span-start -->
+<!-- d~ignoreStart() -->
 ```xml
 <spec id="delete_todo">
   Delete a todo item. Only the owner can delete their own todo.
   Returns an error if the requester is not the owner.
 </spec>
 ```
-<!-- D! instruction=ignore-span-end -->
+<!-- d~ignoreEnd() -->
 
 You might wonder: what makes a good spec? The answer is specificity
 without brittleness. "Only the owner can delete" is verifiable and
@@ -45,7 +45,7 @@ properly" is too vague to verify at all.
 
 The agent writes the implementing code and wraps it with a marker:
 
-<!-- D! instruction=ignore-span-start -->
+<!-- d~ignoreStart() -->
 ```python
 # D! id=dtodo range-start
 def delete_todo(todo_id, requester_id):
@@ -57,7 +57,7 @@ def delete_todo(todo_id, requester_id):
     todos.remove(todo)
 # D! id=dtodo range-end
 ```
-<!-- D! instruction=ignore-span-end -->
+<!-- d~ignoreEnd() -->
 
 The marker wraps the entire implementation region. The shortcode
 `dtodo` contains no dot. The scanner hashes the lines between the
@@ -80,11 +80,11 @@ inside the marker will produce a closure for the agent to review.
 That's it. The agent handled the entire feature, from prompt to
 tracked implementation.
 
-<!-- D! id=docfeat range-end -->
+<!-- d~end(+docfeat) -->
 
 ## Try it yourself
 
-<!-- D! id=docfeat_ex range-start -->
+<!-- d~start(+docfeat_ex, :docs.chapter_04_add_feature) -->
 
 **Goal:** Prompt your agent to add another feature to the todo app -
 maybe "mark a todo as complete" or "edit the todo title." Watch it
@@ -93,10 +93,10 @@ write the spec, place the marker, link them, and run `drift todo`.
 **Verify:** The agent's `drift todo` reports "No changes detected" with
 the spec and marker counts incremented.
 
-<!-- D! id=docfeat_ex range-end -->
+<!-- d~end(+docfeat_ex) -->
 
 ---
 
-<!-- D! id=docnav4 range-start -->
+<!-- d~start(+docnav4, :docs.page_navigation) -->
 [&larr; How to add drift to a project](03-how-to-add-drift-to-a-project.md) | [Index](index.md) | [How to fix a bug &rarr;](05-how-to-fix-a-bug.md)
-<!-- D! id=docnav4 range-end -->
+<!-- d~end(+docnav4) -->

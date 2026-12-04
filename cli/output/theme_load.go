@@ -1,6 +1,6 @@
 package output
 
-// D! id=otload range-start
+// d~start(+otload, :output.custom_theme, :output_impl.theme_loader)
 
 import (
 	"encoding/xml"
@@ -78,4 +78,4 @@ func LoadCustomTheme(sess *fileio.Session) (Theme, error) {
 	return ParseCustomTheme(data)
 }
 
-// D! id=otload range-end
+// d~end(+otload)

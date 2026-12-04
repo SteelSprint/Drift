@@ -9,7 +9,7 @@ import (
 	"strings"
 )
 
-// D! id=ctypes range-start
+// d~start(+ctypes, :core.algorithm_types)
 type CoreAlgorithm struct{}
 
 func NewCoreAlgorithm() *CoreAlgorithm {
@@ -155,9 +155,9 @@ var (
 	ErrBrokenEdgeNotResettable = errors.New("closure contains only broken-edge events, which require scan fix")
 )
 
-// D! id=ctypes range-end
+// d~end(+ctypes)
 
-// D! id=cval range-start
+// d~start(+cval, :core.validate, :principles.specs_are_truth)
 func (ctx CoreAlgorithmContext) Validate() error {
 	seenSpecIDs := make(map[string]bool, len(ctx.Specs))
 	for _, spec := range ctx.Specs {
@@ -199,9 +199,9 @@ func (ctx CoreAlgorithmContext) Validate() error {
 	return nil
 }
 
-// D! id=cval range-end
+// d~end(+cval)
 
-// D! id=crfv range-start
+// d~start(+crfv, :core.validate)
 // DetectEdgeCycle reports the first directed cycle among spec-spec edges as
 // an error wrapping ErrEdgeCycle. Marker edges are ignored (markers cannot
 // be cited, so they cannot participate in a cycle). Exported for the
@@ -300,9 +300,9 @@ func isSpecID(id string) bool {
 	return strings.Index(id[first+1:], ".") < 0
 }
 
-// D! id=crfv range-end
+// d~end(+crfv)
 
-// D! id=cscn range-start
+// d~start(+cscn, :core.scan_coverage)
 func validateScanCoversAllNodes(scan Scan, specs []Spec, markers []Marker) error {
 	for _, spec := range specs {
 		if _, ok := scan.SpecHashes[spec.ID]; !ok {
@@ -341,9 +341,9 @@ func validateScanCoversAllNodes(scan Scan, specs []Spec, markers []Marker) error
 	return nil
 }
 
-// D! id=cscn range-end
+// d~end(+cscn)
 
-// D! id=ceval range-start
+// d~start(+ceval, :core.evaluate_state)
 func (algorithm *CoreAlgorithm) EvaluateState(ctx CoreAlgorithmContext) (EvaluatedState, error) {
 	if err := ctx.Validate(); err != nil {
 		return EvaluatedState{}, err
@@ -358,9 +358,9 @@ func (algorithm *CoreAlgorithm) EvaluateState(ctx CoreAlgorithmContext) (Evaluat
 	}
 }
 
-// D! id=ceval range-end
+// d~end(+ceval)
 
-// D! id=ctodo range-start
+// d~start(+ctodo, :core.todo_action)
 func (algorithm *CoreAlgorithm) evaluateTodoAction(ctx CoreAlgorithmContext, action TodoAction) (EvaluatedState, error) {
 	if err := validateScanCoversAllNodes(action.Scan, ctx.Specs, ctx.Markers); err != nil {
 		return EvaluatedState{}, err
@@ -377,9 +377,9 @@ func (algorithm *CoreAlgorithm) evaluateTodoAction(ctx CoreAlgorithmContext, act
 	}, nil
 }
 
-// D! id=ctodo range-end
+// d~end(+ctodo)
 
-// D! id=coreach range-start
+// d~start(+coreach, :core.reachability)
 
 // DeriveOrphans returns the IDs of specs that have no path from any marker,
 // sorted ascending. A spec is reachable iff some marker links to it directly
@@ -444,9 +444,9 @@ func DeriveOrphans(specs []Spec, scanEdges []Edge) []string {
 	return orphans
 }
 
-// D! id=coreach range-end
+// d~end(+coreach)
 
-// D! id=clinks range-start
+// d~start(+clinks, :links.link_edges)
 
 // LinkEdges returns the marker-to-spec edges in edges, in their order. The
 // From side of a link is a marker: its ID has no dot.
@@ -460,9 +460,9 @@ func LinkEdges(edges []Edge) []Edge {
 	return out
 }
 
-// D! id=clinks range-end
+// d~end(+clinks)
 
-// D! id=crst range-start
+// d~start(+crst, :core.reset_action)
 // evaluateResetClosureAction locates the closure by hash in the
 // freshly-derived set, then applies each of its events to baseline.
 // Broken-edge-only closures are refused (require scan fix).
@@ -555,9 +555,9 @@ func (algorithm *CoreAlgorithm) evaluateResetClosureAction(ctx CoreAlgorithmCont
 	}, nil
 }
 
-// D! id=crst range-end
+// d~end(+crst)
 
-// D! id=cdrv range-start
+// d~start(+cdrv, :core.provenance_closure, :links.link_edges)
 // DeriveClosures implements the provenance-closure algorithm:
 //
 //  1. SEEDS — collect drift events. Each event has a seed node (the citer
@@ -858,9 +858,9 @@ func eventLess(a, b DriftEvent) bool {
 	return a.NewHash < b.NewHash
 }
 
-// D! id=cdrv range-end
+// d~end(+cdrv)
 
-// D! id=cid range-start
+// d~start(+cid, :core.closure_identity)
 // canonicalEdgeKey returns an undirected canonicalization of an edge's
 // endpoints: min(from,to) + separator + max(from,to). Two edges that
 // differ only in direction produce the same key.
@@ -898,9 +898,9 @@ func makeNodeRef(id string, specsByID map[string]*Spec, markersByID map[string]*
 	return NodeRef{ID: id}
 }
 
-// D! id=cid range-end
+// d~end(+cid)
 
-// D! id=ccopy range-start
+// d~start(+ccopy, :core.copy_helpers)
 // --- helpers ---
 
 func copySpecsToMutableMap(specs []Spec) map[string]*Spec {
@@ -937,9 +937,9 @@ func markersFromMutableMap(markersByID map[string]*Marker) []Marker {
 	return out
 }
 
-// D! id=ccopy range-end
+// d~end(+ccopy)
 
-// D! id=cedge range-start
+// d~start(+cedge, :core.edge_helpers)
 func addEdgeIfMissing(edges []Edge, e Edge) []Edge {
 	for _, existing := range edges {
 		if existing == e {
@@ -975,4 +975,4 @@ func removeEdge(edges []Edge, target Edge) []Edge {
 	return out
 }
 
-// D! id=cedge range-end
+// d~end(+cedge)

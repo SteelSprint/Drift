@@ -13,7 +13,7 @@ import (
 	"drift/statestore"
 )
 
-// D! id=tcon range-start
+// d~start(+tcon, :testutil.constructors)
 
 func NewSpec(id string, hash string) core.Spec {
 	return core.Spec{ID: id, Hash: hash, Filepath: id + ".xml", LineNumber: 10}
@@ -42,9 +42,9 @@ func NewRef(fromSpec, toSpec string) core.Edge {
 	return core.Edge{From: fromSpec, To: toSpec}
 }
 
-// D! id=tcon range-end
+// d~end(+tcon)
 
-// D! id=tassert range-start
+// d~start(+tassert, :testutil.assertions)
 
 func AssertNoError(t *testing.T, err error) {
 	t.Helper()
@@ -164,18 +164,18 @@ func AssertStateEquals(t *testing.T, got, want statestore.State) {
 	}
 }
 
-// D! id=tassert range-end
+// d~end(+tassert)
 
-// D! id=tsha range-start
+// d~start(+tsha, :testutil.sha1_helper)
 
 func ExpectedSha1Hex(content string) string {
 	h := sha1.Sum([]byte(content))
 	return fmt.Sprintf("%x", h)
 }
 
-// D! id=tsha range-end
+// d~end(+tsha)
 
-// D! id=tfind range-start
+// d~start(+tfind, :testutil.finders)
 
 func FindScanResultSpec(results []core.Spec, id string) (core.Spec, bool) {
 	for _, s := range results {
@@ -195,9 +195,9 @@ func FindScanResultMarker(results []core.Marker, id string) (core.Marker, bool) 
 	return core.Marker{}, false
 }
 
-// D! id=tfind range-end
+// d~end(+tfind)
 
-// D! id=tfix range-start
+// d~start(+tfix, :testutil.fixtures)
 
 func WriteSpecFile(t *testing.T, dir, name, content string) {
 	t.Helper()
@@ -223,9 +223,9 @@ func WriteIgnoreFile(t *testing.T, dir, content string) {
 	}
 }
 
-// D! id=tfix range-end
+// d~end(+tfix)
 
-// D! id=tfind2 range-start
+// d~start(+tfind2, :testutil.finders)
 
 func FindSpecInEvaluatedState(t *testing.T, state core.EvaluatedState, id string) core.Spec {
 	t.Helper()
@@ -284,9 +284,9 @@ func FindClosureContainingNode(t *testing.T, state core.EvaluatedState, nodeID s
 	return core.Closure{}
 }
 
-// D! id=tfind2 range-end
+// d~end(+tfind2)
 
-// D! id=tassert2 range-start
+// d~start(+tassert2, :testutil.assertions)
 
 // AssertNodeInClosure asserts the closure has a node with the given ID.
 func AssertNodeInClosure(t *testing.T, c core.Closure, nodeID string) {
@@ -333,4 +333,4 @@ func AssertEdgesResolve(t *testing.T, state statestore.State) {
 	}
 }
 
-// D! id=tassert2 range-end
+// d~end(+tassert2)

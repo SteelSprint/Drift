@@ -16,7 +16,7 @@ import (
 	"drift/core"
 )
 
-// D! id=scode range-start
+// d~start(+scode, :principles.language_agnostic, :scanner.text_file_detection)
 
 // binaryExtensions is a blocklist of file extensions that are virtually always
 // binary. The scanner skips these without reading them (fast path). Anything
@@ -85,9 +85,9 @@ func isTextFile(path string) bool {
 	return !bytes.Contains(buf[:n], []byte{0})
 }
 
-// D! id=scode range-end
+// d~end(+scode)
 
-// D! id=mregex range-start
+// d~start(+mregex, :scanner.marker_id_format, :scanner.range_markers)
 // markerPattern matches D! id=<shortcode> followed by a REQUIRED range-start
 // or range-end suffix. The shortcode must be a valid identifier: alphanumeric
 // plus underscores (no dots, no punctuation). This prevents documentation
@@ -96,18 +96,18 @@ func isTextFile(path string) bool {
 // bare `D! id=foo` without a range is not matched.
 var markerPattern = regexp.MustCompile(`D!\s+id=([A-Za-z][A-Za-z0-9_]*)\s+(range-start|range-end)`)
 
-// D! id=mregex range-end
+// d~end(+mregex)
 
-// D! id=signor range-start
+// d~start(+signor, :scanner.ignore_span)
 // ignoreSpanPattern matches the ignore-span directives that suppress marker
 // detection for documentation regions containing example marker syntax.
 // A pair (ignore-span-start ... ignore-span-end) brackets lines that the
 // scanner skips when looking for markers. See scanner.ignore_span.
 var ignoreSpanPattern = regexp.MustCompile(`D!\s+instruction=(ignore-span-start|ignore-span-end)`)
 
-// D! id=signor range-end
+// d~end(+signor)
 
-// D! id=sint range-start
+// d~start(+sint, :scan2.one_x, :scan2.spec_files, :scanner.scanner_interface)
 type ScanResult struct {
 	Specs       []core.Spec
 	Markers     []core.Marker
@@ -130,9 +130,10 @@ type FileScanner struct {
 	v2  bool // 2.0 format: Markdown specs and declarations (see scan2.spec_files)
 }
 
-// WithV2 switches the scanner to the 2.0 format and returns it.
-func (s *FileScanner) WithV2() *FileScanner {
-	s.v2 = true
+// WithOneX switches the scanner to the 1.x format and returns it. Only the
+// migration uses it, to read a 1.x project (see scan2.one_x).
+func (s *FileScanner) WithOneX() *FileScanner {
+	s.v2 = false
 	return s
 }
 
@@ -141,17 +142,18 @@ func errXMLIn2(path string) error {
 	return fmt.Errorf("%s: XML spec files are not supported in 2.0. Run `drift doctor version-migrate`.", path)
 }
 
+// NewFileScanner returns a scanner for the 2.0 format.
 func NewFileScanner(dir string) *FileScanner {
-	return &FileScanner{dir: dir}
+	return &FileScanner{dir: dir, v2: true}
 }
 
 func (s *FileScanner) Dir() string {
 	return s.dir
 }
 
-// D! id=sint range-end
+// d~end(+sint)
 
-// D! id=sscn2 range-start
+// d~start(+sscn2, :scan2.links, :scanner.scan_orchestration)
 func (s *FileScanner) Scan() (ScanResult, error) {
 	ignore, err := loadDriftIgnore(s.dir)
 	if err != nil {
@@ -183,9 +185,9 @@ func (s *FileScanner) Scan() (ScanResult, error) {
 	return ScanResult{Specs: specs, Markers: markers, Edges: edges, FilesWalked: walked, UnimportedSpecFiles: unimported}, nil
 }
 
-// D! id=sscn2 range-end
+// d~end(+sscn2)
 
-// D! id=sxmld range-start
+// d~start(+sxmld, :scanner.spec_xml_types)
 type specFileXML struct {
 	XMLName xml.Name
 	Name    string       `xml:"name,attr"`
@@ -205,9 +207,9 @@ type specElem struct {
 	Content string     `xml:",innerxml"`
 }
 
-// D! id=sxmld range-end
+// d~end(+sxmld)
 
-// D! id=sspec range-start
+// d~start(+sspec, :scan2.spec_files, :scanner.spec_discovery)
 func (s *FileScanner) scanSpecs() ([]core.Spec, []core.Edge, []string, error) {
 	mainXML := filepath.Join(s.dir, "main.drift.xml")
 	mainMD := filepath.Join(s.dir, "main.drift.md")
@@ -259,9 +261,9 @@ func fileExists(path string) bool {
 	return err == nil
 }
 
-// D! id=sspec range-end
+// d~end(+sspec)
 
-// D! id=smdload range-start
+// d~start(+smdload, :markdown.entry_file, :markdown.imports_section, :scan2.spec_files)
 type importLoader struct {
 	seenIDs     map[string]bool
 	seenFiles   map[string]bool
@@ -357,9 +359,9 @@ func (l *importLoader) resolveMarkdownRefs() []core.Edge {
 	return edges
 }
 
-// D! id=smdload range-end
+// d~end(+smdload)
 
-// D! id=simpl range-start
+// d~start(+simpl, :scan2.spec_files, :scanner.import_loader)
 func (l *importLoader) load(absPath string) ([]core.Spec, []core.Edge, error) {
 	absPath, err := filepath.Abs(absPath)
 	if err != nil {
@@ -412,11 +414,11 @@ func (l *importLoader) load(absPath string) ([]core.Spec, []core.Edge, error) {
 		return nil, nil, fmt.Errorf("%s: expected <main> or <module> root element, got <%s>", absPath, file.XMLName.Local)
 	}
 
-	// D! id=swrap range-start
+	// d~start(+swrap, :scanner.specs_wrapper_rejection)
 	if len(file.Wrapped) > 0 {
 		return nil, nil, fmt.Errorf("%s: found <spec> elements nested inside a <specs> wrapper — specs must be direct children of <%s>, not inside <specs>", absPath, file.XMLName.Local)
 	}
-	// D! id=swrap range-end
+	// d~end(+swrap)
 
 	var moduleName string
 	if isMain {
@@ -447,22 +449,22 @@ func (l *importLoader) load(absPath string) ([]core.Spec, []core.Edge, error) {
 				break
 			}
 		}
-		// D! id=smiss range-start
+		// d~start(+smiss, :scanner.missing_id)
 		if id == "" {
 			return nil, nil, fmt.Errorf("%s: spec element missing id attribute", absPath)
 		}
-		// D! id=smiss range-end
-		// D! id=sidfmt range-start
+		// d~end(+smiss)
+		// d~start(+sidfmt, :scanner.spec_id_format)
 		if strings.Contains(id, ".") {
 			return nil, nil, fmt.Errorf("%s: spec id %q must not contain a dot (dots are reserved for module qualification)", absPath, id)
 		}
-		// D! id=sidfmt range-end
+		// d~end(+sidfmt)
 		qualifiedID := moduleName + "." + id
-		// D! id=sdups range-start
+		// d~start(+sdups, :scanner.duplicate_spec)
 		if l.seenIDs[qualifiedID] {
 			return nil, nil, fmt.Errorf("duplicate spec id %q", qualifiedID)
 		}
-		// D! id=sdups range-end
+		// d~end(+sdups)
 		l.seenIDs[qualifiedID] = true
 		canonical, refTargets, err := processSpecContent(elem.Content)
 		if err != nil {
@@ -508,9 +510,9 @@ func (l *importLoader) load(absPath string) ([]core.Spec, []core.Edge, error) {
 	return specs, edges, nil
 }
 
-// D! id=simpl range-end
+// d~end(+simpl)
 
-// D! id=smark range-start
+// d~start(+smark, :scan2.links, :scan2.markers, :scan2.spec_files, :scanner.files_walked, :scanner.marker_discovery)
 func (s *FileScanner) scanMarkers(ignore *driftIgnore) ([]core.Marker, []string, []string, []core.Edge, error) {
 	var markers []core.Marker
 	var links []core.Edge
@@ -568,12 +570,12 @@ func (s *FileScanner) scanMarkers(ignore *driftIgnore) ([]core.Marker, []string,
 			return fmt.Errorf("%s: %w", path, err2)
 		}
 		for _, marker := range fileMarkers {
-			// D! id=sdupm range-start
+			// d~start(+sdupm, :scanner.duplicate_marker)
 			if seenIDs[marker.ID] {
 				return fmt.Errorf("duplicate marker shortcode %q", marker.ID)
 			}
 			seenIDs[marker.ID] = true
-			// D! id=sdupm range-end
+			// d~end(+sdupm)
 			markers = append(markers, marker)
 		}
 		return nil
@@ -615,7 +617,7 @@ func parseDeclarationFile(path, storePath string) ([]core.Marker, []core.Edge, e
 	return markers, links, nil
 }
 
-// D! id=smark range-end
+// d~end(+smark)
 
 type rawMarkerDecl struct {
 	id     string
@@ -624,7 +626,7 @@ type rawMarkerDecl struct {
 	index  int    // 0-indexed line position in file
 }
 
-// D! id=smpair range-start
+// d~start(+smpair, :scanner.marker_pairing)
 func parseMarkerFile(path, storePath string) ([]core.Marker, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
@@ -722,7 +724,7 @@ func parseMarkerFile(path, storePath string) ([]core.Marker, error) {
 		return nil, fmt.Errorf("%s", strings.Join(unpaired, "\n"))
 	}
 
-	// D! id=smname range-start
+	// d~start(+smname, :scanner.marker_blanking)
 	// Pass 2: Compute hashes with blanking
 	// Build a set of all marker declaration line indices for blanking
 	markerLines := make(map[int]bool)
@@ -759,7 +761,7 @@ func parseMarkerFile(path, storePath string) ([]core.Marker, error) {
 	return markers, nil
 }
 
-// D! id=smpair range-end
+// d~end(+smpair)
 
 // blankMarkerDecl strips the D! declaration from a line, leaving only the comment prefix.
 // e.g. a marker declaration line "id=foo range-start" becomes just the comment prefix
@@ -771,17 +773,17 @@ func blankMarkerDecl(line string) string {
 	return line[:idx]
 }
 
-// D! id=smname range-end
+// d~end(+smname)
 
-// D! id=shash range-start
+// d~start(+shash, :scanner.hash_sha1)
 func sha1Hex(content string) string {
 	h := sha1.Sum([]byte(content))
 	return fmt.Sprintf("%x", h)
 }
 
-// D! id=shash range-end
+// d~end(+shash)
 
-// D! id=signorf range-start
+// d~start(+signorf, :scanner.ignore_file)
 type driftIgnore struct {
 	patterns []ignorePattern
 }
@@ -844,7 +846,7 @@ func (ig *driftIgnore) matches(relPath string, isDir bool) bool {
 	return false
 }
 
-// D! id=signorf range-end
+// d~end(+signorf)
 
 func relPath(rootDir, absPath string) string {
 	rel, err := filepath.Rel(rootDir, absPath)

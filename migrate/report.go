@@ -10,7 +10,7 @@ import (
 	"strings"
 )
 
-// D! id=mgjsonc range-start
+// d~start(+mgjsonc, :migrate.drift_folder)
 
 const jsoncHead = `{
   // The JSON schema for this file. Editors use it for completion and validation.
@@ -98,7 +98,34 @@ func (m *migration) driftFolder() error {
 			m.report.DriftFiles = append(m.report.DriftFiles, ".drift/"+name+": deleted")
 		}
 	}
-	m.report.DriftFiles = append(m.report.DriftFiles, ".drift/state.lock: deleted after the lock is released")
+	m.report.DriftFiles = append(m.report.DriftFiles, ".drift/state.lock: deleted")
+	return m.gitignoreLockLine()
+}
+
+// gitignoreLockLine plans the change of the 1.x lock line in .drift/.gitignore
+// to the 2.0 lock file. Other lines and the line endings stay. See
+// migrate.drift_folder.
+func (m *migration) gitignoreLockLine() error {
+	data, err := os.ReadFile(filepath.Join(m.dir, ".drift", ".gitignore"))
+	if os.IsNotExist(err) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	lines := strings.Split(string(data), "\n")
+	changed := false
+	for i, l := range lines {
+		body := strings.TrimSuffix(l, "\r")
+		if strings.TrimSpace(body) == "state.lock" {
+			lines[i] = strings.Replace(l, "state.lock", "drift-session.lock", 1)
+			changed = true
+		}
+	}
+	if changed {
+		m.gitignore = strings.Join(lines, "\n")
+		m.report.DriftFiles = append(m.report.DriftFiles, ".drift/.gitignore: state.lock becomes drift-session.lock")
+	}
 	return nil
 }
 
@@ -119,9 +146,9 @@ func xmlComments(data []byte) []string {
 	}
 }
 
-// D! id=mgjsonc range-end
+// d~end(+mgjsonc)
 
-// D! id=mgold range-start
+// d~start(+mgold, :migrate.old_commands)
 
 var oldCommand = regexp.MustCompile(`\bdrift\s+(todo|diff\s+--all|diff|show|list|reset|link|unlink|coverage\s+--check)\b`)
 
@@ -170,9 +197,9 @@ func (m *migration) findOldCommands() {
 	})
 }
 
-// D! id=mgold range-end
+// d~end(+mgold)
 
-// D! id=mgtext range-start
+// d~start(+mgtext, :migrate.report)
 
 // Text renders the report for the CLI. See migrate.report.
 func (r Report) Text() string {
@@ -218,4 +245,4 @@ func (r Report) Text() string {
 	return b.String()
 }
 
-// D! id=mgtext range-end
+// d~end(+mgtext)

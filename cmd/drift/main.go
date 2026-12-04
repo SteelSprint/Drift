@@ -9,7 +9,7 @@ import (
 	"drift/cli/output"
 )
 
-// D! id=mmain range-start
+// d~start(+mmain, :cli.dispatch)
 
 var version = "dev"
 
@@ -29,4 +29,4 @@ func main() {
 	os.Exit(code)
 }
 
-// D! id=mmain range-end
+// d~end(+mmain)

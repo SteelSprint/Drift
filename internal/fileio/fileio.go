@@ -10,7 +10,7 @@ import (
 
 // Session is the sole gateway for reads and writes to files under .drift/.
 // Construction via Begin acquires an exclusive advisory lock on
-// .drift/state.lock; the lock is held until Close. All Read/Write calls
+// .drift/drift-session.lock; the lock is held until Close. All Read/Write calls
 // during a transaction must route through the same Session. Close releases
 // the lock and is safe to call multiple times.
 type Session struct {
@@ -25,19 +25,19 @@ type Session struct {
 const driftSubdir = ".drift"
 
 // lockFileName is the name of the lock file inside .drift/.
-const lockFileName = "state.lock"
+const lockFileName = "drift-session.lock"
 
 // stateFileName is the state file whose presence marks an initialized project.
 const stateFileName = "state.xml"
 
-// D! id=fbeg range-start
+// d~start(+fbeg, :fileio.session)
 
 // ErrNotInitialized is returned by Begin when the project has no
 // .drift/state.xml. Callers surface it as a "run 'drift init' first" error.
 // It distinguishes "not a drift project here" from I/O failure.
 var ErrNotInitialized = errors.New("fileio: project not initialized (.drift/state.xml not found)")
 
-// Begin acquires an exclusive advisory lock on .drift/state.lock and returns
+// Begin acquires an exclusive advisory lock on .drift/drift-session.lock and returns
 // a Session through which all .drift/ I/O during the transaction must route.
 // Begin NEVER creates .drift/ — only init (via BeginCreate) and Session.Write
 // do. If .drift/state.xml does not exist, Begin returns ErrNotInitialized and
@@ -59,14 +59,14 @@ func Begin(dir string) (*Session, error) {
 }
 
 // BeginCreate acquires the same exclusive advisory lock as Begin, but creates
-// .drift/ and .drift/state.lock if they do not exist. Only the init command
+// .drift/ and .drift/drift-session.lock if they do not exist. Only the init command
 // path may call it: it exists so `drift init` can lock a project it is about
 // to create. Every other caller MUST use Begin and handle ErrNotInitialized.
 func BeginCreate(dir string) (*Session, error) {
 	return beginWithLock(dir)
 }
 
-// beginWithLock opens (creating if needed) .drift/state.lock inside an
+// beginWithLock opens (creating if needed) .drift/drift-session.lock inside an
 // existing or about-to-be-created .drift/ and takes the exclusive lock.
 func beginWithLock(dir string) (*Session, error) {
 	driftDir := filepath.Join(dir, driftSubdir)
@@ -104,9 +104,9 @@ func (s *Session) Close() error {
 	return unlockFile(s.lockFile)
 }
 
-// D! id=fbeg range-end
+// d~end(+fbeg)
 
-// D! id=fread range-start
+// d~start(+fread, :fileio.read)
 
 // Read returns the bytes of .drift/<name>. A missing file returns an error
 // for which os.IsNotExist reports true. Read relies on the lock held since
@@ -125,9 +125,9 @@ func (s *Session) Read(name string) ([]byte, error) {
 	return data, nil
 }
 
-// D! id=fread range-end
+// d~end(+fread)
 
-// D! id=fwrite range-start
+// d~start(+fwrite, :fileio.write_atomicity)
 
 // Write atomically writes .drift/<name> by writing to a temp file in the same
 // directory (so os.Rename never crosses a filesystem boundary) and then
@@ -157,9 +157,9 @@ func (s *Session) Write(name string, data []byte) error {
 	return nil
 }
 
-// D! id=fwrite range-end
+// d~end(+fwrite)
 
-// D! id=fremove range-start
+// d~start(+fremove, :fileio.remove)
 // Remove deletes .drift/<name>. A missing file is not an error. Remove
 // relies on the lock held since Begin and rejects the same names as Read.
 func (s *Session) Remove(name string) error {
@@ -176,7 +176,7 @@ func (s *Session) Remove(name string) error {
 	return nil
 }
 
-// D! id=fremove range-end
+// d~end(+fremove)
 
 // checkOpen returns an error if the Session has been Closed.
 func (s *Session) checkOpen() error {
@@ -188,7 +188,7 @@ func (s *Session) checkOpen() error {
 	return nil
 }
 
-// D! id=fname range-start
+// d~start(+fname, :fileio.name_validation)
 // validName rejects empty names, absolute paths, and names containing a path
 // separator — Session only reads/writes direct children of .drift/.
 func validName(name string) error {
@@ -205,4 +205,4 @@ func validName(name string) error {
 	}
 	return nil
 }
-// D! id=fname range-end
+// d~end(+fname)

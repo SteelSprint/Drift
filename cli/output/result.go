@@ -15,7 +15,7 @@
 //   tokenize.go      — Language-agnostic code tokenizer (for syntax highlighting)
 //   build.go         — Result constructors (BuildListResult, BuildShowResult, etc.)
 //
-// D! id=opkg range-start
+// d~start(+opkg, :output_impl.package_layout)
 package output
 
 import (
@@ -23,9 +23,9 @@ import (
 	"drift/orchestrator"
 )
 
-// D! id=opkg range-end
+// d~end(+opkg)
 
-// D! id=ores range-start
+// d~start(+ores, :output_impl.result_types)
 // Result is a sealed interface implemented by exactly the types below. Each
 // command path in cli.RunWithRender produces one Result; the selected Presenter
 // renders it to a string. Presenters never do command dispatch, I/O, or state
@@ -168,4 +168,4 @@ func (OkResult) isResult()           {}
 func (ErrorResult) isResult()        {}
 func (TextResult) isResult()         {}
 func (VersionResult) isResult()      {}
-// D! id=ores range-end
+// d~end(+ores)

@@ -4,7 +4,6 @@ import (
 	"errors"
 	"fmt"
 	"path/filepath"
-	"strings"
 
 	"drift/core"
 	"drift/internal/fileio"
@@ -12,38 +11,23 @@ import (
 	"drift/statestore"
 )
 
-// D! id=oerr range-start
+// d~start(+oerr, :orch.error_sentinels)
 var (
-	ErrLinkMarkerNotFound     = fmt.Errorf("link references unknown marker")
-	ErrLinkSpecNotFound       = fmt.Errorf("link references unknown spec")
-	ErrLinkAlreadyExists      = fmt.Errorf("link already exists")
-	ErrUnlinkNotFound         = fmt.Errorf("no link found between marker and spec")
 	ErrDiffClosureNotFound    = fmt.Errorf("closure hash not found in current drift")
 	ErrDiffNodeNotFound       = fmt.Errorf("no spec or marker found for diff")
 	ErrAlreadyInitialized     = fmt.Errorf("project already initialized")
 	ErrResetClosureNotFound   = fmt.Errorf("closure hash not found; run `drift todo` to list current closures")
 	ErrResetClosureOnlyBroken = fmt.Errorf("closure contains only broken-edge events; fix the spec text or restore the missing spec")
-	markerSyntax              = "D" + "! id=<shortcode>"
 )
 
-// D! id=oerr range-end
+// d~end(+oerr)
 
-// D! id=octor range-start
+// d~start(+octor, :links.scanned_links, :orch.orchestrator_construction)
 type Orchestrator struct {
 	stateStore statestore.StateStore
 	scanner    scanner.Scanner
 	core       *core.CoreAlgorithm
 	baselines  *statestore.BaselineStore
-	// scannedLinks makes the scan the only source of marker-to-spec
-	// links (Drift 2.0). When false (1.x), the stored links are added to
-	// the scan. See links.scanned_links.
-	scannedLinks bool
-}
-
-// WithScannedLinks makes the scan the only source of marker-to-spec links.
-func (o *Orchestrator) WithScannedLinks() *Orchestrator {
-	o.scannedLinks = true
-	return o
 }
 
 func NewOrchestrator(stateStore statestore.StateStore, scanner scanner.Scanner, baselines *statestore.BaselineStore) *Orchestrator {
@@ -55,9 +39,9 @@ func NewOrchestrator(stateStore statestore.StateStore, scanner scanner.Scanner, 
 	}
 }
 
-// D! id=octor range-end
+// d~end(+octor)
 
-// D! id=otypes range-start
+// d~start(+otypes, :orch.diff_types)
 // DiffSide describes one side (spec or marker) of a drift event for diffing.
 type DiffSide struct {
 	ID           string
@@ -83,10 +67,9 @@ type DiffResult struct {
 
 // ChangeSummary describes the mutations a state-changing operation would
 // apply (or did apply, in dry-run vs post-apply modes). Returned by
-// ResetClosure, Link, and Unlink in both preview and post-apply forms.
-// See cli.reset_format, cli.link_format, cli.unlink_format.
+// ResetClosure in both preview and post-apply forms. See cli.reset_format.
 type ChangeSummary struct {
-	Operation   string // human-readable: "resolve closure a3f7b2c1" / "link cval → main.validate"
+	Operation   string // human-readable: "resolve closure a3f7b2c1"
 	NodeChanges []NodeChange
 	EdgeChanges []EdgeChange
 }
@@ -106,9 +89,9 @@ type EdgeChange struct {
 	Kind string // "added" / "removed"
 }
 
-// D! id=otypes range-end
+// d~end(+otypes)
 
-// D! id=owbase range-start
+// d~start(+owbase, :orch.write_baseline_helper)
 // writeBaseline writes a content-addressed baseline entry for the given
 // spec or marker using its current scanned hash. Best-effort.
 func (o *Orchestrator) writeBaseline(sess *fileio.Session, scannedHash, filepath, specID string, startLine, endLine int, isSpec bool) error {
@@ -136,9 +119,9 @@ func (o *Orchestrator) resolvePath(p string) string {
 	return filepath.Join(o.scanner.Dir(), p)
 }
 
-// D! id=owbase range-end
+// d~end(+owbase)
 
-// D! id=oinit range-start
+// d~start(+oinit, :cli.init_idempotent, :orch.init)
 func (o *Orchestrator) Init(sess *fileio.Session) error {
 	initialized, err := o.stateStore.Initialized()
 	if err != nil {
@@ -150,9 +133,9 @@ func (o *Orchestrator) Init(sess *fileio.Session) error {
 	return o.stateStore.Save(sess, statestore.State{})
 }
 
-// D! id=oinit range-end
+// d~end(+oinit)
 
-// D! id=otodo range-start
+// d~start(+otodo, :orch.todo)
 func (o *Orchestrator) Todo(sess *fileio.Session) (core.EvaluatedState, error) {
 	state, err := o.stateStore.Load(sess)
 	if err != nil {
@@ -174,7 +157,7 @@ func (o *Orchestrator) Todo(sess *fileio.Session) (core.EvaluatedState, error) {
 		return core.EvaluatedState{}, err
 	}
 
-	scan := o.buildScan(scanResult, reconciledSpecs, reconciledMarkers, state.Edges)
+	scan := o.buildScan(scanResult, reconciledSpecs, reconciledMarkers)
 
 	ctx := core.CoreAlgorithmContext{
 		Specs:   reconciledSpecs,
@@ -191,9 +174,9 @@ func (o *Orchestrator) Todo(sess *fileio.Session) (core.EvaluatedState, error) {
 	return evaluated, nil
 }
 
-// D! id=otodo range-end
+// d~end(+otodo)
 
-// D! id=orest range-start
+// d~start(+orest, :orch.reset_closure)
 // ResetClosure locates the closure by hash, applies its seed events to
 // baseline (sync baseline hash → scan hash for NODE_CHANGED, add/remove
 // edges for EDGE_ADDED/REMOVED, remove node for NODE_REMOVED), and saves.
@@ -239,7 +222,7 @@ func (o *Orchestrator) resetClosureInner(sess *fileio.Session, hash string, save
 		return core.EvaluatedState{}, ChangeSummary{}, err
 	}
 
-	scan := o.buildScan(scanResult, reconciledSpecs, reconciledMarkers, beforeState.Edges)
+	scan := o.buildScan(scanResult, reconciledSpecs, reconciledMarkers)
 
 	ctx := core.CoreAlgorithmContext{
 		Specs:   reconciledSpecs,
@@ -284,7 +267,7 @@ func (o *Orchestrator) resetClosureInner(sess *fileio.Session, hash string, save
 	// principles.red_before_green.
 	if err := core.DetectEdgeCycle(afterState.Edges); err != nil {
 		return core.EvaluatedState{}, ChangeSummary{}, fmt.Errorf(
-			"reset refused: syncing this closure would create a directed cycle in the baseline (%w). Fix the scan instead: remove the <ref> from the spec text, then re-run drift todo.", err)
+			"reset refused: syncing this closure would create a directed cycle in the baseline (%w). Fix the scan instead: remove the spec link from the spec text, then re-run drift todo.", err)
 	}
 
 	if save {
@@ -314,9 +297,9 @@ func (o *Orchestrator) resetClosureInner(sess *fileio.Session, hash string, save
 	return evaluated, summary, nil
 }
 
-// D! id=orest range-end
+// d~end(+orest)
 
-// D! id=olookup range-start
+// d~start(+olookup, :orch.node_lookup_helpers)
 func findSpecByID(specs []core.Spec, id string) (core.Spec, bool) {
 	for _, s := range specs {
 		if s.ID == id {
@@ -335,197 +318,11 @@ func findMarkerByID(markers []core.Marker, id string) (core.Marker, bool) {
 	return core.Marker{}, false
 }
 
-// D! id=olookup range-end
+// d~end(+olookup)
 
-// D! id=olink range-start
-// Link constructs a link-style Edge (marker stores edge to spec) and appends
-// it to the existing baseline edges. The write is scoped to the link itself:
-// a NEW marker (empty baseline hash) is registered with its scan hash and a
-// content snapshot; nothing else is baselined. Link never modifies any
-// spec's baseline hash or content and never absorbs an existing marker's
-// pending drift or an unrelated pending ref edge, so pending
-// NODE_CHANGED/NODE_ADDED/EDGE_ADDED/EDGE_REMOVED closures survive a link
-// exactly as they survive an unlink. The edge kind is implicit from endpoint
-// types: marker IDs contain no dot, spec IDs contain exactly one.
-func (o *Orchestrator) Link(sess *fileio.Session, markerID, specID string) error {
-	_, err := o.LinkWithSummary(sess, markerID, specID)
-	return err
-}
-
-// LinkWithSummary does the same work as Link and returns the ChangeSummary.
-func (o *Orchestrator) LinkWithSummary(sess *fileio.Session, markerID, specID string) (ChangeSummary, error) {
-	return o.linkInner(sess, markerID, specID, true)
-}
-
-// PreviewLink computes the ChangeSummary Link would apply, WITHOUT saving.
-func (o *Orchestrator) PreviewLink(sess *fileio.Session, markerID, specID string) (ChangeSummary, error) {
-	return o.linkInner(sess, markerID, specID, false)
-}
-
-func (o *Orchestrator) linkInner(sess *fileio.Session, markerID, specID string, save bool) (ChangeSummary, error) {
-	beforeState, err := o.stateStore.Load(sess)
-	if err != nil {
-		return ChangeSummary{}, err
-	}
-
-	scanResult, err := o.scanner.Scan()
-	if err != nil {
-		return ChangeSummary{}, err
-	}
-
-	reconciledSpecs, err := reconcileSpecs(beforeState.Specs, scanResult.Specs)
-	if err != nil {
-		return ChangeSummary{}, err
-	}
-
-	reconciledMarkers, err := reconcileMarkers(beforeState.Markers, scanResult.Markers)
-	if err != nil {
-		return ChangeSummary{}, err
-	}
-
-	// D! id=cperr range-start
-	markerExists := false
-	for _, m := range reconciledMarkers {
-		if m.ID == markerID {
-			markerExists = true
-			break
-		}
-	}
-	if !markerExists {
-		var available []string
-		for _, m := range reconciledMarkers {
-			available = append(available, m.ID)
-		}
-		return ChangeSummary{}, fmt.Errorf("link references unknown marker %q.\nMarkers must be %s comment lines in code files.\nAvailable markers: %s", markerID, markerSyntax, strings.Join(available, ", "))
-	}
-
-	specExists := false
-	for _, s := range reconciledSpecs {
-		if s.ID == specID {
-			specExists = true
-			break
-		}
-	}
-	if !specExists {
-		var available []string
-		for _, s := range reconciledSpecs {
-			available = append(available, s.ID)
-		}
-		return ChangeSummary{}, fmt.Errorf("link references unknown spec %q.\nSpec IDs are module-qualified: <module>.<specId> (e.g. main.example or core.validate).\nAvailable specs: %s", specID, strings.Join(available, ", "))
-	}
-	// D! id=cperr range-end
-
-	for _, e := range beforeState.Edges {
-		if e.From == markerID && e.To == specID {
-			return ChangeSummary{}, fmt.Errorf("%w: marker=%q spec=%q", ErrLinkAlreadyExists, markerID, specID)
-		}
-	}
-
-	// The write is scoped to the link: append the new edge to the EXISTING
-	// baseline edges. Scanned spec-spec edges are NOT merged here — pending
-	// EDGE_ADDED/EDGE_REMOVED closures must survive a link and be resolved
-	// through review. See orch.link, principles.friction.
-	afterEdges := append(append([]core.Edge(nil), beforeState.Edges...), core.Edge{From: markerID, To: specID})
-
-	// Register ONLY a new marker (empty baseline hash) by copying its scan
-	// hash. Link never touches any spec's baseline hash — a pending spec
-	// edit must survive the link. See orch.link, principles.friction.
-	markerRegistered := false
-	for i := range reconciledMarkers {
-		if reconciledMarkers[i].ID == markerID {
-			if reconciledMarkers[i].Hash == "" {
-				for _, m := range scanResult.Markers {
-					if m.ID == markerID && m.Hash != "" {
-						reconciledMarkers[i].Hash = m.Hash
-						markerRegistered = true
-						break
-					}
-				}
-			}
-			break
-		}
-	}
-
-	afterState := statestore.State{
-		Specs:   reconciledSpecs,
-		Markers: reconciledMarkers,
-		Edges:   afterEdges,
-	}
-
-	if save {
-		if err := o.stateStore.Save(sess, afterState); err != nil {
-			return ChangeSummary{}, err
-		}
-		if markerRegistered {
-			for _, m := range scanResult.Markers {
-				if m.ID == markerID {
-					_ = o.writeBaseline(sess, m.Hash, m.Filepath, "", m.LineNumber+1, m.EndLineNumber, false)
-					break
-				}
-			}
-		}
-	}
-
-	summary := computeChangeSummary(beforeState, afterState, fmt.Sprintf("link %s → %s", markerID, specID))
-	return summary, nil
-}
-
-// D! id=olink range-end
-
-// D! id=ounlnk range-start
-func (o *Orchestrator) Unlink(sess *fileio.Session, markerID, specID string) error {
-	_, err := o.UnlinkWithSummary(sess, markerID, specID)
-	return err
-}
-
-// UnlinkWithSummary does the same work as Unlink and returns the ChangeSummary.
-func (o *Orchestrator) UnlinkWithSummary(sess *fileio.Session, markerID, specID string) (ChangeSummary, error) {
-	return o.unlinkInner(sess, markerID, specID, true)
-}
-
-// PreviewUnlink computes the ChangeSummary Unlink would apply, WITHOUT saving.
-func (o *Orchestrator) PreviewUnlink(sess *fileio.Session, markerID, specID string) (ChangeSummary, error) {
-	return o.unlinkInner(sess, markerID, specID, false)
-}
-
-func (o *Orchestrator) unlinkInner(sess *fileio.Session, markerID, specID string, save bool) (ChangeSummary, error) {
-	beforeState, err := o.stateStore.Load(sess)
-	if err != nil {
-		return ChangeSummary{}, err
-	}
-
-	edgeIndex := -1
-	for i, e := range beforeState.Edges {
-		if e.From == markerID && e.To == specID {
-			edgeIndex = i
-			break
-		}
-	}
-	if edgeIndex == -1 {
-		return ChangeSummary{}, fmt.Errorf("%w: marker=%q spec=%q", ErrUnlinkNotFound, markerID, specID)
-	}
-
-	newEdges := make([]core.Edge, 0, len(beforeState.Edges)-1)
-	newEdges = append(newEdges, beforeState.Edges[:edgeIndex]...)
-	newEdges = append(newEdges, beforeState.Edges[edgeIndex+1:]...)
-
-	afterState := statestore.State{
-		Specs:   beforeState.Specs,
-		Markers: beforeState.Markers,
-		Edges:   newEdges,
-	}
-	if save {
-		if err := o.stateStore.Save(sess, afterState); err != nil {
-			return ChangeSummary{}, err
-		}
-	}
-	summary := computeChangeSummary(beforeState, afterState, fmt.Sprintf("unlink %s → %s", markerID, specID))
-	return summary, nil
-}
-
-// D! id=ocsum2 range-start
+// d~start(+ocsum2, :orch.change_summary)
 // computeChangeSummary diffs two statestore.State values and returns a
-// ChangeSummary describing the mutations. Used by reset/link/unlink in both
+// ChangeSummary describing the mutations. Used by reset in both
 // preview (dry-run) and post-apply forms. See output.change_summary_format.
 func computeChangeSummary(before, after statestore.State, operation string) ChangeSummary {
 	summary := ChangeSummary{Operation: operation}
@@ -614,11 +411,9 @@ func computeChangeSummary(before, after statestore.State, operation string) Chan
 	return summary
 }
 
-// D! id=ocsum2 range-end
+// d~end(+ocsum2)
 
-// D! id=ounlnk range-end
-
-// D! id=orspc range-start
+// d~start(+orspc, :orch.reconcile_specs)
 func reconcileSpecs(baselined []core.Spec, scanned []core.Spec) ([]core.Spec, error) {
 	baselinedByID := make(map[string]core.Spec, len(baselined))
 	for _, s := range baselined {
@@ -668,9 +463,9 @@ func reconcileSpecs(baselined []core.Spec, scanned []core.Spec) ([]core.Spec, er
 	return result, nil
 }
 
-// D! id=orspc range-end
+// d~end(+orspc)
 
-// D! id=ormrk range-start
+// d~start(+ormrk, :orch.reconcile_markers)
 func reconcileMarkers(baselined []core.Marker, scanned []core.Marker) ([]core.Marker, error) {
 	baselinedByID := make(map[string]core.Marker, len(baselined))
 	for _, m := range baselined {
@@ -718,9 +513,9 @@ func reconcileMarkers(baselined []core.Marker, scanned []core.Marker) ([]core.Ma
 	return result, nil
 }
 
-// D! id=ormrk range-end
+// d~end(+ormrk)
 
-// D! id=odiff range-start
+// d~start(+odiff, :orch.diff_all, :orch.diff_closure)
 // DiffClosure returns per-node diff results for every node referenced by
 // the closure: each spec node produces a DiffResult with Spec set, each
 // marker node produces a DiffResult with Marker set.
@@ -744,7 +539,7 @@ func (o *Orchestrator) DiffClosure(sess *fileio.Session, hash string) ([]DiffRes
 		return nil, err
 	}
 
-	scan := o.buildScan(scanResult, reconciledSpecs, reconciledMarkers, state.Edges)
+	scan := o.buildScan(scanResult, reconciledSpecs, reconciledMarkers)
 	closures := core.DeriveClosures(reconciledSpecs, reconciledMarkers, state.Edges, scan)
 
 	var target *core.Closure
@@ -812,7 +607,7 @@ func (o *Orchestrator) DiffAll(sess *fileio.Session) ([]ClosureDiff, core.Evalua
 		return nil, core.EvaluatedState{}, err
 	}
 
-	scan := o.buildScan(scanResult, reconciledSpecs, reconciledMarkers, state.Edges)
+	scan := o.buildScan(scanResult, reconciledSpecs, reconciledMarkers)
 	closures := core.DeriveClosures(reconciledSpecs, reconciledMarkers, state.Edges, scan)
 
 	evaluated := core.EvaluatedState{
@@ -939,10 +734,10 @@ func scanHashForMarker(scanResult scanner.ScanResult, id string) string {
 	return ""
 }
 
-// D! id=odiff range-end
+// d~end(+odiff)
 
-// D! id=oscan range-start
-func (o *Orchestrator) buildScan(scanResult scanner.ScanResult, reconciledSpecs []core.Spec, reconciledMarkers []core.Marker, storedEdges []core.Edge) core.Scan {
+// d~start(+oscan, :links.scanned_links, :orch.scan_building)
+func (o *Orchestrator) buildScan(scanResult scanner.ScanResult, reconciledSpecs []core.Spec, reconciledMarkers []core.Marker) core.Scan {
 	specHashes := make(map[string]string, len(scanResult.Specs))
 	for _, s := range scanResult.Specs {
 		specHashes[s.ID] = s.Hash
@@ -974,29 +769,14 @@ func (o *Orchestrator) buildScan(scanResult scanner.ScanResult, reconciledSpecs 
 	return core.Scan{
 		SpecHashes:   specHashes,
 		MarkerHashes: markerHashes,
-		Edges:        o.scanEdges(scanResult, storedEdges),
+		Edges:        o.scanEdges(scanResult),
 	}
 }
 
-// scanEdges returns the edges of the scan. With scanned links (2.0) they are
-// the scanner's edges. In 1.x mode the stored marker-to-spec links are added,
-// as if the scanner had found them, so 1.x behaviour does not change.
-func (o *Orchestrator) scanEdges(scanResult scanner.ScanResult, storedEdges []core.Edge) []core.Edge {
-	if o.scannedLinks {
-		return scanResult.Edges
-	}
-	edges := append([]core.Edge(nil), scanResult.Edges...)
-	seen := make(map[core.Edge]bool, len(edges))
-	for _, e := range edges {
-		seen[e] = true
-	}
-	for _, e := range core.LinkEdges(storedEdges) {
-		if !seen[e] {
-			seen[e] = true
-			edges = append(edges, e)
-		}
-	}
-	return edges
+// scanEdges returns the edges of the scan: the refs and the links that the
+// scanner found. Stored links are never added. See links.scanned_links.
+func (o *Orchestrator) scanEdges(scanResult scanner.ScanResult) []core.Edge {
+	return scanResult.Edges
 }
 
-// D! id=oscan range-end
+// d~end(+oscan)

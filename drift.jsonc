@@ -1,0 +1,21 @@
+{
+  // The JSON schema for this file. Editors use it for completion and validation.
+  "$schema": "https://raw.githubusercontent.com/SteelSprint/Drift/v2.0.0/schema/drift.schema.json",
+
+  // The version of this file's format. Drift uses it for migrations.
+  "version": 1,
+
+  "options": {
+    // Turn colored output off. The NO_COLOR environment variable overrides this.
+    "noColor": false
+  },
+
+  // Coverage targets for `drift check`.
+  // "target" is the minimum percentage of lines under linked markers, for the
+  // whole project. Each entry in "paths" adds a stricter or looser minimum for
+  // the files whose path starts with "pattern".
+  // 2026-09-19 baseline: 63%. Target is the AGENTS.md commitment.
+  "coverage": {
+    "target": 80
+  }
+}

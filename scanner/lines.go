@@ -13,7 +13,7 @@ import (
 // This file never writes the sigil as one literal, so a 2.0 scan of this
 // file finds no declarations in its strings and comments.
 
-// D! id=lerr range-start
+// d~start(+lerr, :lines.errors)
 
 // ErrDeclaration is wrapped by every error from ParseDeclarations.
 var ErrDeclaration = errors.New("drift declaration")
@@ -27,9 +27,9 @@ func declErr(path string, line int, format string, args ...any) error {
 	return &declError{msg: fmt.Sprintf("%s:%d: ", path, line) + fmt.Sprintf(format, args...)}
 }
 
-// D! id=lerr range-end
+// d~end(+lerr)
 
-// D! id=lsig range-start
+// d~start(+lsig, :lines.sigil)
 
 // sigil starts every Drift declaration.
 const sigil = "d" + "~"
@@ -55,9 +55,9 @@ func findSigil(s string, from int) int {
 	return -1
 }
 
-// D! id=lsig range-end
+// d~end(+lsig)
 
-// D! id=ltypes range-start
+// d~start(+ltypes, :lines.locations)
 
 // DeclaredMarker is one marker region read by ParseDeclarations.
 type DeclaredMarker struct {
@@ -89,13 +89,20 @@ type lineParser struct {
 	cut   map[int]int // Drift line index -> sigil offset
 }
 
-// D! id=ltypes range-end
+// d~end(+ltypes)
 
-// D! id=lmain range-start
+// d~start(+lmain, :lines.ignore_spans, :lines.line_endings)
 
 // ParseDeclarations reads the Drift 2.0 declarations in one code file and
 // returns its marker regions, sorted by StartLine. See scanner/lines.drift.md.
 func ParseDeclarations(path string, data []byte) ([]DeclaredMarker, error) {
+	_, out, err := parseLines(path, data)
+	return out, err
+}
+
+// parseLines is ParseDeclarations, and it also returns the parser, which
+// knows the Drift lines of the file.
+func parseLines(path string, data []byte) (*lineParser, []DeclaredMarker, error) {
 	lines := strings.Split(string(data), "\n")
 	if len(lines) > 0 && lines[len(lines)-1] == "" {
 		lines = lines[:len(lines)-1]
@@ -114,14 +121,14 @@ func ParseDeclarations(path string, data []byte) ([]DeclaredMarker, error) {
 			switch commandWord(line[at+len(sigil):]) {
 			case "ignoreEnd":
 			case "ignoreStart":
-				return nil, declErr(path, i+1, "`ignoreStart()` inside an ignore span; the span opens at line %d", ignoreOpen)
+				return nil, nil, declErr(path, i+1, "`ignoreStart()` inside an ignore span; the span opens at line %d", ignoreOpen)
 			default:
 				continue
 			}
 		}
 		d, last, err := p.readDeclaration(i, at)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		i = last
 		switch d.command {
@@ -129,7 +136,7 @@ func ParseDeclarations(path string, data []byte) ([]DeclaredMarker, error) {
 			ignoreOpen = d.line
 		case "ignoreEnd":
 			if ignoreOpen == 0 {
-				return nil, declErr(path, d.line, "`ignoreEnd()` has no open ignore span")
+				return nil, nil, declErr(path, d.line, "`ignoreEnd()` has no open ignore span")
 			}
 			ignoreOpen = 0
 		default:
@@ -137,14 +144,15 @@ func ParseDeclarations(path string, data []byte) ([]DeclaredMarker, error) {
 		}
 	}
 	if ignoreOpen != 0 {
-		return nil, declErr(path, ignoreOpen, "`ignoreStart()` has no `ignoreEnd()` before the end of the file")
+		return nil, nil, declErr(path, ignoreOpen, "`ignoreStart()` has no `ignoreEnd()` before the end of the file")
 	}
-	return p.pair(decls)
+	out, err := p.pair(decls)
+	return p, out, err
 }
 
-// D! id=lmain range-end
+// d~end(+lmain)
 
-// D! id=lread range-start
+// d~start(+lread, :lines.after_close, :lines.multiline, :lines.shape)
 
 // commandWord returns the command word after a sigil.
 func commandWord(rest string) string {
@@ -242,9 +250,9 @@ func (p *lineParser) readDeclaration(i, at int) (declaration, int, error) {
 	return d, li, nil
 }
 
-// D! id=lread range-end
+// d~end(+lread)
 
-// D! id=lcmd range-start
+// d~start(+lcmd, :lines.commands)
 
 var declCommands = []string{"start", "end", "ignoreStart", "ignoreEnd"}
 
@@ -301,9 +309,9 @@ func editDistance(a, b string) int {
 	return prev[len(b)]
 }
 
-// D! id=lcmd range-end
+// d~end(+lcmd)
 
-// D! id=lparam range-start
+// d~start(+lparam, :lines.counts, :lines.id_rule, :lines.parameters)
 
 var declIDPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]*$`)
 
@@ -383,9 +391,9 @@ func (p *lineParser) checkParams(d *declaration, params []declParam) error {
 	return nil
 }
 
-// D! id=lparam range-end
+// d~end(+lparam)
 
-// D! id=lpair range-start
+// d~start(+lpair, :lines.locations, :lines.pairing)
 
 // pair matches start and end declarations and builds the marker regions.
 func (p *lineParser) pair(decls []declaration) ([]DeclaredMarker, error) {
@@ -435,9 +443,9 @@ func (p *lineParser) pair(decls []declaration) ([]DeclaredMarker, error) {
 	return out, nil
 }
 
-// D! id=lpair range-end
+// d~end(+lpair)
 
-// D! id=lhash range-start
+// d~start(+lhash, :lines.hash_rule)
 
 // regionContent returns the hashed text of the lines with index
 // from <= j < to. On a Drift line, only the text before the sigil is kept.
@@ -454,4 +462,4 @@ func (p *lineParser) regionContent(from, to int) string {
 	return b.String()
 }
 
-// D! id=lhash range-end
+// d~end(+lhash)

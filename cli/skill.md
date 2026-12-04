@@ -72,7 +72,7 @@ Rules:
 Markers wrap the code that implements a spec:
 
 ```go
-// D! id=auth_login range-start
+// d~start(+auth_login, :cli.marker_example)
 func login(w http.ResponseWriter, r *http.Request) {
     username := r.FormValue("username")
     password := r.FormValue("password")
@@ -82,7 +82,7 @@ func login(w http.ResponseWriter, r *http.Request) {
     }
     // ...
 }
-// D! id=auth_login range-end
+// d~end(+auth_login)
 ```
 
 - Marker IDs (shortcodes) contain NO dot.
@@ -97,7 +97,7 @@ The directive uses the `D!` prefix followed by `instruction=ignore-span-start` (
 
 ### Marker placement (refactors)
 
-<!-- D! id=skillmp range-start -->
+<!-- d~start(+skillmp, :cli.skill_marker_placement) -->
 
 When you extract helpers or move code across a marker boundary:
 
@@ -106,7 +106,7 @@ When you extract helpers or move code across a marker boundary:
 - Nested markers are supported but produce noisier diffs and are not preferred — prefer one marker per spec.
 - Drift is content-addressed. A marker reports changes to the bytes inside its range. Refactors that move code across a marker boundary without changing behavior still produce NODE_CHANGED events (intentional). There is no "this was just a refactor" annotation — the reviewer's job is to confirm the move didn't change semantics, then reset.
 
-<!-- D! id=skillmp range-end -->
+<!-- d~end(+skillmp) -->
 
 ## Linking
 
@@ -212,7 +212,7 @@ Every closure contains one or more events:
 
 ## Decision tree
 
-<!-- D! id=skilldt range-start -->
+<!-- d~start(+skilldt, :cli.skill_decision_tree) -->
 
 Drift is a deterministic signal — it reports that a hash changed but does not judge whether the change is semantically consistent with the spec. The decision tree is the rubric you (human or LLM) apply to decide what to fix before resetting.
 
@@ -230,7 +230,7 @@ For each event in the closure, ask the question in the right column and act:
 
 When two events live in the same closure (e.g. spec text changed AND the linked marker hash changed), the closure's hash stays the same; reset syncs the seed's events, which includes both.
 
-<!-- D! id=skilldt range-end -->
+<!-- d~end(+skilldt) -->
 
 ## Output modes
 
@@ -334,7 +334,7 @@ drift coverage --check
 
 How-to recipes for common agent tasks. Cookbook entries cover periodic or large-scale operations; the main workflow sections above cover daily per-closure work.
 
-<!-- D! id=skillaudit range-start -->
+<!-- d~start(+skillaudit, :cli.spec_audit_pattern) -->
 
 ### How to run a spec audit
 
@@ -402,7 +402,7 @@ After all subagents return, the harness runs a synthesis LLM pass over the K JSO
 
 **After fixes land, close the loop with drift's normal workflow.** Each fix to spec text or marker placement is itself a drift event: run `drift todo` to see the new closure(s), `drift diff <hash>` to review the change, `drift reset <hash>` to baseline it. The audit doesn't replace `drift todo`; it runs alongside it to catch semantic drift that hash-based detection can't see.
 
-<!-- D! id=skillaudit range-end -->
+<!-- d~end(+skillaudit) -->
 
 
 ## Design patterns

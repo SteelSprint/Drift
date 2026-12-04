@@ -6,7 +6,7 @@ import (
 	"strings"
 )
 
-// D! id=srefp range-start
+// d~start(+srefp, :scanner.ref_parsing)
 
 // refPattern matches a <ref> element with a required spec="…" attribute in
 // either self-closing form (<ref spec="X" />) or paired form
@@ -66,4 +66,4 @@ func processSpecContent(innerxml string) (canonical string, targets []string, er
 	return strings.TrimSpace(buf.String()), targets, nil
 }
 
-// D! id=srefp range-end
+// d~end(+srefp)

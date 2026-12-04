@@ -1,6 +1,6 @@
 # links
 
-Marker-to-spec links as scanned edges. This is step 2 of `PLAN.md`: core takes links from the scan, so the 2.0 scanner can supply them in step 4.
+Marker-to-spec links as scanned edges. The 2.0 scanner reads them from the `start` declarations in the code.
 
 ## link_edges
 
@@ -8,4 +8,4 @@ A link edge is a marker-to-spec edge: its From side is a marker (an ID with no d
 
 ## scanned_links
 
-The orchestrator has two link modes. With `WithScannedLinks`, the scan is the only source of links, as in Drift 2.0. Without it, in 1.x mode and by default, the orchestrator adds every stored link (the link edges in the saved State) to the scan edges, as if the scanner had found them, without duplicates. So in 1.x mode scan and baseline agree on links, no link event appears, and 1.x behaviour does not change. `buildScan` and `Coverage` both get their edges this way. Step 4 makes scanned links the only mode.
+The scan is the only source of marker-to-spec links. The orchestrator passes the edges of the scan to core as they are, and it never adds the stored links (the link edges in the saved State). `buildScan` and `Coverage` both get their edges this way. A link that is removed from a `start` declaration is `EDGE_REMOVED`, and a link that is added is `EDGE_ADDED`.

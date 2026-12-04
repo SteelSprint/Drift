@@ -8,7 +8,7 @@ import (
 	"golang.org/x/sys/unix"
 )
 
-// D! id=fsysu range-start
+// d~start(+fsysu, :fileio.platform_syscalls)
 
 // lockFileExclusive acquires an exclusive advisory lock on the file using
 // flock (Unix). Blocks until acquired. The lock is released when the file
@@ -25,4 +25,4 @@ func unlockFile(f *os.File) error {
 	return f.Close()
 }
 
-// D! id=fsysu range-end
+// d~end(+fsysu)

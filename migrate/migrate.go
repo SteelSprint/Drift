@@ -21,7 +21,7 @@ import (
 // this file finds no declarations in its strings.
 const sigil = "d" + "~"
 
-// D! id=mgtypes range-start
+// d~start(+mgtypes, :migrate.report)
 
 // Options control one migration run.
 type Options struct {
@@ -61,9 +61,9 @@ func (e *Error) Error() string {
 	return "version-migrate stopped. Nothing was written.\n  " + strings.Join(e.Problems, "\n  ")
 }
 
-// D! id=mgtypes range-end
+// d~end(+mgtypes)
 
-// D! id=mgrun range-start
+// d~start(+mgrun, :migrate.plan_then_write)
 
 // migration holds the state of one run, from the plan to the writes.
 type migration struct {
@@ -90,6 +90,7 @@ type migration struct {
 	baselines  map[string]string
 	jsonc      string
 	driftGone  []string
+	gitignore  string // new .drift/.gitignore, "" when it does not change
 	deleteSpec []string
 
 	report Report
@@ -146,9 +147,9 @@ func Run(dir string, sess *fileio.Session, opts Options) (Report, error) {
 	return m.report, nil
 }
 
-// D! id=mgrun range-end
+// d~end(+mgrun)
 
-// D! id=mgpre range-start
+// d~start(+mgpre, :migrate.broken_refs, :migrate.preconditions)
 
 func (m *migration) exists(rel string) bool {
 	_, err := os.Stat(filepath.Join(m.dir, rel))
@@ -175,7 +176,7 @@ func (m *migration) read() error {
 	if m.state, err = statestore.NewFileStateStore(m.dir).Load(m.sess); err != nil {
 		return err
 	}
-	if m.scan1, err = scanner.NewFileScanner(m.dir).Scan(); err != nil {
+	if m.scan1, err = scanner.NewFileScanner(m.dir).WithOneX().Scan(); err != nil {
 		return &Error{Problems: []string{"the 1.x scan fails: " + err.Error()}}
 	}
 	for _, f := range m.scan1.UnimportedSpecFiles {
@@ -205,9 +206,9 @@ func (m *migration) checkBrokenRefs() error {
 	return nil
 }
 
-// D! id=mgpre range-end
+// d~end(+mgpre)
 
-// D! id=mgids range-start
+// d~start(+mgids, :migrate.id_lowercase)
 
 var idRule = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]*$`)
 
@@ -289,9 +290,9 @@ func (m *migration) newMarker(id string) string {
 	return strings.ToLower(id)
 }
 
-// D! id=mgids range-end
+// d~end(+mgids)
 
-// D! id=mgconv range-start
+// d~start(+mgconv, :migrate.markdown_links, :migrate.spec_conversion)
 
 // relLink returns the link destination from spec file from to spec file to,
 // both 2.0 paths relative to the project root.
@@ -412,9 +413,9 @@ func (m *migration) rewriteMarkdown() error {
 	return nil
 }
 
-// D! id=mgconv range-end
+// d~end(+mgconv)
 
-// D! id=mgmark range-start
+// d~start(+mgmark, :migrate.marker_rewrite, :migrate.sigil_conflicts)
 
 // rewriteMarkers changes the 1.x marker lines of every walked file. See
 // migrate.marker_rewrite.
@@ -496,9 +497,9 @@ func (m *migration) checkSigils() error {
 	return nil
 }
 
-// D! id=mgmark range-end
+// d~end(+mgmark)
 
-// D! id=mgver range-start
+// d~start(+mgver, :migrate.verify)
 
 // verify stages the result outside the project and scans it in 2.0 mode.
 // See migrate.verify.
@@ -527,7 +528,7 @@ func (m *migration) verify() error {
 			return err
 		}
 	}
-	m.scan2, err = scanner.NewFileScanner(stage).WithV2().Scan()
+	m.scan2, err = scanner.NewFileScanner(stage).Scan()
 	if err != nil {
 		m.probs = append(m.probs, m.explainScanError(strings.ReplaceAll(err.Error(), stage+string(filepath.Separator), "")))
 		return nil
@@ -648,9 +649,9 @@ func (m *migration) compareEdges() {
 	}
 }
 
-// D! id=mgver range-end
+// d~end(+mgver)
 
-// D! id=mgbase range-start
+// d~start(+mgbase, :migrate.baseline_carry)
 
 // carryBaseline builds the 2.0 state. See migrate.baseline_carry.
 func (m *migration) carryBaseline() error {
@@ -729,9 +730,9 @@ func (m *migration) carryBaseline() error {
 	return nil
 }
 
-// D! id=mgbase range-end
+// d~end(+mgbase)
 
-// D! id=mgwrite range-start
+// d~start(+mgwrite, :migrate.drift_folder, :migrate.plan_then_write)
 
 // write applies the planned changes to the project.
 func (m *migration) write() error {
@@ -774,6 +775,11 @@ func (m *migration) write() error {
 			return err
 		}
 	}
+	if m.gitignore != "" {
+		if err := m.sess.Write(".gitignore", []byte(m.gitignore)); err != nil {
+			return err
+		}
+	}
 	for _, name := range m.driftGone {
 		if err := m.sess.Remove(name); err != nil {
 			return err
@@ -800,4 +806,4 @@ func writeAtomic(path, content string) error {
 	return nil
 }
 
-// D! id=mgwrite range-end
+// d~end(+mgwrite)

@@ -12,7 +12,7 @@ import (
 // refused (require scan fix).
 type ResetCommand struct{}
 
-// D! id=crfmt range-start
+// d~start(+crfmt, :cli.reset_format)
 func (c ResetCommand) Run(ctx Context) (output.Result, int) {
 	args := ctx.Args
 	if len(args) < 2 {
@@ -44,7 +44,7 @@ func (c ResetCommand) Run(ctx Context) (output.Result, int) {
 			Exit:    1,
 		}, 1
 	}
-	// D! id=cnobulk range-start
+	// d~start(+cnobulk, :cli.no_bulk_reset, :principles.friction)
 	if dryRun {
 		summary, err := ctx.Orch.PreviewResetClosure(ctx.Sess, hash)
 		if err != nil {
@@ -84,10 +84,10 @@ func (c ResetCommand) Run(ctx Context) (output.Result, int) {
 		result.Warning = frictionWarningField
 	}
 	return result, 0
-	// D! id=cnobulk range-end
+	// d~end(+cnobulk)
 }
 
-// D! id=crfmt range-end
+// d~end(+crfmt)
 func (c ResetCommand) Meta() Meta {
 	return Meta{
 		Lock:  LockRequire,

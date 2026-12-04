@@ -4,7 +4,7 @@ name: build
 # Runs the same build as release.yml. It never publishes:
 # no GitHub Release and no artifact upload.
 
-# D! id=ci_manual_build range-start
+# d~start(+ci_manual_build, :ci.manual_build)
 on:
   workflow_dispatch:
 
@@ -28,4 +28,4 @@ jobs:
 
       - name: Build binaries + archives + checksums
         run: ./scripts/release.sh snapshot
-# D! id=ci_manual_build range-end
+# d~end(+ci_manual_build)

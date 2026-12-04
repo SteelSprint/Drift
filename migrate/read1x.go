@@ -13,7 +13,7 @@ import (
 // files, the import graph, and 1.x marker lines. It stays when the 2.0
 // scanner drops the 1.x format. See migrate.spec_conversion.
 
-// D! id=mgread range-start
+// d~start(+mgread, :migrate.marker_rewrite, :migrate.spec_conversion)
 
 // specFile is one spec file of the 1.x import graph.
 type specFile struct {
@@ -143,4 +143,4 @@ var (
 // refPattern matches a 1.x ref, as the 1.x scanner does.
 var refPattern = regexp.MustCompile(`<ref\s+spec="([^"]+)"\s*(?:/>|>([^<]*)</ref\s*>)`)
 
-// D! id=mgread range-end
+// d~end(+mgread)

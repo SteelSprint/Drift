@@ -6,7 +6,7 @@ Let's get drift installed and hand it off to your LLM agent. By the end
 of this chapter, your agent will be writing specs, placing markers, and
 checking its own work, all autonomously.
 
-<!-- D! id=docstart range-start -->
+<!-- d~start(+docstart, :docs.chapter_02_getting_started) -->
 
 ## Install
 
@@ -51,7 +51,7 @@ it writes. Do they capture the rules you care about?
 
 ## What the agent does
 
-<!-- D! instruction=ignore-span-start -->
+<!-- d~ignoreStart() -->
 ```
 drift init          create .drift/ and a starter main.drift.xml
 drift skill         print the agent guide (the agent reads this first)
@@ -60,7 +60,7 @@ drift todo          check for drift (exit 0 clean, 1 drift, 2 error)
 drift diff          show what changed in a closure
 drift reset         resolve a closure after reviewing it
 ```
-<!-- D! instruction=ignore-span-end -->
+<!-- d~ignoreEnd() -->
 
 The agent writes specs (compressed intent in XML), places markers
 (comment lines wrapping implementing code), links markers to specs,
@@ -89,11 +89,11 @@ In the next chapter, we'll walk through adding drift to an existing
 project from scratch, so you can see exactly what the agent does during
 bootstrap.
 
-<!-- D! id=docstart range-end -->
+<!-- d~end(+docstart) -->
 
 ## Try it yourself
 
-<!-- D! id=docstart_ex range-start -->
+<!-- d~start(+docstart_ex, :docs.chapter_02_getting_started) -->
 
 **Goal:** Install drift, give the binary to your agent, and tell it to
 run `drift skill`. Let the agent initialize the project, write a few
@@ -104,10 +104,10 @@ the spec and marker counts incremented. If you see closures instead,
 that's fine. The agent just hasn't resolved them yet. Tell it to review
 and resolve each one.
 
-<!-- D! id=docstart_ex range-end -->
+<!-- d~end(+docstart_ex) -->
 
 ---
 
-<!-- D! id=docnav2 range-start -->
+<!-- d~start(+docnav2, :docs.page_navigation) -->
 [&larr; Why drift exists](01-why-drift-exists.md) | [Index](index.md) | [How to add drift to a project &rarr;](03-how-to-add-drift-to-a-project.md)
-<!-- D! id=docnav2 range-end -->
+<!-- d~end(+docnav2) -->

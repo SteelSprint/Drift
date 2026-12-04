@@ -1,6 +1,7 @@
-<module name="docs">
+# docs
 
-<spec id="pedagogy">
+## pedagogy
+
 Overview: This meta-spec establishes the rules every other spec in the
 docs module follows. Chapter specs, concept specs, and sync specs MUST
 satisfy these requirements. This spec is the pedagogical authority for
@@ -10,9 +11,9 @@ Drift is a sync layer between specs and code. The agent writes both.
 Drift keeps them aligned. The documentation is task-oriented: each
 chapter is a real task a developer performs, not an abstract concept.
 Concepts are introduced in service of tasks, reinforced through reuse
-in other tasks. See <ref spec="glossary.spec">glossary.spec</ref> for
-the formal definition of a spec and <ref spec="glossary.ref">
-glossary.ref</ref> for the ref mechanism used throughout.
+in other tasks. See [glossary.spec](./glossary.drift.md#spec) for
+the formal definition of a spec and 
+[glossary.ref](./glossary.drift.md#ref) for the ref mechanism used throughout.
 
 R1. Learning objectives. Every chapter spec MUST list 3-7 learning
 objectives. Each objective MUST use a measurable Bloom verb (identify,
@@ -52,19 +53,19 @@ audit.
 R7. Ref ordering. Within a chapter spec prerequisite list, concept specs
 MUST be cited before chapter specs. This ordering is a convention, not
 enforced by the scanner.
-</spec>
 
-<spec id="concept_spec">
+## concept_spec
+
 Overview: A spec is a unit of intended behavior expressed as plain text
 inside an XML element in a *.drift.xml module file. Specs are compressed
 intent: the human or agent writes a spec to capture a rule, and the
 scanner hashes the spec content (with refs stripped) so renaming a
 referenced spec ID does not invalidate the referrer's hash.
 
-Definition authority: <ref spec="glossary.spec">glossary.spec</ref>.
-</spec>
+Definition authority: [glossary.spec](./glossary.drift.md#spec).
 
-<spec id="concept_marker">
+## concept_marker
+
 Overview: A marker is a pair of comment lines — a range-start and a
 range-end — wrapping a code region that implements a spec. The
 shortcode contains no dot. The scanner hashes the lines between the
@@ -72,10 +73,10 @@ markers, excluding the marker declarations themselves. Markers are the
 implementation side of the spec-code duality. Markers cannot be cited
 by specs or other markers.
 
-Definition authority: <ref spec="glossary.marker">glossary.marker</ref>.
-</spec>
+Definition authority: [glossary.marker](./glossary.drift.md#marker).
 
-<spec id="concept_edge">
+## concept_edge
+
 Overview: An edge is a directed relationship between two nodes in the
 citation graph. Two kinds exist: marker to spec (created by drift link)
 and spec to spec (auto-parsed from ref tags inside spec content). Both
@@ -83,30 +84,30 @@ share the same storage and drift semantics. The From endpoint is the
 citer; the To endpoint is the cited. Drift propagates along the citer
 chain: when the cited changes, every citer is suspect.
 
-Definition authority: <ref spec="glossary.edge">glossary.edge</ref>.
-</spec>
+Definition authority: [glossary.edge](./glossary.drift.md#edge).
 
-<spec id="concept_baseline">
+## concept_baseline
+
 Overview: The baseline is the most-recently-reviewed state of the
 citation graph, persisted in .drift/state.xml with content snapshots in
 .drift/baselines.bin. A node whose baseline hash matches its current
 scan hash has not changed since last review. Closures are derived by
 comparing baseline against scan; drift events are the differences.
 
-Definition authority: <ref spec="glossary.baseline">glossary.baseline</ref>.
-</spec>
+Definition authority: [glossary.baseline](./glossary.drift.md#baseline).
 
-<spec id="concept_scan">
+## concept_scan
+
 Overview: A scan is the current state of specs, markers, and edges
 discovered by walking workspace files. The scanner reads *.drift.xml
 for specs and refs, and scans text files for markers. A scan is
 computed fresh on every drift todo invocation. Comparing baseline
 against scan produces drift events.
 
-Definition authority: <ref spec="glossary.scan">glossary.scan</ref>.
-</spec>
+Definition authority: [glossary.scan](./glossary.drift.md#scan).
 
-<spec id="concept_closure">
+## concept_closure
+
 Overview: A closure is a per-seed drift set computed when baseline and
 scan disagree. Each closure contains one seed node plus every spec that
 transitively cites it (the citer chain). For marker seeds, the linked
@@ -115,13 +116,13 @@ state.xml — and strictly disjoint across seeds. Closure identity is the
 first 8 hex chars of SHA1(sorted node IDs + sorted undirected edge
 keys).
 
-Definition authority: <ref spec="glossary.closure">glossary.closure</ref>
+Definition authority: [glossary.closure](./glossary.drift.md#closure)
 (canonical definition),
-<ref spec="core.provenance_closure">core.provenance_closure</ref>
+[core.provenance_closure](./core/core.drift.md#provenance_closure)
 (algorithmic contract).
-</spec>
 
-<spec id="concept_drift_event">
+## concept_drift_event
+
 Overview: A drift event is a single difference between baseline and
 scan. Six types exist: NODE_CHANGED (hash differs), NODE_ADDED (new in
 scan), NODE_REMOVED (missing from scan), EDGE_ADDED (new spec-spec
@@ -129,34 +130,34 @@ edge), EDGE_REMOVED (edge gone from scan), EDGE_BROKEN (scan edge whose
 target does not exist). Each event has a seed: the node where the
 change originates. Events seed closures.
 
-Definition authority: <ref spec="glossary.seed">glossary.seed</ref>.
-</spec>
+Definition authority: [glossary.seed](./glossary.drift.md#seed).
 
-<spec id="concept_citer_chain">
+## concept_citer_chain
+
 Overview: The citer chain is the set of specs that transitively cite a
 given spec via ref edges. When a spec changes, drift propagates along
 the citer chain: every citer is suspect and lands in the closure. This
 is how changing a foundational spec surfaces drift on every spec that
 depends on it, transitively to fixpoint.
 
-Definition authority: <ref spec="glossary.citer">glossary.citer</ref>.
-</spec>
+Definition authority: [glossary.citer](./glossary.drift.md#citer).
 
-<spec id="concept_friction">
+## concept_friction
+
 Overview: Friction is drift's design principle that per-closure review
 cannot be bypassed. There is no bulk reset. A runtime rate-limit blocks
 the 4th reset within any 30-second window. The friction layer enforces
 that each closure receives individual attention — the agent cannot
 blindly dismiss all drift without reviewing each piece.
 
-Definition authority: <ref spec="cli.reset_friction_block">cli.reset_friction_block</ref>.
-</spec>
+Definition authority: [cli.reset_friction_block](./cli/cli.drift.md#reset_friction_block).
 
-<spec id="chapter_01_why_drift_exists">
+## chapter_01_why_drift_exists
+
 Overview: The reader learns what spec drift is and why LLM-assisted
-codebases make it acute (<ref spec="business_goals.premise">premise</ref>: LLMs break long-held assumptions about development). This is a motivation chapter with no commands
+codebases make it acute ([premise](./business/goals/goals.drift.md#premise): LLMs break long-held assumptions about development). This is a motivation chapter with no commands
 and no install. The chapter frames the problem drift solves and
-introduces drift as a sync layer. The conceptual foundation is <ref spec="thesis.conceptual_core">thesis.conceptual_core</ref>. This chapter is drift <ref spec="business_goals.communicate">communicating</ref> its value to the community.
+introduces drift as a sync layer. The conceptual foundation is [thesis.conceptual_core](./thesis.drift.md#conceptual_core). This chapter is drift [communicating](./business/goals/goals.drift.md#communicate) its value to the community.
 
 Learning objectives: after reading docs/01-why-drift-exists.md, the
 reader can:
@@ -165,8 +166,8 @@ reader can:
   - identify drift as a sync layer between specs and code
 
 Prerequisites:
-  - <ref spec="docs.concept_spec">spec concept</ref> (introduced by analogy)
-  - <ref spec="docs.concept_marker">marker concept</ref> (introduced by analogy)
+  - [spec concept](#concept_spec) (introduced by analogy)
+  - [marker concept](#concept_marker) (introduced by analogy)
 
 Content requirements:
   - present a concrete scenario where an LLM agent ships code that
@@ -181,13 +182,13 @@ Content requirements:
   - include a thought exercise (marker: docwhy_ex) asking the reader
     to identify a recent PR where an agent violated an implicit rule
     and what spec would have caught it
-</spec>
 
-<spec id="chapter_02_getting_started">
+## chapter_02_getting_started
+
 Overview: The reader installs drift, gives the binary to their agent,
 and watches the agent bootstrap specs and markers. The chapter frames
 the agent as the primary operator of drift; the human steers through
-specs and reviews in PRs. This chapter follows the <ref spec="docs.pedagogy">pedagogical rules</ref> governing all docs chapter specs.
+specs and reviews in PRs. This chapter follows the [pedagogical rules](#pedagogy) governing all docs chapter specs.
 
 Learning objectives: after reading docs/02-getting-started.md, the
 reader can:
@@ -198,10 +199,10 @@ reader can:
   - interpret a clean drift todo result
 
 Prerequisites:
-  - <ref spec="docs.concept_spec">spec concept</ref>
-  - <ref spec="docs.concept_marker">marker concept</ref>
-  - <ref spec="docs.concept_edge">edge concept</ref>
-  - <ref spec="docs.chapter_01_why_drift_exists">chapter 1</ref>
+  - [spec concept](#concept_spec)
+  - [marker concept](#concept_marker)
+  - [edge concept](#concept_edge)
+  - [chapter 1](#chapter_01_why_drift_exists)
 
 Content requirements:
   - provide install instructions for macOS/Linux (curl pipe bash) and
@@ -217,9 +218,9 @@ Content requirements:
   - include a hands-on exercise (marker: docstart_ex) where the reader
     installs drift, gives it to their agent, and observes a clean
     drift todo
-</spec>
 
-<spec id="chapter_03_add_drift_to_project">
+## chapter_03_add_drift_to_project
+
 Overview: The reader learns how to introduce drift to an existing
 codebase. The agent surveys existing code, writes retroactive specs
 for current behavior, places markers around implementing code, links
@@ -236,12 +237,12 @@ the reader can:
   - explain what belongs in .drift/ and what to commit to git
 
 Prerequisites:
-  - <ref spec="docs.concept_spec">spec concept</ref>
-  - <ref spec="docs.concept_marker">marker concept</ref>
-  - <ref spec="docs.concept_edge">edge concept</ref>
-  - <ref spec="docs.concept_baseline">baseline concept</ref>
-  - <ref spec="docs.concept_scan">scan concept</ref>
-  - <ref spec="docs.chapter_02_getting_started">chapter 2</ref>
+  - [spec concept](#concept_spec)
+  - [marker concept](#concept_marker)
+  - [edge concept](#concept_edge)
+  - [baseline concept](#concept_baseline)
+  - [scan concept](#concept_scan)
+  - [chapter 2](#chapter_02_getting_started)
 
 Content requirements:
   - walk through the agent surveying existing code to identify rules
@@ -255,9 +256,9 @@ Content requirements:
     to gitignore (user-settings.xml, state.lock, friction.json)
   - include a hands-on exercise (marker: docaddp_ex) where the reader
     bootstraps drift on a small existing project with their agent
-</spec>
 
-<spec id="chapter_04_add_feature">
+## chapter_04_add_feature
+
 Overview: The reader learns how the agent adds a new feature: writes a
 spec capturing the intent, writes the implementing code, places a marker,
 links marker to spec, and verifies a clean state.
@@ -271,10 +272,10 @@ reader can:
   - verify that a new feature is drift-clean
 
 Prerequisites:
-  - <ref spec="docs.concept_spec">spec concept</ref>
-  - <ref spec="docs.concept_marker">marker concept</ref>
-  - <ref spec="docs.concept_edge">edge concept</ref>
-  - <ref spec="docs.chapter_03_add_drift_to_project">chapter 3</ref>
+  - [spec concept](#concept_spec)
+  - [marker concept](#concept_marker)
+  - [edge concept](#concept_edge)
+  - [chapter 3](#chapter_03_add_drift_to_project)
 
 Content requirements:
   - show the agent writing a spec from a natural-language prompt
@@ -285,9 +286,9 @@ Content requirements:
     brittle)
   - include a hands-on exercise (marker: docfeat_ex) where the reader
     prompts the agent to add a small feature and verifies clean state
-</spec>
 
-<spec id="chapter_05_fix_bug">
+## chapter_05_fix_bug
+
 Overview: The reader learns how drift detects misalignment when the
 agent edits code inside a marker, how closures work, and how the agent
 uses the self-correction loop to catch its own mistakes.
@@ -300,12 +301,12 @@ reader can:
   - explain the self-correction loop: detect, review, decide, fix
 
 Prerequisites:
-  - <ref spec="docs.concept_closure">closure concept</ref>
-  - <ref spec="docs.concept_drift_event">drift event concept</ref>
-  - <ref spec="docs.concept_baseline">baseline concept</ref>
-  - <ref spec="docs.concept_scan">scan concept</ref>
-  - <ref spec="docs.concept_friction">friction concept</ref>
-  - <ref spec="docs.chapter_04_add_feature">chapter 4</ref>
+  - [closure concept](#concept_closure)
+  - [drift event concept](#concept_drift_event)
+  - [baseline concept](#concept_baseline)
+  - [scan concept](#concept_scan)
+  - [friction concept](#concept_friction)
+  - [chapter 4](#chapter_04_add_feature)
 
 Content requirements:
   - show the agent editing code inside a marker (NODE_CHANGED)
@@ -319,9 +320,9 @@ Content requirements:
     the agent catches its own mistakes before the human sees them
   - include a hands-on exercise (marker: docfix_ex) where the reader
     edits code inside a marker, observes the closure, and resolves it
-</spec>
 
-<spec id="chapter_06_refactor">
+## chapter_06_refactor
+
 Overview: The reader learns how drift behaves during refactoring. Moving
 code across marker boundaries changes the hash; drift cannot distinguish
 a pure refactor from a behavior change. The agent verifies semantics are
@@ -334,9 +335,9 @@ the reader can:
   - verify that a refactor preserved semantics
 
 Prerequisites:
-  - <ref spec="docs.concept_marker">marker concept</ref>
-  - <ref spec="docs.chapter_04_add_feature">chapter 4</ref>
-  - <ref spec="docs.chapter_05_fix_bug">chapter 5</ref>
+  - [marker concept](#concept_marker)
+  - [chapter 4](#chapter_04_add_feature)
+  - [chapter 5](#chapter_05_fix_bug)
 
 Content requirements:
   - show the agent moving code across a marker boundary
@@ -350,9 +351,9 @@ Content requirements:
     points, not helpers
   - include a hands-on exercise (marker: docrefac_ex) where the reader
     refactors a function inside a marker and verifies semantics
-</spec>
 
-<spec id="chapter_07_change_spec">
+## chapter_07_change_spec
+
 Overview: The reader learns how to steer the project through spec edits.
 When a spec changes, drift propagates through the citation graph along
 the citer chain. Every spec that transitively cites the changed spec
@@ -367,10 +368,10 @@ reader can:
   - update affected code based on closure membership
 
 Prerequisites:
-  - <ref spec="docs.concept_citer_chain">citer chain concept</ref>
-  - <ref spec="docs.concept_closure">closure concept</ref>
-  - <ref spec="docs.chapter_04_add_feature">chapter 4</ref>
-  - <ref spec="docs.chapter_05_fix_bug">chapter 5</ref>
+  - [citer chain concept](#concept_citer_chain)
+  - [closure concept](#concept_closure)
+  - [chapter 4](#chapter_04_add_feature)
+  - [chapter 5](#chapter_05_fix_bug)
 
 Content requirements:
   - show editing a spec (changing a rule)
@@ -387,9 +388,9 @@ Content requirements:
   - include a hands-on exercise (marker: docsteer_ex) where the reader
     edits a spec, observes propagation, and has the agent update
     affected code
-</spec>
 
-<spec id="chapter_08_remove_feature">
+## chapter_08_remove_feature
+
 Overview: The reader learns how to cleanly remove a feature from a
 drift-tracked project: delete the spec, remove the marker, unlink, and
 resolve the NODE_REMOVED closure.
@@ -401,8 +402,8 @@ the reader can:
   - verify no orphan state remains after removal
 
 Prerequisites:
-  - <ref spec="docs.concept_edge">edge concept</ref>
-  - <ref spec="docs.chapter_04_add_feature">chapter 4</ref>
+  - [edge concept](#concept_edge)
+  - [chapter 4](#chapter_04_add_feature)
 
 Content requirements:
   - show the agent deleting a spec from the *.drift.xml file
@@ -415,9 +416,9 @@ Content requirements:
     produces persistent drift
   - include a hands-on exercise (marker: docrem_ex) where the reader
     removes a feature and verifies clean state
-</spec>
 
-<spec id="page_navigation">
+## page_navigation
+
 Overview: Every page in docs/ has prev/next/index navigation links at
 the top and bottom. The first page (index.md) has only a forward link.
 The last page has only a back link. All other pages have both. Each
@@ -433,6 +434,3 @@ Content requirements:
     chapter title as label
   - index link is always present in nav blocks (except the top of
     index.md itself)
-</spec>
-
-</module>

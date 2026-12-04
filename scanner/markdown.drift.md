@@ -22,7 +22,7 @@ A level-two heading named "Imports" declares imports, not a spec. Each Markdown 
 
 Both `*.drift.md` and `*.drift.xml` targets are accepted. One import graph can mix the two formats. Import cycles, duplicate module names, missing import paths, and absolute import paths are errors.
 
-The importer follows the same rules as [scanner.import_loader](./scanner.drift.xml#import_loader).
+The importer follows the same rules as [scanner.import_loader](./scanner.drift.md#import_loader).
 
 ## entry_file
 

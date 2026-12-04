@@ -1,5 +1,7 @@
-<module name="testutil">
-<spec id="constructors">
+# testutil
+
+## constructors
+
 Overview: Constructor helpers for core types used across drift's test suite. Each returns a fully-populated Spec, Marker, or Edge with sensible default Filepath/LineNumber fields so tests can specify only the semantically relevant fields.
 
 Defined terms:
@@ -16,9 +18,9 @@ Requirements:
   R6. NewRef(fromSpec, toSpec) MUST return an Edge with From = fromSpec and To = toSpec. Argument order matches the citation direction (citer first, cited second).
 
 See also: glossary.spec, glossary.marker, glossary.edge.
-</spec>
 
-<spec id="assertions">
+## assertions
+
 Overview: Test assertion helpers that call t.Helper() so failure reports point to the caller, not the helper. Each compares one structural property of drift's state types and fatals on mismatch with a descriptive message.
 
 Requirements:
@@ -29,12 +31,12 @@ Requirements:
   R5. AssertStateEquals(t, got, want) MUST fatal when got and want differ in Specs, Markers, or Edges (compared as deep-equal after normalizing slice order).
   R6. AssertNodeInClosure / AssertNodeNotInClosure MUST scan the closure's Nodes for the given ID and fatal according to presence.
   R7. Every assertion helper MUST call t.Helper() so the failure line points to the test, not the helper.
-  R8. AssertEdgesResolve(t, state) MUST fatal when any edge endpoint (From or To) in the saved State does not resolve to a node (spec or marker) in that same State. Apply after any state-writing operation (reset, link, unlink) to enforce the referential-closure invariant at the persistence boundary; it catches both the typo route (citing an ID that never existed) and the deletion route (citing an ID just removed) regardless of which operation built the State.
+  R8. AssertEdgesResolve(t, state) MUST fatal when any edge endpoint (From or To) in the saved State does not resolve to a node (spec or marker) in that same State. Apply after any state-writing operation (reset) to enforce the referential-closure invariant at the persistence boundary; it catches both the typo route (citing an ID that never existed) and the deletion route (citing an ID just removed) regardless of which operation built the State.
 
 See also: glossary.closure.
-</spec>
 
-<spec id="fixtures">
+## fixtures
+
 Overview: File-writing helpers for test setup: WriteSpecFile, WriteCodeFile, WriteIgnoreFile create real files in t.TempDir() so scanner/orchestrator tests exercise the real I/O path rather than mocks.
 
 Requirements:
@@ -44,9 +46,9 @@ Requirements:
   R4. All three helpers MUST fatal via t.Fatalf on any write error; they do not return an error to the caller.
 
 See also: scanner.text_file_detection.
-</spec>
 
-<spec id="finders">
+## finders
+
 Overview: Lookup helpers that scan slices of Spec, Marker, Closure, or EvaluatedState for a specific entity by ID or hash. Used when a test needs to inspect a particular result without assuming slice order.
 
 Requirements:
@@ -57,9 +59,9 @@ Requirements:
   R5. EvaluatedToState MUST convert EvaluatedState to statestore.State by dropping Closures and Scan, preserving Specs/Markers/Edges. Used when a test wants to feed evaluated output back into a stateStore.
 
 See also: glossary.closure.
-</spec>
 
-<spec id="sha1_helper">
+## sha1_helper
+
 Overview: ExpectedSha1Hex(content) returns the sha1 hex digest of content. Used in tests to compute the expected canonical hash for a given input without duplicating the algorithm.
 
 Requirements:
@@ -67,5 +69,3 @@ Requirements:
   R2. ExpectedSha1Hex MUST NOT strip refs or normalize content — it operates on the raw input bytes. (Spec canonical hashing strips refs; this helper does not, because tests usually want the marker-content hash, not the spec canonical hash.)
 
 See also: scanner.hash_sha1.
-</spec>
-</module>

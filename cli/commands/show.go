@@ -5,7 +5,7 @@ import "drift/cli/output"
 // ShowCommand implements `drift show <marker|spec>`.
 type ShowCommand struct{}
 
-// D! id=cshow range-start
+// d~start(+cshow, :cli.show_command)
 func (c ShowCommand) Run(ctx Context) (output.Result, int) {
 	if len(ctx.Args) < 2 {
 		return output.ErrorResult{
@@ -34,7 +34,7 @@ func (c ShowCommand) Run(ctx Context) (output.Result, int) {
 	return result, code
 }
 
-// D! id=cflagh range-start
+// d~start(+cflagh, :cli.command_flag_helpers)
 // hasFlag reports whether flag appears in args (1..n).
 func hasFlag(args []string, flag string) bool {
 	for _, a := range args[1:] {
@@ -44,9 +44,9 @@ func hasFlag(args []string, flag string) bool {
 	}
 	return false
 }
-// D! id=cflagh range-end
+// d~end(+cflagh)
 
-// D! id=cshow range-end
+// d~end(+cshow)
 
 func (c ShowCommand) Meta() Meta {
 	return Meta{

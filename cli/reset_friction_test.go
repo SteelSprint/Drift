@@ -19,14 +19,13 @@ import (
 func setupFrictionProject(t *testing.T, n int) (dir string, hashes []string) {
 	t.Helper()
 	dir = t.TempDir()
-	testutil.WriteSpecFile(t, dir, "main.drift.xml", `<module name="m">`+
-		strings.Repeat("<spec id=\"s\">spec.</spec>", 0)+
-		buildNSpecs(n)+
-		`</module>`)
+	for name, content := range testutil.ModuleSpecFiles("m", buildNSpecs(n)...) {
+		testutil.WriteSpecFile(t, dir, name, content)
+	}
 	for i := 0; i < n; i++ {
 		id := markerID(i)
 		testutil.WriteCodeFile(t, dir, id+".go",
-			"// D! id="+id+" range-start\npackage main\n// D! id="+id+" range-end\n")
+			testutil.MarkerStart(id, "m."+specID(i))+"\npackage main\n"+testutil.MarkerEnd(id)+"\n")
 	}
 	run := func(args ...string) (string, int) {
 		return cli.RunWithRender(args, dir, output.PlainPresenter{})
@@ -37,16 +36,17 @@ func setupFrictionProject(t *testing.T, n int) (dir string, hashes []string) {
 	if _, code := run("init"); code != 0 {
 		t.Fatalf("init failed")
 	}
-	for i := 0; i < n; i++ {
-		if out, code := run("link", markerID(i), "m."+specID(i)); code != 0 {
-			t.Fatalf("link %d failed: %d\n%s", i, code, out)
-		}
+	// Baseline every node, then drop the setup resets from the rate-limit
+	// window, so each test starts with no prior resets.
+	acceptAll(t, dir)
+	if err := os.Remove(filepath.Join(dir, ".drift", "friction.json")); err != nil && !os.IsNotExist(err) {
+		t.Fatal(err)
 	}
 	// Mutate all markers so all drift.
 	for i := 0; i < n; i++ {
 		id := markerID(i)
 		testutil.WriteCodeFile(t, dir, id+".go",
-			"// D! id="+id+" range-start\npackage main\nvar _ = "+itoa(i)+"\n// D! id="+id+" range-end\n")
+			testutil.MarkerStart(id, "m."+specID(i))+"\npackage main\nvar _ = "+itoa(i)+"\n"+testutil.MarkerEnd(id)+"\n")
 	}
 	out, code := runJSON("todo", "--json")
 	if code != 1 {
@@ -96,12 +96,12 @@ func itoa(i int) string {
 	return string(buf[pos:])
 }
 
-func buildNSpecs(n int) string {
-	var sb strings.Builder
+func buildNSpecs(n int) [][2]string {
+	var specs [][2]string
 	for i := 0; i < n; i++ {
-		sb.WriteString("<spec id=\"" + specID(i) + "\">spec " + itoa(i) + ".</spec>")
+		specs = append(specs, [2]string{specID(i), "spec " + itoa(i) + "."})
 	}
-	return sb.String()
+	return specs
 }
 
 // TestResetFrictionBlock_BlocksFourthReset verifies that the 4th rapid reset

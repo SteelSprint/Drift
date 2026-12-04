@@ -13,7 +13,7 @@ import (
 // (always 0 on success); drift status remains `drift todo`'s job.
 type CoverageCommand struct{}
 
-// D! id=ccov range-start
+// d~start(+ccov, :cli.coverage_command)
 func (c CoverageCommand) Run(ctx Context) (output.Result, int) {
 	report, err := ctx.Orch.Coverage(ctx.Sess)
 	if err != nil {
@@ -61,7 +61,7 @@ func (c CoverageCommand) Run(ctx Context) (output.Result, int) {
 	return output.CoverageResult{Report: report, Check: check}, 0
 }
 
-// D! id=ccov range-end
+// d~end(+ccov)
 
 func (c CoverageCommand) Meta() Meta {
 	return Meta{

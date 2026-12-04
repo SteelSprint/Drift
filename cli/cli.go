@@ -15,18 +15,18 @@ import (
 	"drift/statestore"
 )
 
-// D! id=cembed range-start
+// d~start(+cembed, :cli.embedded_assets)
 //go:embed skill.md
 var SkillContent string
 
 //go:embed help.txt
 var HelpContent string
 
-//go:embed init_main.drift.xml
-var initMainDriftXML string
-// D! id=cembed range-end
+//go:embed init_main.drift.md
+var initMainDriftMD string
+// d~end(+cembed)
 
-// D! id=crun range-start
+// d~start(+crun, :cli.legacy_run_entries)
 // Run is the legacy entry point that preserves the original
 // (args, dir) -> (string, int) signature. It delegates to RunWithRender
 // with PlainPresenter. ~50 existing test sites call Run directly; keeping
@@ -48,7 +48,7 @@ func RunAuto(args []string, dir string) (string, int) {
 	}
 	return RunWithRender(args, dir, presenter)
 }
-// D! id=crun range-end
+// d~end(+crun)
 
 // RunWithRender dispatches a command via the Registry, builds a typed Result,
 // and renders it via the supplied Presenter. The flow is:
@@ -60,7 +60,7 @@ func RunAuto(args []string, dir string) (string, int) {
 //  6. Call command.Run(ctx) → (Result, exitCode)
 //  7. presenter.Render(result) → output string
 //
-// D! id=cdisp range-start
+// d~start(+cdisp, :cli.dispatch, :cli.dispatch_lock_modes)
 func RunWithRender(args []string, dir string, presenter output.Presenter) (string, int) {
 	args = stripGlobalFlags(args)
 
@@ -136,9 +136,9 @@ func RunWithRender(args []string, dir string, presenter output.Presenter) (strin
 	return output.Render(presenter, result), code
 }
 
-// D! id=cdisp range-end
+// d~end(+cdisp)
 
-// D! id=cstrip range-start
+// d~start(+cstrip, :cli.flag_stripping_impl)
 // stripGlobalFlags removes recognized global flags (--json, --no-color,
 // --color=...) from args. These flags are handled before dispatch and must
 // not appear in any command's recognized flag list or trigger
@@ -156,4 +156,4 @@ func stripGlobalFlags(args []string) []string {
 	}
 	return out
 }
-// D! id=cstrip range-end
+// d~end(+cstrip)

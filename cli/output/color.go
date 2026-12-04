@@ -9,7 +9,7 @@ import (
 	"drift/orchestrator"
 )
 
-// D! id=ocol range-start
+// d~start(+ocol, :output_impl.color_presenter)
 // ColorPresenter formats Result data using a Theme.
 type ColorPresenter struct {
 	Theme Theme
@@ -74,7 +74,7 @@ func (p ColorPresenter) Todo(r TodoResult) string {
 	t := p.Theme
 	state := r.State
 	if len(state.Specs) == 0 && len(state.Markers) == 0 {
-		return "Nothing to check: no specs or markers registered.\nCreate spec files (*.drift.xml) and place " + markerSyntax + " markers in your code,\nthen run `drift link <marker> <module.spec>` to connect them."
+		return "Nothing to check: no specs or markers registered.\nCreate spec files (*.drift.md) and mark your code with " + markerSyntax + " comments.\nThe :module.spec parameters link the marker to its specs."
 	}
 
 	var sb strings.Builder
@@ -208,7 +208,7 @@ func (p ColorPresenter) List(r ListResult) string {
 	t := p.Theme
 	state := r.State
 	if len(state.Specs) == 0 && len(state.Markers) == 0 {
-		return "No specs or markers registered.\nRun `drift init` to get started, then create spec files (*.drift.xml) and place " + markerSyntax + " markers in your code."
+		return "No specs or markers registered.\nRun `drift init` to get started, then create spec files (*.drift.md) and mark your code with " + markerSyntax + " comments."
 	}
 
 	driftedNodes := make(map[string]bool)
@@ -549,7 +549,7 @@ func (p ColorPresenter) DiffAll(r DiffAllResult) string {
 	return strings.TrimRight(sb.String(), "\n")
 }
 
-// D! id=ccsum range-start
+// d~start(+ccsum, :output.change_summary_format)
 func (p ColorPresenter) ChangeSummary(r ChangeSummaryResult) string {
 	t := p.Theme
 	var sb strings.Builder
@@ -587,7 +587,7 @@ func (p ColorPresenter) ChangeSummary(r ChangeSummaryResult) string {
 	return strings.TrimRight(sb.String(), "\n")
 }
 
-// D! id=ccsum range-end
+// d~end(+ccsum)
 
 // --- Ok / Error / Text / Version ---
 
@@ -611,9 +611,9 @@ func (p ColorPresenter) Version(r VersionResult) string {
 	return "drift version " + r.Version
 }
 
-// D! id=ocol range-end
+// d~end(+ocol)
 
-// D! id=ocpcov range-start
+// d~start(+ocpcov, :cli.coverage_output)
 func (p ColorPresenter) Coverage(r CoverageResult) string {
 	t := p.Theme
 	tot := r.Report.Totals
@@ -651,7 +651,7 @@ func (p ColorPresenter) Coverage(r CoverageResult) string {
 	sb.WriteString(t.Hint.Apply("            closures that pull in the spec and its citers") + "\n")
 	if unlinkedSpecs > 0 {
 		sb.WriteString(t.Hint.Apply("  specs without markers are visible but unenforced — wrap their code") + "\n")
-		sb.WriteString(t.Hint.Apply("  in a marker and run `drift link`") + "\n")
+		sb.WriteString(t.Hint.Apply("  in a marker whose start declaration links the spec") + "\n")
 	}
 
 	sb.WriteString("\n" + t.SectionHeader.Apply("Covered files:") + "\n")
@@ -694,4 +694,4 @@ func (p ColorPresenter) Coverage(r CoverageResult) string {
 	return strings.TrimRight(sb.String(), "\n")
 }
 
-// D! id=ocpcov range-end
+// d~end(+ocpcov)

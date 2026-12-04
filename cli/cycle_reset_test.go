@@ -24,19 +24,12 @@ import (
 func TestCycleFormingReset_Refused(t *testing.T) {
 	dir := t.TempDir()
 
-	testutil.WriteSpecFile(t, dir, "main.drift.xml",
-		`<main>
-  <import path="alpha.drift.xml" />
-  <import path="beta.drift.xml" />
-</main>`)
-	testutil.WriteSpecFile(t, dir, "alpha.drift.xml",
-		`<module name="alpha">
-<spec id="spec_a">Alpha describes the base rule.</spec>
-</module>`)
-	testutil.WriteSpecFile(t, dir, "beta.drift.xml",
-		`<module name="beta">
-<spec id="spec_b">Beta is cited by alpha.</spec>
-</module>`)
+	testutil.WriteSpecFile(t, dir, "main.drift.md",
+		"# main\n\n## Imports\n\n- [alpha](./alpha.drift.md)\n- [beta](./beta.drift.md)\n")
+	testutil.WriteSpecFile(t, dir, "alpha.drift.md",
+		"# alpha\n\n## spec_a\n\nAlpha describes the base rule.\n")
+	testutil.WriteSpecFile(t, dir, "beta.drift.md",
+		"# beta\n\n## spec_b\n\nBeta is cited by alpha.\n")
 
 	run := func(args ...string) (string, int) {
 		return RunWithRender(args, dir, output.PlainPresenter{})
@@ -66,10 +59,8 @@ func TestCycleFormingReset_Refused(t *testing.T) {
 	}
 
 	// alpha cites beta → EDGE_ADDED → reset → baseline edge alpha→beta.
-	testutil.WriteSpecFile(t, dir, "alpha.drift.xml",
-		`<module name="alpha">
-<spec id="spec_a">Alpha describes the base rule. See <ref spec="beta.spec_b">beta</ref>.</spec>
-</module>`)
+	testutil.WriteSpecFile(t, dir, "alpha.drift.md",
+		"# alpha\n\n## spec_a\n\nAlpha describes the base rule. See [beta](./beta.drift.md#spec_b).\n")
 	out, _ = run("todo")
 	if out, code := run("reset", "--dangerously-override-friction", firstHash(out)); code != 0 {
 		t.Fatalf("reset alpha-cites-beta: code=%d out=%s", code, out)
@@ -86,10 +77,8 @@ func TestCycleFormingReset_Refused(t *testing.T) {
 
 	// THE BUG: beta cites alpha, closing the cycle alpha→beta→alpha.
 	// todo derives the closure; reset must REFUSE to write it.
-	testutil.WriteSpecFile(t, dir, "beta.drift.xml",
-		`<module name="beta">
-<spec id="spec_b">Beta cites alpha. See <ref spec="alpha.spec_a">alpha</ref>.</spec>
-</module>`)
+	testutil.WriteSpecFile(t, dir, "beta.drift.md",
+		"# beta\n\n## spec_b\n\nBeta cites alpha. See [alpha](./alpha.drift.md#spec_a).\n")
 	out, code := run("todo")
 	if code != 1 {
 		t.Fatalf("pre-reset todo: code=%d out=%s", code, out)
@@ -123,10 +112,8 @@ func TestCycleFormingReset_Refused(t *testing.T) {
 	// Repair path: remove the ref. Because the refused reset never wrote
 	// the edge, the scan and baseline are already back in sync — no closure,
 	// no deadlock, no hand-editing of state.xml.
-	testutil.WriteSpecFile(t, dir, "beta.drift.xml",
-		`<module name="beta">
-<spec id="spec_b">Beta is cited by alpha.</spec>
-</module>`)
+	testutil.WriteSpecFile(t, dir, "beta.drift.md",
+		"# beta\n\n## spec_b\n\nBeta is cited by alpha.\n")
 	out, code = run("todo")
 	if code == 2 || strings.Contains(out, "closure(s) with drift") {
 		t.Fatalf("post-repair todo should have no closures, code=%d out=%s", code, out)

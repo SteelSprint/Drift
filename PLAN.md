@@ -159,6 +159,8 @@ If the gate does not pass, the fix goes into the migration (step 3) with a new f
 
 **Done when:** the gate passes on Drift with the 2.0 scanner, and CI passes on all three platforms.
 
+**Status: done on the branch, CI not yet confirmed.** Owner decisions: the 1.x reader stays in the scanner behind `WithOneX()`, used only by the migration; the 1.x-only tests (XML parsing, 1.x marker lines, link and unlink) are deleted, and the migration tests build their 1.x fixtures directly; `drift init` writes a `main.drift.md` starter (from step 14), and the lock file is `.drift/drift-session.lock`; the migration changes the `state.lock` line in `.drift/.gitignore`. Before the run, blocker A (`model.provenance`) and blocker B (ref label whitespace) were fixed. The run on Drift kept the counts of the 1.x tree after the link and unlink removal: 271 specs, 196 markers, 411 edges. Open for later steps: `drift.jsonc` is not read until step 13, so `drift coverage` shows no target; `cli/skill.md`, most of `cli/help.txt`, and the spec texts that describe XML refs still show 1.x syntax (step 16).
+
 ## 6. Phase C: porcelain
 
 Each step changes the commands on a repository that is already 2.0. Each step has its CLI-level tests, its specs, and a lab run.

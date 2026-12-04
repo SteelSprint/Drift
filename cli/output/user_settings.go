@@ -1,6 +1,6 @@
 package output
 
-// D! id=ousr range-start
+// d~start(+ousr, :output_impl.user_settings)
 
 import (
 	"encoding/xml"
@@ -57,4 +57,4 @@ func SaveUserSettings(sess *fileio.Session, settings UserSettings) error {
 	return sess.Write("user-settings.xml", data)
 }
 
-// D! id=ousr range-end
+// d~end(+ousr)

@@ -6,7 +6,7 @@ import (
 	"drift/orchestrator"
 )
 
-// D! id=ocmd range-start
+// d~start(+ocmd, :cli.command_meta, :output_impl.command_interface_impl)
 // Command is the interface every subcommand implements. The dispatcher
 // (cli.RunWithRender) looks up a Command by name in cli.Registry, constructs a
 // Context, calls Run, and renders the returned Result via the active
@@ -66,4 +66,4 @@ type Meta struct {
 // command dispatches. VersionCommand reads this at Run time.
 var Version = "dev"
 
-// D! id=ocmd range-end
+// d~end(+ocmd)

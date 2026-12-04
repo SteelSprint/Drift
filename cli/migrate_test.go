@@ -1,9 +1,9 @@
 package cli_test
 
 // CLI-level tests for `drift doctor version-migrate` (migrate/migrate.drift.md).
-// Each fixture is a real 1.x project built with the 1.x commands. The main
-// check: after the migration, a 2.0 scan with scanned links opens no
-// closures, except the ones that were open before.
+// Each fixture is a 1.x project with the state that the 1.x commands leave.
+// The main check: after the migration, a 2.0 scan opens no closures, except
+// the ones that were open before.
 
 import (
 	"os"
@@ -56,27 +56,34 @@ func (p project) write(name, content string) {
 	}
 }
 
-// oneX builds a 1.x project from files, links each pair (marker, spec),
-// and accepts every closure, so the project starts clean.
+// oneX builds a clean 1.x project from files, as 1.x `init`, `link`, and
+// `reset` of every closure would leave it: the 1.x scan is the baseline, and
+// each pair (marker, spec) is a stored link. The CLI reads only 2.0, so the
+// fixture writes the 1.x state directly.
 func oneX(t *testing.T, files map[string]string, links ...[2]string) project {
 	t.Helper()
 	p := project{t: t, dir: t.TempDir()}
 	for name, content := range files {
 		p.write(name, content)
 	}
-	if out, code := p.run("init"); code != 0 {
-		t.Fatalf("init: %d %s", code, out)
+	scan, err := scanner.NewFileScanner(p.dir).WithOneX().Scan()
+	if err != nil {
+		t.Fatalf("1.x scan: %v", err)
 	}
+	state := statestore.State{Specs: scan.Specs, Markers: scan.Markers, Edges: scan.Edges}
 	for _, l := range links {
-		if out, code := p.run("link", l[0], l[1]); code != 0 {
-			t.Fatalf("link %v: %d %s", l, code, out)
-		}
+		state.Edges = append(state.Edges, core.Edge{From: l[0], To: l[1]})
 	}
-	out, _ := p.run("todo")
-	resetAll(t, p.run, out)
-	if out, _ := p.run("todo"); strings.Contains(out, "Closure ") {
-		t.Fatalf("fixture has open closures:\n%s", out)
+	sess, err := fileio.BeginCreate(p.dir)
+	if err != nil {
+		t.Fatal(err)
 	}
+	defer sess.Close()
+	if err := statestore.NewFileStateStore(p.dir).Save(sess, state); err != nil {
+		t.Fatal(err)
+	}
+	p.write(".drift/state.lock", "")
+	p.write(".drift/.gitignore", "# User-specific settings — not committed\nuser-settings.xml\n# Runtime lock file — not committed\nstate.lock\n# Rate-limit telemetry — not committed\nfriction.json\n")
 	return p
 }
 
@@ -89,7 +96,7 @@ func (p project) migrate(wantCode int, args ...string) string {
 	return out
 }
 
-// todo2 runs a 2.0 todo: the 2.0 scan mode with scanned links.
+// todo2 runs a 2.0 todo through the orchestrator.
 func (p project) todo2() core.EvaluatedState {
 	p.t.Helper()
 	sess, err := fileio.Begin(p.dir)
@@ -98,7 +105,7 @@ func (p project) todo2() core.EvaluatedState {
 	}
 	defer sess.Close()
 	orch := orchestrator.NewOrchestrator(statestore.NewFileStateStore(p.dir),
-		scanner.NewFileScanner(p.dir).WithV2(), statestore.NewBaselineStore()).WithScannedLinks()
+		scanner.NewFileScanner(p.dir), statestore.NewBaselineStore())
 	state, err := orch.Todo(sess)
 	if err != nil {
 		p.t.Fatalf("2.0 todo: %v", err)
@@ -631,4 +638,31 @@ func TestMigrate_MarkdownImportsXML(t *testing.T) {
 		t.Fatalf("hub.drift.md:\n%s", got)
 	}
 	p.assertClean2()
+}
+
+// TestMigrate_GitignoreLockLine pins that the 1.x lock line in
+// .drift/.gitignore becomes the 2.0 lock line, every other line stays, the
+// report lists the change, and a .gitignore without the line is not touched.
+func TestMigrate_GitignoreLockLine(t *testing.T) {
+	p := oneX(t, map[string]string{"main.drift.xml": `<main><spec id="a">A.</spec></main>`})
+	p.write(".drift/.gitignore", "# Runtime lock file — not committed\nstate.lock\r\nfriction.json\n/state.lock.bak\n")
+	if out := p.migrate(3, "--dry-run"); !strings.Contains(out, ".drift/.gitignore: state.lock becomes drift-session.lock") {
+		t.Fatalf("dry-run report misses the .gitignore change:\n%s", out)
+	}
+	out := p.migrate(0)
+	if !strings.Contains(out, ".drift/.gitignore: state.lock becomes drift-session.lock") {
+		t.Fatalf("report misses the .gitignore change:\n%s", out)
+	}
+	if got := p.read(".drift/.gitignore"); got != "# Runtime lock file — not committed\ndrift-session.lock\r\nfriction.json\n/state.lock.bak\n" {
+		t.Fatalf(".drift/.gitignore:\n%q", got)
+	}
+
+	q := oneX(t, map[string]string{"main.drift.xml": `<main><spec id="a">A.</spec></main>`})
+	q.write(".drift/.gitignore", "friction.json\n")
+	if out := q.migrate(0); strings.Contains(out, ".gitignore") {
+		t.Fatalf("report names an unchanged .gitignore:\n%s", out)
+	}
+	if got := q.read(".drift/.gitignore"); got != "friction.json\n" {
+		t.Fatalf(".drift/.gitignore changed:\n%q", got)
+	}
 }

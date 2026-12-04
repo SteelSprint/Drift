@@ -10,7 +10,7 @@ import (
 	"drift/cli/output"
 )
 
-// D! id=ccfg range-start
+// d~start(+ccfg, :cli.config_command, :output.config_theme)
 
 // ConfigCommand handles `drift config <key> [value]` — user-specific
 // preferences stored in .drift/user-settings.xml (not committed to git).
@@ -76,7 +76,7 @@ func (c ConfigCommand) configTheme(ctx Context) (output.Result, int) {
 	}, 0
 }
 
-// D! id=cthml range-start
+// d~start(+cthml, :cli.theme_listing)
 func listThemeNames() string {
 	names := make([]string, 0, len(output.AllThemes))
 	for name := range output.AllThemes {
@@ -85,22 +85,22 @@ func listThemeNames() string {
 	sort.Strings(names)
 	return strings.Join(names, ", ")
 }
-// D! id=cthml range-end
+// d~end(+cthml)
 
-// D! id=cgit range-start
+// d~start(+cgit, :cli.gitignore_bootstrap)
 // ensureGitignore creates .drift/.gitignore if it doesn't exist, listing
-// user-settings.xml and state.lock so personal preferences and runtime
+// user-settings.xml and drift-session.lock so personal preferences and runtime
 // artifacts are never accidentally committed.
 func ensureGitignore(dir string) {
 	path := filepath.Join(dir, ".drift", ".gitignore")
 	if _, err := os.Stat(path); err == nil {
 		return // already exists
 	}
-	content := "# User-specific settings — not committed\nuser-settings.xml\n# Runtime lock file — not committed\nstate.lock\n"
+	content := "# User-specific settings — not committed\nuser-settings.xml\n# Runtime lock file — not committed\ndrift-session.lock\n"
 	os.MkdirAll(filepath.Join(dir, ".drift"), 0755)
 	os.WriteFile(path, []byte(content), 0644)
 }
-// D! id=cgit range-end
+// d~end(+cgit)
 
 func (c ConfigCommand) Meta() Meta {
 	return Meta{
@@ -111,4 +111,4 @@ func (c ConfigCommand) Meta() Meta {
 	}
 }
 
-// D! id=ccfg range-end
+// d~end(+ccfg)

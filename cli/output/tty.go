@@ -7,7 +7,7 @@ import (
 	"strings"
 )
 
-// D! id=otty range-start
+// d~start(+otty, :output.tty_detection)
 // IsTerminal reports whether f is a terminal (character device). Uses stdlib
 // only — no golang.org/x/term — so the output layer adds no dependency.
 func IsTerminal(f *os.File) bool {
@@ -142,4 +142,4 @@ func resolveTheme(read func(name string) ([]byte, error)) Theme {
 	return DefaultTheme
 }
 
-// D! id=otty range-end
+// d~end(+otty)

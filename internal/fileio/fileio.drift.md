@@ -1,16 +1,18 @@
-<module name="fileio">
-<spec id="session">
+# fileio
+
+## session
+
 Overview: Session is the sole gateway for reads and writes to files under .drift/. A Session holds an exclusive advisory lock acquired at construction and released at Close. The Session abstraction structurally enforces "all .drift/ I/O through one locked handle."
 
 Defined terms:
-  Session — see <ref spec="glossary.session">glossary.session</ref>
+  Session — see [glossary.session](../../glossary.drift.md#session)
   Begin   — the constructor function for state commands; REQUIRES an initialized project (state.xml present), acquires the lock, returns a *Session. Returns ErrNotInitialized and touches nothing when the project is not initialized. NEVER creates .drift/.
-  BeginCreate — the constructor for the init path ONLY: same lock as Begin, but creates .drift/ and state.lock if missing. `drift init` is the sole permitted caller.
+  BeginCreate — the constructor for the init path ONLY: same lock as Begin, but creates .drift/ and drift-session.lock if missing. `drift init` is the sole permitted caller.
   Close   — the release function; idempotent
   Caller  — the function that invokes Begin or BeginCreate and is responsible for calling Close
 
 Requirements:
-  R1. Begin(dir) MUST acquire an exclusive advisory lock on .drift/state.lock before returning. The lock file MUST be created if it does not exist (state.lock is a gitignored runtime artifact inside an already-initialized .drift/). Begin MUST NOT create .drift/ itself: if .drift/state.xml does not exist, Begin MUST return ErrNotInitialized without touching the filesystem. BeginCreate MAY create .drift/ (os.MkdirAll) and the lock file; only the init command path may call it.
+  R1. Begin(dir) MUST acquire an exclusive advisory lock on .drift/drift-session.lock before returning. The lock file MUST be created if it does not exist (drift-session.lock is a gitignored runtime artifact inside an already-initialized .drift/). Begin MUST NOT create .drift/ itself: if .drift/state.xml does not exist, Begin MUST return ErrNotInitialized without touching the filesystem. BeginCreate MAY create .drift/ (os.MkdirAll) and the lock file; only the init command path may call it.
   R2. Begin MUST block until the lock is acquired. There MUST be no implicit timeout; callers needing bounded wait MUST wrap in a context-with-deadline at the call site.
   R3. The lock MUST be released when (a) Close is called, OR (b) the process exits (crash or normal termination).
   R4. Concurrent Begin calls from distinct processes MUST serialize. The implementation MUST NOT silently corrupt state under concurrent invocation.
@@ -20,13 +22,13 @@ Requirements:
   R8. Read and Write operations invoked after Close MUST return an error.
 
 Platform behavior:
-  Unix:    lock acquired via unix.Flock(fd, unix.LOCK_EX) on .drift/state.lock
-  Windows: lock acquired via windows.LockFileEx with LOCKFILE_EXCLUSIVE_LOCK flag on .drift/state.lock (1-byte range lock)
+  Unix:    lock acquired via unix.Flock(fd, unix.LOCK_EX) on .drift/drift-session.lock
+  Windows: lock acquired via windows.LockFileEx with LOCKFILE_EXCLUSIVE_LOCK flag on .drift/drift-session.lock (1-byte range lock)
 
 See also: fileio.read, fileio.write_atomicity, glossary.session, pinstore.load, pinstore.save, principles.no_read_side_effects.
-</spec>
 
-<spec id="read">
+## read
+
 Overview: Session.Read returns the bytes of a file under .drift/.
 
 Defined terms:
@@ -39,9 +41,9 @@ Requirements:
   R4. Read invoked on a closed Session MUST return an error (see fileio.session.R8).
 
 See also: fileio.session, fileio.write_atomicity.
-</spec>
 
-<spec id="write_atomicity">
+## write_atomicity
+
 Overview: Session.Write atomically writes a file under .drift/ via temp-file plus rename. The atomicity property guarantees that a crash at any point leaves either the prior content or the new content at the target path — never a partial write.
 
 Defined terms:
@@ -59,9 +61,13 @@ Requirements:
   R8. Write MUST overwrite any existing file at the target path. There is no append mode.
 
 See also: fileio.session, fileio.read.
-</spec>
-<spec id="remove">Session.Remove(name) deletes .drift/&lt;name&gt;. A missing file is not an error, so the call is idempotent. Remove MUST NOT take a lock per-call; it relies on the lock held since Begin (see <ref spec="fileio.session">session</ref>). It MUST reject names with the same restrictions as Read, and it MUST return an error on a closed Session.</spec>
-<spec id="platform_syscalls">
+
+## remove
+
+Session.Remove(name) deletes .drift/&lt;name&gt;. A missing file is not an error, so the call is idempotent. Remove MUST NOT take a lock per-call; it relies on the lock held since Begin (see [session](#session)). It MUST reject names with the same restrictions as Read, and it MUST return an error on a closed Session.
+
+## platform_syscalls
+
 Overview: The platform-specific lock acquisition and release functions translate the cross-platform Session contract (fileio.session) into the actual syscall API of the host operating system. Exactly one of fileio_unix.go or fileio_windows.go is compiled into any given build, selected by Go's build-tag mechanism.
 
 Defined terms:
@@ -77,6 +83,7 @@ Requirements:
   R6. unlockFile MUST release the lock before closing the fd; if release fails, the fd MUST still be closed to avoid leaking descriptors.
 
 See also: fileio.session.
-</spec>
-<spec id="name_validation">validName(name) is the path-safety check that gates both Session.Read and Session.Write. It rejects the empty string, the literal "." and ".." names, and any name containing a path separator (either os.PathSeparator OR '/' — the explicit '/' check makes the function behave identically on Windows and Unix so a Unix-authored state file with a Windows-illegal name is still rejected). The check guarantees that Read and Write only ever touch direct children of .drift/ — a name like "../state.xml" or "subdir/state.xml" is refused, preventing path traversal and ensuring every .drift/ I/O stays inside the locked directory. validName runs AFTER checkOpen (a closed Session rejects all calls) and BEFORE the os call. The error messages are descriptive (name the offending input) so callers can surface them without translation. See fileio.read.R3, fileio.write_atomicity.R6.</spec>
-</module>
+
+## name_validation
+
+validName(name) is the path-safety check that gates both Session.Read and Session.Write. It rejects the empty string, the literal "." and ".." names, and any name containing a path separator (either os.PathSeparator OR '/' — the explicit '/' check makes the function behave identically on Windows and Unix so a Unix-authored state file with a Windows-illegal name is still rejected). The check guarantees that Read and Write only ever touch direct children of .drift/ — a name like "../state.xml" or "subdir/state.xml" is refused, preventing path traversal and ensuring every .drift/ I/O stays inside the locked directory. validName runs AFTER checkOpen (a closed Session rejects all calls) and BEFORE the os call. The error messages are descriptive (name the offending input) so callers can surface them without translation. See fileio.read.R3, fileio.write_atomicity.R6.

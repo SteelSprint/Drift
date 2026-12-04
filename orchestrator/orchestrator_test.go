@@ -73,6 +73,7 @@ func TestOrchestrator_Todo_NoDrift(t *testing.T) {
 	sc := &fakeScanner{result: scanner.ScanResult{
 		Specs:   []core.Spec{spec},
 		Markers: []core.Marker{marker},
+		Edges:   []core.Edge{link},
 	}}
 	orch := orchestrator.NewOrchestrator(store, sc, nil)
 	state, err := orch.Todo(nil)
@@ -141,240 +142,6 @@ func TestOrchestrator_ResetClosure_NotFound(t *testing.T) {
 	if !errors.Is(err, orchestrator.ErrResetClosureNotFound) {
 		t.Fatalf("expected ErrResetClosureNotFound, got %v", err)
 	}
-}
-
-// TestOrchestrator_Link: link creates an edge.
-func TestOrchestrator_Link(t *testing.T) {
-	spec := testutil.NewSpec("m.a", "hash-a")
-	marker := testutil.NewMarker("cval", "hash-m")
-	store := &fakeStateStore{state: statestore.State{
-		Specs:   []core.Spec{spec},
-		Markers: []core.Marker{marker},
-	}}
-	sc := &fakeScanner{result: scanner.ScanResult{
-		Specs:   []core.Spec{spec},
-		Markers: []core.Marker{marker},
-	}}
-	orch := orchestrator.NewOrchestrator(store, sc, nil)
-	if err := orch.Link(nil, "cval", "m.a"); err != nil {
-		t.Fatalf("Link: %v", err)
-	}
-	if len(store.state.Edges) != 1 {
-		t.Fatalf("expected 1 edge, got %d", len(store.state.Edges))
-	}
-	testutil.AssertEdgesResolve(t, store.state)
-}
-
-// TestOrchestrator_Link_PreservesPendingSpecDrift is the red test for the
-// reported defect: `drift link` used to copy the target spec's scan hash over
-// its baseline hash (and rewrite the spec's content baseline), silently
-// absorbing a pending, never-reviewed spec edit. The link write must be
-// scoped to the edge plus the new marker's registration; the pending
-// NODE_CHANGED closure must survive the link exactly as it survives an
-// unlink. See orch.link, principles.friction.
-func TestOrchestrator_Link_PreservesPendingSpecDrift(t *testing.T) {
-	baselineSpec := testutil.NewSpec("m.a", "old")
-	scannedSpec := testutil.NewSpec("m.a", "new") // pending, unreviewed edit
-	cval := testutil.NewMarker("cval", "hash-m")
-	cnew := testutil.NewMarker("cnew", "hash-new")
-	store := &fakeStateStore{state: statestore.State{
-		Specs:   []core.Spec{baselineSpec},
-		Markers: []core.Marker{cval},
-		Edges:   []core.Edge{testutil.NewLink("m.a", "cval")},
-	}}
-	sc := &fakeScanner{result: scanner.ScanResult{
-		Specs:   []core.Spec{scannedSpec},
-		Markers: []core.Marker{cval, cnew},
-	}}
-	orch := orchestrator.NewOrchestrator(store, sc, nil)
-
-	// Sanity: the pending edit derives a closure before the link. (The
-	// not-yet-linked marker cnew derives its own separate NODE_ADDED
-	// closure — that is the unlinked-marker state, not part of this test.)
-	state, err := orch.Todo(nil)
-	testutil.AssertNoError(t, err)
-	mClosure := testutil.FindClosureContainingNode(t, state, "m.a")
-	if mClosure.Events[0].Kind != core.EventNodeChanged {
-		t.Fatalf("want NODE_CHANGED for m.a, got %v", mClosure.Events[0].Kind)
-	}
-
-	summary, err := orch.LinkWithSummary(nil, "cnew", "m.a")
-	testutil.AssertNoError(t, err)
-
-	// The target spec's baseline hash must be untouched by the link.
-	found := false
-	for _, s := range store.state.Specs {
-		if s.ID == "m.a" {
-			found = true
-			if s.Hash != "old" {
-				t.Fatalf("link absorbed pending spec edit: baseline hash = %q, want %q", s.Hash, "old")
-			}
-		}
-	}
-	if !found {
-		t.Fatalf("spec m.a missing from saved state: %+v", store.state.Specs)
-	}
-
-	// The link edge was added; the pre-existing link edge survived.
-	if !edgePresent(store.state.Edges, "cnew", "m.a") {
-		t.Fatalf("link edge cnew→m.a missing: %+v", store.state.Edges)
-	}
-	if !edgePresent(store.state.Edges, "cval", "m.a") {
-		t.Fatalf("pre-existing edge cval→m.a dropped: %+v", store.state.Edges)
-	}
-	testutil.AssertEdgesResolve(t, store.state)
-
-	// New marker registered with its scan hash; existing marker untouched.
-	registeredNew, registeredVal := false, false
-	for _, m := range store.state.Markers {
-		switch m.ID {
-		case "cnew":
-			registeredNew = true
-			if m.Hash != "hash-new" {
-				t.Fatalf("new marker cnew not registered: hash = %q, want %q", m.Hash, "hash-new")
-			}
-		case "cval":
-			registeredVal = true
-			if m.Hash != "hash-m" {
-				t.Fatalf("existing marker cval modified: hash = %q, want %q", m.Hash, "hash-m")
-			}
-		}
-	}
-	if !registeredNew || !registeredVal {
-		t.Fatalf("marker missing from saved state: %+v", store.state.Markers)
-	}
-
-	// The summary must not claim a spec content change.
-	for _, nc := range summary.NodeChanges {
-		if nc.ID == "m.a" && nc.Kind == "changed" {
-			t.Fatalf("summary claims spec content change: %+v", summary.NodeChanges)
-		}
-	}
-
-	// The pending closure must survive the link.
-	state2, err := orch.Todo(nil)
-	testutil.AssertNoError(t, err)
-	testutil.AssertClosureCount(t, state2, 1)
-	testutil.AssertNodeInClosure(t, state2.Closures[0], "m.a")
-	if state2.Closures[0].Events[0].Kind != core.EventNodeChanged {
-		t.Fatalf("want NODE_CHANGED, got %v", state2.Closures[0].Events[0].Kind)
-	}
-}
-
-// TestOrchestrator_Link_KeepsDriftedMarkerBaseline: an EXISTING marker with
-// pending, never-reviewed content drift must not have its baseline hash
-// absorbed when it is linked to another spec. Only a NEW marker (empty
-// baseline hash) is registered by link.
-func TestOrchestrator_Link_KeepsDriftedMarkerBaseline(t *testing.T) {
-	specA := testutil.NewSpec("m.a", "hash-a")
-	specB := testutil.NewSpec("m.b", "hash-b")
-	cvalBaselined := testutil.NewMarker("cval", "hm-old")
-	cvalScanned := testutil.NewMarker("cval", "hm-new") // pending marker edit
-	store := &fakeStateStore{state: statestore.State{
-		Specs:   []core.Spec{specA, specB},
-		Markers: []core.Marker{cvalBaselined},
-		Edges:   []core.Edge{testutil.NewLink("m.a", "cval")},
-	}}
-	sc := &fakeScanner{result: scanner.ScanResult{
-		Specs:   []core.Spec{specA, specB},
-		Markers: []core.Marker{cvalScanned},
-	}}
-	orch := orchestrator.NewOrchestrator(store, sc, nil)
-
-	if _, err := orch.LinkWithSummary(nil, "cval", "m.b"); err != nil {
-		t.Fatalf("Link: %v", err)
-	}
-
-	for _, m := range store.state.Markers {
-		if m.ID == "cval" && m.Hash != "hm-old" {
-			t.Fatalf("link absorbed pending marker edit: baseline hash = %q, want %q", m.Hash, "hm-old")
-		}
-	}
-	if !edgePresent(store.state.Edges, "cval", "m.a") || !edgePresent(store.state.Edges, "cval", "m.b") {
-		t.Fatalf("expected both link edges, got: %+v", store.state.Edges)
-	}
-
-	// The marker's pending closure must survive.
-	state, err := orch.Todo(nil)
-	testutil.AssertNoError(t, err)
-	testutil.AssertClosureCount(t, state, 1)
-	testutil.AssertNodeInClosure(t, state.Closures[0], "cval")
-}
-
-// TestOrchestrator_Link_DoesNotAbsorbPendingEdgeAdded: a pending, never-
-// reviewed spec-spec ref (EDGE_ADDED closure seeded at the citing spec) must
-// survive a link to an unrelated clean spec. Link used to merge ALL scanned
-// spec-spec edges into baseline, silently baselining the pending ref.
-// See orch.link, principles.friction.
-func TestOrchestrator_Link_DoesNotAbsorbPendingEdgeAdded(t *testing.T) {
-	specA := testutil.NewSpec("m.a", "hash-a")
-	specB := testutil.NewSpec("m.b", "hash-b")
-	cval := testutil.NewMarker("cval", "hash-m")
-	cnew := testutil.NewMarker("cnew", "hash-new")
-	store := &fakeStateStore{state: statestore.State{
-		Specs:   []core.Spec{specA, specB},
-		Markers: []core.Marker{cval},
-		Edges:   []core.Edge{testutil.NewLink("m.a", "cval")},
-	}}
-	sc := &fakeScanner{result: scanner.ScanResult{
-		Specs:   []core.Spec{specA, specB},
-		Markers: []core.Marker{cval, cnew},
-		Edges:   []core.Edge{testutil.NewRef("m.b", "m.a")}, // pending ref, unreviewed
-	}}
-	orch := orchestrator.NewOrchestrator(store, sc, nil)
-
-	// Sanity: the pending ref derives an EDGE_ADDED closure before the link.
-	state, err := orch.Todo(nil)
-	testutil.AssertNoError(t, err)
-	bClosure := testutil.FindClosureContainingNode(t, state, "m.b")
-	if bClosure.Events[0].Kind != core.EventEdgeAdded {
-		t.Fatalf("want EDGE_ADDED for m.b, got %v", bClosure.Events[0].Kind)
-	}
-
-	if _, err := orch.LinkWithSummary(nil, "cnew", "m.a"); err != nil {
-		t.Fatalf("Link: %v", err)
-	}
-
-	// The pending ref must NOT enter the baseline; the link edge must.
-	if edgePresent(store.state.Edges, "m.b", "m.a") {
-		t.Fatalf("link absorbed pending ref m.b→m.a into baseline: %+v", store.state.Edges)
-	}
-	if !edgePresent(store.state.Edges, "cval", "m.a") || !edgePresent(store.state.Edges, "cnew", "m.a") {
-		t.Fatalf("expected link edges preserved, got: %+v", store.state.Edges)
-	}
-	testutil.AssertEdgesResolve(t, store.state)
-
-	// The pending closure must survive the link.
-	state2, err := orch.Todo(nil)
-	testutil.AssertNoError(t, err)
-	bClosure2 := testutil.FindClosureContainingNode(t, state2, "m.b")
-	if bClosure2.Events[0].Kind != core.EventEdgeAdded {
-		t.Fatalf("want EDGE_ADDED to survive link, got %v", bClosure2.Events[0].Kind)
-	}
-}
-
-// TestOrchestrator_Unlink: unlink removes the edge.
-func TestOrchestrator_Unlink(t *testing.T) {
-	spec := testutil.NewSpec("m.a", "hash-a")
-	marker := testutil.NewMarker("cval", "hash-m")
-	link := testutil.NewLink("m.a", "cval")
-	store := &fakeStateStore{state: statestore.State{
-		Specs:   []core.Spec{spec},
-		Markers: []core.Marker{marker},
-		Edges:   []core.Edge{link},
-	}}
-	sc := &fakeScanner{result: scanner.ScanResult{
-		Specs:   []core.Spec{spec},
-		Markers: []core.Marker{marker},
-	}}
-	orch := orchestrator.NewOrchestrator(store, sc, nil)
-	if err := orch.Unlink(nil, "cval", "m.a"); err != nil {
-		t.Fatalf("Unlink: %v", err)
-	}
-	if len(store.state.Edges) != 0 {
-		t.Fatalf("expected 0 edges, got %d", len(store.state.Edges))
-	}
-	testutil.AssertEdgesResolve(t, store.state)
 }
 
 // TestOrchestrator_Todo_SpecRemoved: spec deleted from scan → closure with NODE_REMOVED event.
@@ -447,8 +214,8 @@ func TestOrchestrator_ResetClosure_SpecRemoved_DropsInboundEdges(t *testing.T) {
 	}}
 	// Scan sees only m.a; the citation in m.a's text still yields m.a → m.b.
 	sc := &fakeScanner{result: scanner.ScanResult{
-		Specs:  []core.Spec{specA},
-		Edges:  []core.Edge{refAB},
+		Specs: []core.Spec{specA},
+		Edges: []core.Edge{refAB},
 	}}
 	orch := orchestrator.NewOrchestrator(store, sc, nil)
 
@@ -571,72 +338,6 @@ func TestOrchestrator_ResetClosure_BrokenEdgeOnlyRefused(t *testing.T) {
 	}
 	if len(store.saved) != 0 {
 		t.Fatalf("broken-edge-only reset must not write state, got %d saves", len(store.saved))
-	}
-}
-
-// TestOrchestrator_Link_SurvivesSubsequentReset covers the third no-regression
-// behaviour — marker→spec edges created by `drift link` must survive a later
-// `drift reset` of an unrelated closure — and exercises the invariant across a
-// sequence of state-writing operations (link → reset), as the report asks:
-// "Applied over sequences of reset / link / unlink ... covers ... the linkInner
-// variant before it becomes reachable." Reset saves the core's event-synced
-// edges, which include all link-style baseline edges; if a future change to
-// resetClosureInner or linkInner ever dropped them, this test
-// and the AssertEdgesResolve check would catch it.
-func TestOrchestrator_Link_SurvivesSubsequentReset(t *testing.T) {
-	specA := testutil.NewSpec("m.a", "hash-a")
-	specB := testutil.NewSpec("m.b", "hash-b")
-	marker := testutil.NewMarker("mk", "hash-mk")
-	store := &fakeStateStore{state: statestore.State{
-		Specs:   []core.Spec{specA, specB},
-		Markers: []core.Marker{marker},
-	}}
-	sc := &fakeScanner{result: scanner.ScanResult{
-		Specs:   []core.Spec{specA, specB},
-		Markers: []core.Marker{marker},
-	}}
-	orch := orchestrator.NewOrchestrator(store, sc, nil)
-
-	// Step 1: link marker mk to spec m.a. The link-style edge must be saved.
-	if _, err := orch.LinkWithSummary(nil, "mk", "m.a"); err != nil {
-		t.Fatalf("Link: %v", err)
-	}
-	testutil.AssertEdgesResolve(t, store.state)
-	if !edgePresent(store.state.Edges, "mk", "m.a") {
-		t.Fatalf("link edge mk→m.a missing after Link: %+v", store.state.Edges)
-	}
-
-	// Step 2: drift an UNRELATED spec (m.b) and accept the closure. The
-	// link-style edge must survive the reset's edge re-merge.
-	specBDrifted := testutil.NewSpec("m.b", "hash-b-new")
-	sc.result = scanner.ScanResult{
-		Specs:   []core.Spec{specA, specBDrifted},
-		Markers: []core.Marker{marker},
-	}
-	state, err := orch.Todo(nil)
-	testutil.AssertNoError(t, err)
-	testutil.AssertClosureCount(t, state, 1)
-
-	if _, err := orch.ResetClosure(nil, state.Closures[0].Hash); err != nil {
-		t.Fatalf("ResetClosure for m.b drift: %v", err)
-	}
-
-	// Invariant after the sequence.
-	testutil.AssertEdgesResolve(t, store.state)
-
-	// The link-style edge created in Step 1 must still be present after the
-	// Step 2 reset, and m.b's baseline hash must have synced.
-	if !edgePresent(store.state.Edges, "mk", "m.a") {
-		t.Fatalf("link edge mk→m.a dropped by unrelated reset: %+v", store.state.Edges)
-	}
-	var bHash string
-	for _, s := range store.state.Specs {
-		if s.ID == "m.b" {
-			bHash = s.Hash
-		}
-	}
-	if bHash != "hash-b-new" {
-		t.Fatalf("m.b baseline hash not synced: got %q want hash-b-new", bHash)
 	}
 }
 
@@ -812,8 +513,8 @@ func TestOrchestrator_Todo_StrictDisjoint(t *testing.T) {
 		Edges: baselineEdges,
 	}}
 	sc := &fakeScanner{result: scanner.ScanResult{
-		Specs:  []core.Spec{scanS1, scanS2, scanS3},
-		Edges:  baselineEdges, // refs preserved in scan
+		Specs: []core.Spec{scanS1, scanS2, scanS3},
+		Edges: baselineEdges, // refs preserved in scan
 	}}
 	orch := orchestrator.NewOrchestrator(store, sc, nil)
 	state, err := orch.Todo(nil)

@@ -8,7 +8,7 @@ before you ever see them. We'll deliberately introduce a change that
 drifts from the spec, watch drift catch it, and walk through the
 resolution.
 
-<!-- D! id=docfix range-start -->
+<!-- d~start(+docfix, :docs.chapter_05_fix_bug) -->
 
 ## The setup
 
@@ -17,7 +17,7 @@ suppose the agent is fixing a bug and decides to also enforce a
 minimum title length. A reasonable improvement, but one the spec
 didn't ask for:
 
-<!-- D! instruction=ignore-span-start -->
+<!-- d~ignoreStart() -->
 ```python
 # D! id=ctodo range-start
 def create_todo(title, user_id):
@@ -30,7 +30,7 @@ def create_todo(title, user_id):
     return todo
 # D! id=ctodo range-end
 ```
-<!-- D! instruction=ignore-span-end -->
+<!-- d~ignoreEnd() -->
 
 The agent added a new rule: titles must be at least 3 characters.
 This is a perfectly good rule, but the spec only says "must not be
@@ -80,14 +80,14 @@ diff and decides:
 
 **If the new rule is correct**, update the spec to match:
 
-<!-- D! instruction=ignore-span-start -->
+<!-- d~ignoreStart() -->
 ```xml
 <spec id="create_todo">
   Create a new todo item. The title must not be empty and must be
   at least 3 characters. Returns the new todo with an auto-incremented id.
 </spec>
 ```
-<!-- D! instruction=ignore-span-end -->
+<!-- d~ignoreEnd() -->
 
 Then the agent resolves the closure with `drift reset a3f7b2c1`.
 
@@ -132,11 +132,11 @@ Each event seeds a closure. The agent handles them all the same way:
 read the diff, decide what's wrong, fix it, resolve.
 
 
-<!-- D! id=docfix range-end -->
+<!-- d~end(+docfix) -->
 
 ## Try it yourself
 
-<!-- D! id=docfix_ex range-start -->
+<!-- d~start(+docfix_ex, :docs.chapter_05_fix_bug) -->
 
 **Goal:** Tell your agent to edit a function inside a marker in your
 project, add a check, change a condition, or rename a variable. Then
@@ -148,10 +148,10 @@ closure with `drift reset <hash>`. If not, the agent fixes the code or
 updates the spec first, then resolves. The agent's `drift todo` should
 report clean after resolving.
 
-<!-- D! id=docfix_ex range-end -->
+<!-- d~end(+docfix_ex) -->
 
 ---
 
-<!-- D! id=docnav5 range-start -->
+<!-- d~start(+docnav5, :docs.page_navigation) -->
 [&larr; How to add a feature](04-how-to-add-a-feature.md) | [Index](index.md) | [How to refactor a module &rarr;](06-how-to-refactor-a-module.md)
-<!-- D! id=docnav5 range-end -->
+<!-- d~end(+docnav5) -->

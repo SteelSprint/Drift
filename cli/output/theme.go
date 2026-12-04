@@ -2,7 +2,7 @@ package output
 
 import "strings"
 
-// D! id=otheme range-start
+// d~start(+otheme, :output.theme_system, :output_impl.theme_types)
 
 // Style describes how to render one theme element. It composes ANSI SGR
 // attributes: a Color parameter (SGR code like "92" for bright green or
@@ -75,4 +75,4 @@ var AllElementIDs = []string{
 	"code_comment", "code_string", "code_keyword", "code_number",
 }
 
-// D! id=otheme range-end
+// d~end(+otheme)

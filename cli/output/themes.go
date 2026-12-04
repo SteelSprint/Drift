@@ -1,6 +1,6 @@
 package output
 
-// D! id=othms range-start
+// d~start(+othms, :output.built_in_themes, :output_impl.theme_definitions)
 
 // AllThemes maps theme names to Theme values. lookupTheme looks up by name
 // (case-sensitive). Unknown names return (Theme{}, false); callers fall back
@@ -287,4 +287,4 @@ var DraculaTheme = Theme{
 	CodeNumber:    Style{Color: "38;5;215"},
 }
 
-// D! id=othms range-end
+// d~end(+othms)

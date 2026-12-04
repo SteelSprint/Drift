@@ -21,16 +21,13 @@ import (
 // some closures would remain unresolved after the parallel burst.
 func TestConcurrentResetClosureRace(t *testing.T) {
 	dir := t.TempDir()
-	testutil.WriteSpecFile(t, dir, "main.drift.xml",
-		`<module name="m">
-<spec id="a">A spec.</spec>
-<spec id="b">B spec.</spec>
-<spec id="c">C spec.</spec>
-</module>`)
+	for name, content := range testutil.ModuleSpecFiles("m", [2]string{"a", "A spec."}, [2]string{"b", "B spec."}, [2]string{"c", "C spec."}) {
+		testutil.WriteSpecFile(t, dir, name, content)
+	}
 	// Three markers, each in its own code file so we can mutate independently.
 	for _, id := range []string{"ca", "cb", "cc"} {
 		testutil.WriteCodeFile(t, dir, id+".go",
-			"// D! id="+id+" range-start\npackage main\n// D! id="+id+" range-end\n")
+			testutil.MarkerStart(id, "m."+id[1:])+"\npackage main\n"+testutil.MarkerEnd(id)+"\n")
 	}
 
 	run := func(args ...string) (string, int) {
@@ -43,16 +40,12 @@ func TestConcurrentResetClosureRace(t *testing.T) {
 	if _, code := run("init"); code != 0 {
 		t.Fatalf("init failed")
 	}
-	for _, pair := range [][2]string{{"ca", "m.a"}, {"cb", "m.b"}, {"cc", "m.c"}} {
-		if out, code := run("link", pair[0], pair[1]); code != 0 {
-			t.Fatalf("link %v failed: %d\n%s", pair, code, out)
-		}
-	}
+	acceptAll(t, dir)
 
 	// Mutate all 3 markers' code so all 3 drift independently.
 	for _, id := range []string{"ca", "cb", "cc"} {
 		testutil.WriteCodeFile(t, dir, id+".go",
-			"// D! id="+id+" range-start\npackage main\nvar _ = 1\n// D! id="+id+" range-end\n")
+			testutil.MarkerStart(id, "m."+id[1:])+"\npackage main\nvar _ = 1\n"+testutil.MarkerEnd(id)+"\n")
 	}
 
 	// Parse closure hashes from todo --json.

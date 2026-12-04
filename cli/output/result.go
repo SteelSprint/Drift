@@ -110,10 +110,9 @@ type ChangeSummaryResult struct {
 // Totals aggregates the code/markdown buckets plus the spec-layer size.
 type CoverageResult struct {
 	Report orchestrator.CoverageReport
-	// Check carries the coverage-policy verdict when .drift/coverage.xml is
-	// configured; nil when no config exists. Additive — presenters render it
-	// after the existing report, JSON fields are omitempty. See
-	// cli.coverage_config.
+	// Check carries the coverage-policy verdict when drift.jsonc sets a
+	// target; nil when there is no target. Additive — presenters render it
+	// after the report, JSON fields are omitempty. See settings.coverage_policy.
 	Check *CoverageCheckResult
 }
 

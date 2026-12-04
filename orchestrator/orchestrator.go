@@ -267,7 +267,7 @@ func (o *Orchestrator) acceptClosureInner(sess *fileio.Session, hash string, sav
 	// principles.red_before_green.
 	if err := core.DetectEdgeCycle(afterState.Edges); err != nil {
 		return core.EvaluatedState{}, ChangeSummary{}, fmt.Errorf(
-			"accept refused: syncing this closure would create a directed cycle in the baseline (%w). Fix the scan instead: remove the spec link from the spec text, then re-run drift todo.", err)
+			"accept refused: syncing this closure would create a directed cycle in the baseline (%w). Fix the scan instead: remove the spec link from the spec text, then re-run drift status.", err)
 	}
 
 	if save {

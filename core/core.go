@@ -36,7 +36,7 @@ type Marker struct {
 
 // Edge is the unified directed relationship between two nodes (specs and/or
 // markers). From declares/stores the edge (citer); To is the target (cited).
-// Two establishment kinds encoded by endpoint types: marker → spec (drift link)
+// Two establishment kinds encoded by endpoint types: marker → spec (a link in the start declaration)
 // and spec → spec (auto-parsed <ref>). Drift propagation follows the citer
 // direction (cited → citer), transitive to fixpoint. Markers cannot be cited,
 // so drift through a marker stops there.

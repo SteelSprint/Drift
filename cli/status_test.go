@@ -110,9 +110,8 @@ func TestStatus_ClosureShowsQuestion(t *testing.T) {
 		"  +ca -> :m.a",
 		"  +ca -> :m.b",
 		"Question: does the code in +ca still do what :m.a and :m.b say?",
-		"  yes → drift accept " + hash,
-		"  no  → fix the code, then drift accept " + hash,
-		"Next: drift status " + hash + " -vv",
+		"Next:",
+		"  review  → drift status " + hash + " -vvv",
 	} {
 		if !strings.Contains(out, want) {
 			t.Fatalf("status <hash> misses %q:\n%s", want, out)
@@ -505,7 +504,7 @@ func TestStatus_ReviewToken(t *testing.T) {
 		}
 	}
 	out, _ = runStatus(t, dir, "status", hash, "-vvv")
-	if !strings.Contains(out, "  yes → drift accept "+hash+" ") {
+	if !strings.Contains(out, "  accept  → drift accept "+hash+" ") {
 		t.Fatalf("-vvv must print the token:\n%s", out)
 	}
 
@@ -524,10 +523,11 @@ func TestStatus_ReviewToken(t *testing.T) {
 func TestStatus_NextLadder(t *testing.T) {
 	_, run, hash := gateProject(t)
 	cases := []struct{ lvl, want string }{
-		{"", "Next: drift status " + hash + " -vv   (show the diff)"},
-		{"-vv", "Next: drift status " + hash + " -vvv   (show the neighbourhood)"},
-		{"-vvv", "Next: drift status " + hash + " -vvvv   (show every member)"},
-		{"-vvvv", "Next: drift accept " + hash + " "},
+		{"", "review  → drift status " + hash + " -vvv"},
+		{"-vv", "review  → drift status " + hash + " -vvv"},
+		{"-vvv", "accept  → drift accept " + hash + " "},
+		{"-vvv", "deeper  → drift status " + hash + " -vvvv"},
+		{"-vvvv", "accept  → drift accept " + hash + " "},
 	}
 	for _, c := range cases {
 		args := []string{"status", hash}

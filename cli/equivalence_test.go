@@ -139,7 +139,7 @@ func plainTreeRefs(out string) map[string]bool {
 			continue
 		}
 		f := strings.Fields(strings.TrimLeft(l, "│├└─ "))
-		if len(f) > 0 {
+		if len(f) > 0 && f[0] != "..." {
 			refs[f[0]] = true
 		}
 	}

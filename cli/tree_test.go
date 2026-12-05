@@ -59,7 +59,7 @@ func TestTree_MarkerAndSpec(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("code=%d\n%s", code, out)
 	}
-	want := "+ca\n└─ :m.a\n   ├─ +ca ↺\n   └─ :m.b\n      └─ :m.c\n"
+	want := "+ca\n└─ :m.a\n   ├─ ...\n   └─ :m.b\n      └─ :m.c\n"
 	if !strings.HasPrefix(out, want) {
 		t.Fatalf("got:\n%s\nwant prefix:\n%s", out, want)
 	}
@@ -179,8 +179,8 @@ func TestTree_FooterCountsUnique(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("code=%d\n%s", code, out)
 	}
-	if !strings.Contains(out, "+ca ↺") {
-		t.Fatalf("the marker root must recur as a repeat leaf:\n%s", out)
+	if !strings.Contains(out, "├─ ...") {
+		t.Fatalf("the marker root must recur as a `...` leaf:\n%s", out)
 	}
 	if !strings.Contains(out, "4 nodes, 3 edges, depth 3\n") {
 		t.Fatalf("the footer must count unique nodes:\n%s", out)

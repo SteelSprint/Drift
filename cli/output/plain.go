@@ -628,12 +628,6 @@ func statusClosure(r StatusResult) string {
 		fmt.Fprintf(&b, "  %s -> %s\n", refOf(e.From), refOf(e.To))
 	}
 	fmt.Fprintf(&b, "Question: %s\n", closureQuestion(s, c))
-	accept := "drift accept " + c.Hash
-	if r.AcceptToken != "" {
-		accept += " " + r.AcceptToken
-	}
-	fmt.Fprintf(&b, "  yes → %s\n", accept)
-	fmt.Fprintf(&b, "  no  → fix the code, then drift accept %s\n", c.Hash)
 	if r.Verbosity >= 2 {
 		var dr []orchestrator.DiffResult
 		for _, e := range r.Diffs {
@@ -663,29 +657,32 @@ func statusClosure(r StatusResult) string {
 			fmt.Fprintf(&b, "\n%s content:\n%s", refOf(side.ID), content)
 		}
 	}
-	next, note := statusClosureNext(r.Hash, r.AcceptToken, r.Verbosity)
-	b.WriteString("Next: " + next + "   (" + note + ")\n")
+	// A short block that names the options and why. See cli.status_and_check.
+	b.WriteString("Next:\n")
+	if r.AcceptToken != "" {
+		fmt.Fprintf(&b, "  accept  → drift accept %s %s   (the code and the spec agree)\n", c.Hash, r.AcceptToken)
+		b.WriteString("  differ  → fix the code or the spec, then review again (the token changes)\n")
+		if r.Verbosity < 4 {
+			fmt.Fprintf(&b, "  deeper  → drift status %s -vvvv   (every member's content)\n", c.Hash)
+		}
+	} else {
+		fmt.Fprintf(&b, "  review  → drift status %s -vvv   (the diff, the neighbourhood's content, and the token)\n", c.Hash)
+	}
 	return b.String()
 }
 
-// statusClosureNext returns the Next command and its note for
-// `status <hash>`, climbing the verbosity ladder so it always names a level
-// with more detail (cli.verbosity). JSON uses the command alone.
-func statusClosureNext(hash, token string, verbosity int) (string, string) {
-	switch {
-	case verbosity >= 4:
+// statusClosureNext returns the primary next command for `status <hash>`: the
+// review below the token level, the accept at and above it. JSON carries this
+// command; the Plain block lists the other options. See cli.status_and_check.
+func statusClosureNext(hash, token string, verbosity int) string {
+	if verbosity >= 3 {
 		accept := "drift accept " + hash
 		if token != "" {
 			accept += " " + token
 		}
-		return accept, "accept after the review"
-	case verbosity == 3:
-		return "drift status " + hash + " -vvvv", "show every member"
-	case verbosity == 2:
-		return "drift status " + hash + " -vvv", "show the neighbourhood"
-	default:
-		return "drift status " + hash + " -vv", "show the diff"
+		return accept
 	}
+	return "drift status " + hash + " -vvv"
 }
 
 // closureQuestion returns the reviewer question for a closure, without the
@@ -1256,10 +1253,12 @@ func drawTreeChildren(b *strings.Builder, r TreeResult, n *TreeNode, prefix stri
 // treeLine renders one node: the ref, the open closures at -vv, and the
 // location at -vvv.
 func treeLine(r TreeResult, n *TreeNode) string {
-	line := n.Ref
 	if n.Repeat {
-		line += " ↺"
+		// The node and its subtree are printed at the node's first position.
+		// This leaf marks that the branch continues there (cli.tree_command).
+		return "..."
 	}
+	line := n.Ref
 	if r.Verbosity >= 2 {
 		list := strings.Join(n.Closures, ", ")
 		if list == "" {

@@ -572,7 +572,7 @@ func (p JSONPresenter) Status(r StatusResult) string {
 			diffs = append(diffs, diffEntryToJSON(e.DiffResult, withContent))
 		}
 	}
-	next, _ := statusClosureNext(c.Hash, r.AcceptToken, r.Verbosity)
+	next := statusClosureNext(c.Hash, r.AcceptToken, r.Verbosity)
 	var cc core.Closure = *c
 	return marshal(jsonClosureStatus{
 		Hash:        c.Hash,

@@ -4,7 +4,6 @@ import (
 	"drift/cli/output"
 	"drift/internal/fileio"
 	"drift/orchestrator"
-	"os"
 )
 
 // d~start(+ocmd, :cli.command_meta, :output_impl.command_interface_impl)
@@ -18,16 +17,15 @@ type Command interface {
 	Meta() Meta
 }
 
-// Context carries everything a command needs at dispatch time. Args holds the
-// full argument list. Dir is the project root. Orch is the orchestrator wired
-// to the project's state store, scanner, and baseline store. Sess is the
-// fileio.Session begun at the start of the CLI invocation; commands must route
-// all orchestrator calls through it.
+// Context carries everything a command needs at dispatch time. Input is the
+// validated positional input, parsed by the dispatcher from Meta.Args before
+// Run. Flags holds the recognized flags that were present. Dir is the project
+// root. Orch is the orchestrator wired to the project's state store, scanner,
+// and baseline store. Sess is the fileio.Session begun at the start of the CLI
+// invocation; commands must route all orchestrator calls through it.
 type Context struct {
-	Args []string
-	// Input is the validated positional input, parsed by the dispatcher from
-	// Meta.Args before Run. It is nil for a command that declares no shape.
 	Input  *Parsed
+	Flags  []string
 	Dir    string
 	Orch   *orchestrator.Orchestrator
 	Sess   *fileio.Session
@@ -35,6 +33,20 @@ type Context struct {
 	// Verbosity is 1 by default, 2 for -vv, and 3 for -vvv.
 	Verbosity int
 }
+
+// d~start(+cflagh, :cli.command_flag_helpers)
+
+// HasFlag reports whether a recognized flag was present on the command line.
+func (c Context) HasFlag(flag string) bool {
+	for _, f := range c.Flags {
+		if f == flag {
+			return true
+		}
+	}
+	return false
+}
+
+// d~end(+cflagh)
 
 // LockMode declares a command's state-access needs. The dispatcher reads it
 // before Run and decides whether — and how — to open the fileio.Session:
@@ -90,23 +102,3 @@ type Meta struct {
 var Version = "dev"
 
 // d~end(+ocmd)
-
-// d~start(+cflagh, :cli.command_flag_helpers)
-
-// hasFlag reports whether flag appears in args (1..n).
-func hasFlag(args []string, flag string) bool {
-	for _, a := range args[1:] {
-		if a == flag {
-			return true
-		}
-	}
-	return false
-}
-
-// fileExists reports whether path exists and is a regular file.
-func fileExists(path string) bool {
-	info, err := os.Stat(path)
-	return err == nil && !info.IsDir()
-}
-
-// d~end(+cflagh)

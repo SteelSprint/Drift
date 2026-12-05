@@ -297,7 +297,7 @@ when they share non-seed citers.
 | `drift inspect +marker` | Show one marker: its code and its specs. |
 | `drift inspect path:line` | Show the markers that span a line (the start declaration, the region, or the end declaration), and their specs. |
 | `drift coverage` | Read-only spec coverage report: the lines covered by marker ranges, the spec-enforced and unenforced counts, and the size of the spec layer. Exit 0 on a good run and 1 on an error. `--json` for build tools. |
-| `drift mark +marker :spec... file:start-end` | Write the marker lines, with their links, around a range. The comment style comes from the file extension. |
+| `drift mark file:start-end +marker :spec...` | Write the marker lines, with their links, around a range. The comment style comes from the file extension. |
 | `drift rename <old> <new>` | Rename a module, a spec, or a marker. No content hash changes. |
 | `drift accept <hash>` | Mark a closure as reviewed (the 1.x `reset`). |
 | `drift accept --dangerously-override-friction <hash>` | Accept a closure and bypass the rate limit (see cli.accept_friction_block). For tests and CI. |

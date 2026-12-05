@@ -61,7 +61,7 @@ func TestJSONStatus_QuestionMatchesPlain(t *testing.T) {
 	}
 	writeFile(t, dir, "main.drift.md", "# main\n\n## greet\n\nGreet the user.\n")
 	writeFile(t, dir, "main.go", "package main\n\nfunc greet() {\n\tprintln(\"hi\")\n}\n")
-	run("mark", "+cgreet", ":main.greet", "main.go:3-5")
+	run("mark", "main.go:3-5", "+cgreet", ":main.greet")
 	for i := 0; i < 5; i++ {
 		out, _ := run("status")
 		h := firstClosureHashOrEmpty(out)
@@ -100,7 +100,7 @@ func TestJSONAccept_HasNext(t *testing.T) {
 	}
 	writeFile(t, dir, "main.drift.md", "# main\n\n## greet\n\nGreet the user.\n")
 	writeFile(t, dir, "main.go", "package main\n\nfunc greet() {\n\tprintln(\"hi\")\n}\n")
-	run("mark", "+cgreet", ":main.greet", "main.go:3-5")
+	run("mark", "main.go:3-5", "+cgreet", ":main.greet")
 	out, _ := run("status")
 	h := firstClosureHashOrEmpty(out)
 	out, code := cli.RunWithRender([]string{"accept", "--dangerously-override-friction", h, "--json"}, dir, output.JSONPresenter{})

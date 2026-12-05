@@ -51,7 +51,7 @@ func (c RenameCommand) Run(ctx Context) (output.Result, int) {
 	if err := statestore.NewFileStateStore(ctx.Dir).Save(ctx.Sess, newState); err != nil {
 		return output.ErrorResult{Command: "rename", Message: err.Error(), Exit: 2}, 2
 	}
-	return output.OkResult{Command: "rename", Message: "Renamed " + ctx.Args[1] + " to " + ctx.Args[2] + ".\nNext: drift status"}, 0
+	return output.OkResult{Command: "rename", Message: "Renamed " + ctx.Input.Raw(0) + " to " + ctx.Input.Raw(1) + ".\nNext: drift status"}, 0
 }
 
 // planMarker replaces +old with +new in every declaration line of the marker's
@@ -317,9 +317,12 @@ func (c RenameCommand) Meta() Meta {
 		Short: "Rename a module, a spec, or a marker",
 		Usage: "Usage: drift rename <old> <new>\n\nThe kind comes from the reference:\n  :module :module          Rename a module\n  :module.spec :module.spec  Rename a spec (same module)\n  +marker +marker          Rename a marker\n\nA rename does not change any content hash.\n\nExamples:\n  drift rename :auth :identity\n  drift rename :auth.login :auth.sign_in\n  drift rename +cval +validate",
 		Flags: nil,
-		Args: InputSpec{Args: Ordered{
-			{Name: "old", Kind: KindReference},
-			{Name: "new", Kind: KindReference},
+		Args: InputSpec{Args: Tuple{
+			Slots: []Slot{
+				{OneOf: []ArgumentKind{KindModule, KindSpec, KindMarker}},
+				{OneOf: []ArgumentKind{KindModule, KindSpec, KindMarker}},
+			},
+			SameRefKind: [][2]int{{0, 1}},
 		}},
 	}
 }

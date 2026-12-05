@@ -13,7 +13,7 @@ Everyday commands:
 
 Authoring commands:
   init               Create .drift/, a starter main.drift.md, and drift.jsonc
-  mark +m :s file:start-end
+  mark file:start-end +m :s
                      Write the marker lines around a range
   rename <old> <new> Rename a module, a spec, or a marker
   coverage           Spec coverage report (the target is in drift.jsonc)

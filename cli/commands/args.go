@@ -2,50 +2,69 @@ package commands
 
 import (
 	"fmt"
+	"strings"
 
 	"drift/ref"
 )
 
 // d~start(+cargparse, :cli.argument_validation, :principles.ai_writer_safety)
 
-// ArgumentKind is the declarative type of one positional argument. The zero
-// value, KindInvalid, is not a real kind, so a declaration that forgets to set
-// the kind fails loudly instead of silently accepting anything.
+// ArgumentKind is the precise kind of one positional argument. The zero value,
+// KindInvalid, is not a real kind, so a declaration that forgets to set a kind
+// fails loudly instead of accepting anything.
 type ArgumentKind int
 
 const (
-	KindInvalid ArgumentKind = iota // zero value; must be set
+	KindInvalid ArgumentKind = iota
 	KindHash
-	KindReference
+	KindModule
+	KindSpec
+	KindMarker
+	KindFileLine
+	KindFileRange
 	KindSection
 )
 
-// Argument is one positional argument in an Ordered shape.
-type Argument struct {
+// Slot is one position in a Tuple. Exactly one of Kind and OneOf names the
+// accepted kinds: Kind for a single kind, OneOf for a union.
+type Slot struct {
 	Name     string
 	Kind     ArgumentKind
-	Optional bool
-	Sections []string // the allowed values, when Kind is KindSection
+	OneOf    []ArgumentKind
+	Values   []string // the allowed literals, when a kind is KindSection
+	Optional bool     // false means required, so a forgotten flag fails closed
+	Variadic bool     // the last slot only
 }
 
-// Ordered declares positional arguments that must appear in this order.
-type Ordered []Argument
+// Tuple is an ordered argument list. At most the last slot is variadic, and it
+// takes the tokens the fixed slots do not.
+type Tuple struct {
+	Slots []Slot
+	// SameRefKind holds slot-index pairs that must parse to the same reference
+	// kind. It states a relation between two slots that neither slot can state
+	// alone.
+	SameRefKind [][2]int
+}
 
-// NoArgs declares that no positional arguments are accepted.
-type NoArgs struct{}
+// Subcommand is one named branch of a dispatching command.
+type Subcommand struct {
+	Name string
+	Args InputSpec
+}
 
-// positionalShape seals the shape set to Ordered and NoArgs. A Spec has
-// exactly one shape, and the compiler enforces it.
-type positionalShape interface{ positionalShape() }
+// Subcommands dispatches on the first token.
+type Subcommands []Subcommand
 
-func (Ordered) positionalShape() {}
-func (NoArgs) positionalShape()  {}
+// Shape seals the set of argument shapes to Tuple and Subcommands.
+type Shape interface{ shape() }
+
+func (Tuple) shape()       {}
+func (Subcommands) shape() {}
 
 // InputSpec is a command's positional-argument contract. The zero value is
-// undeclared; the dispatcher skips validation for it (a command must declare
-// a shape to be enforced).
+// undeclared, and the dispatcher enforces only a declared shape.
 type InputSpec struct {
-	Args positionalShape
+	Args Shape
 }
 
 // Declared reports whether the command declares a positional shape.
@@ -54,14 +73,35 @@ func (s InputSpec) Declared() bool { return s.Args != nil }
 // Parsed is the validated positional input of one command.
 type Parsed struct {
 	values []any
+	kinds  []ArgumentKind
+	raw    []string
+	sub    string
 }
 
 // Len returns the number of parsed positional arguments.
 func (p *Parsed) Len() int { return len(p.values) }
 
+// Subcommand returns the matched subcommand name, or "" for a plain tuple.
+func (p *Parsed) Subcommand() string { return p.sub }
+
+// Kind returns the resolved kind of the argument at i, or KindInvalid.
+func (p *Parsed) Kind(i int) ArgumentKind {
+	if i < 0 || i >= len(p.kinds) {
+		return KindInvalid
+	}
+	return p.kinds[i]
+}
+
+// Raw returns the original token at i, for a message that echoes the input.
+func (p *Parsed) Raw(i int) string {
+	if i < 0 || i >= len(p.raw) {
+		return ""
+	}
+	return p.raw[i]
+}
+
 // Hash returns the argument at i as a hash. The declaration guarantees the
-// kind. An index outside the range, or a wrong kind, yields the zero value
-// rather than a panic.
+// kind; an out-of-range index yields the zero value rather than a panic.
 func (p *Parsed) Hash(i int) string {
 	if i < 0 || i >= len(p.values) {
 		return ""
@@ -90,58 +130,237 @@ func (p *Parsed) Ref(i int) ref.Ref {
 
 // Parse checks and parses raw positional args against the spec.
 func (s InputSpec) Parse(raw []string) (*Parsed, error) {
-	p := &Parsed{}
 	switch shape := s.Args.(type) {
-	case NoArgs:
-		if len(raw) != 0 {
-			return nil, fmt.Errorf("no arguments expected, got %d", len(raw))
-		}
-		return p, nil
-	case Ordered:
-		return parseOrdered(shape, raw, p)
+	case Tuple:
+		return parseTuple(shape, raw)
+	case Subcommands:
+		return parseSubcommands(shape, raw)
 	default:
 		return nil, fmt.Errorf("internal: no argument shape declared")
 	}
 }
 
-func parseOrdered(shape Ordered, raw []string, p *Parsed) (*Parsed, error) {
-	required := 0
-	for _, a := range shape {
-		if !a.Optional {
-			required++
+func parseTuple(t Tuple, raw []string) (*Parsed, error) {
+	p := &Parsed{}
+	n := len(t.Slots)
+	if n == 0 {
+		if len(raw) != 0 {
+			return nil, fmt.Errorf("no arguments expected, got %d", len(raw))
+		}
+		return p, nil
+	}
+	last := t.Slots[n-1]
+	if last.Variadic {
+		fixed := t.Slots[:n-1]
+		varMin := 1
+		if last.Optional {
+			varMin = 0
+		}
+		if len(raw) < len(fixed)+varMin {
+			return nil, fmt.Errorf("expected at least %d arguments, got %d", len(fixed)+varMin, len(raw))
+		}
+		for i, s := range fixed {
+			if s.Optional {
+				return nil, fmt.Errorf("internal: a fixed slot before a variadic slot cannot be optional")
+			}
+			if err := p.add(s, raw[i]); err != nil {
+				return nil, err
+			}
+		}
+		for _, tok := range raw[len(fixed):] {
+			if err := p.add(last, tok); err != nil {
+				return nil, err
+			}
+		}
+	} else {
+		required := 0
+		for _, s := range t.Slots {
+			if !s.Optional {
+				required++
+			}
+		}
+		if len(raw) < required || len(raw) > n {
+			return nil, fmt.Errorf("expected %d to %d arguments, got %d", required, n, len(raw))
+		}
+		for i := range raw {
+			if err := p.add(t.Slots[i], raw[i]); err != nil {
+				return nil, err
+			}
 		}
 	}
-	if len(raw) < required || len(raw) > len(shape) {
-		return nil, fmt.Errorf("expected %d to %d arguments, got %d", required, len(shape), len(raw))
-	}
-	for i, a := range shape {
-		if i >= len(raw) {
-			break
-		}
-		val, err := parseArgument(a, raw[i])
-		if err != nil {
-			return nil, err
-		}
-		p.values = append(p.values, val)
+	if err := checkSameRefKind(t, p); err != nil {
+		return nil, err
 	}
 	return p, nil
 }
 
-func parseArgument(a Argument, raw string) (any, error) {
-	switch a.Kind {
-	case KindHash:
+func parseSubcommands(subs Subcommands, raw []string) (*Parsed, error) {
+	names := make([]string, len(subs))
+	for i, sc := range subs {
+		names[i] = sc.Name
+	}
+	if len(raw) == 0 {
+		return nil, fmt.Errorf("a subcommand is required: %s", strings.Join(names, ", "))
+	}
+	for _, sc := range subs {
+		if raw[0] == sc.Name {
+			p, err := sc.Args.Parse(raw[1:])
+			if err != nil {
+				return nil, err
+			}
+			p.sub = sc.Name
+			return p, nil
+		}
+	}
+	return nil, fmt.Errorf("unknown subcommand: %s (want %s)", raw[0], strings.Join(names, ", "))
+}
+
+func (p *Parsed) add(s Slot, raw string) error {
+	v, k, err := parseToken(s, raw)
+	if err != nil {
+		return err
+	}
+	p.values = append(p.values, v)
+	p.kinds = append(p.kinds, k)
+	p.raw = append(p.raw, raw)
+	return nil
+}
+
+func parseToken(s Slot, raw string) (any, ArgumentKind, error) {
+	kinds := s.OneOf
+	if len(kinds) == 0 {
+		kinds = []ArgumentKind{s.Kind}
+	}
+	if len(kinds) == 1 {
+		v, err := parseKind(s, kinds[0], raw)
+		if err != nil {
+			return nil, KindInvalid, err
+		}
+		return v, kinds[0], nil
+	}
+	// A union of reference kinds parses once and checks the result, so the
+	// specific error from ref.ParseRef survives instead of being swallowed.
+	if allRefKinds(kinds) {
+		r, err := ref.ParseRef(raw)
+		if err != nil {
+			return nil, KindInvalid, err
+		}
+		for _, k := range kinds {
+			if refKindMatches(k, r.Kind) {
+				return r, k, nil
+			}
+		}
+		return nil, KindInvalid, fmt.Errorf("%q is not a %s", raw, kindList(kinds))
+	}
+	// A union holds only reference kinds. A mixed union would need the engine
+	// to guess between parsers, which the shape test forbids.
+	return nil, KindInvalid, fmt.Errorf("internal: a union must hold only reference kinds: %s", kindList(kinds))
+}
+
+func parseKind(s Slot, k ArgumentKind, raw string) (any, error) {
+	switch {
+	case k == KindHash:
 		return ref.ParseHash(raw)
-	case KindReference:
-		return ref.ParseRef(raw)
-	case KindSection:
-		for _, s := range a.Sections {
-			if raw == s {
+	case isRefKind(k):
+		r, err := ref.ParseRef(raw)
+		if err != nil {
+			return nil, err
+		}
+		if !refKindMatches(k, r.Kind) {
+			return nil, fmt.Errorf("%q is not a %s", raw, kindName(k))
+		}
+		return r, nil
+	case k == KindSection:
+		for _, v := range s.Values {
+			if raw == v {
 				return raw, nil
 			}
 		}
 		return nil, fmt.Errorf("unknown section: %s", raw)
 	default:
-		return nil, fmt.Errorf("%s: internal: invalid argument kind", a.Name)
+		return nil, fmt.Errorf("internal: invalid argument kind")
+	}
+}
+
+func checkSameRefKind(t Tuple, p *Parsed) error {
+	for _, pair := range t.SameRefKind {
+		a, b := pair[0], pair[1]
+		if a < 0 || a >= len(p.kinds) || b < 0 || b >= len(p.kinds) {
+			return fmt.Errorf("internal: SameRefKind index out of range")
+		}
+		if p.kinds[a] != p.kinds[b] {
+			return fmt.Errorf("the two arguments must be the same kind, got %s and %s", kindName(p.kinds[a]), kindName(p.kinds[b]))
+		}
+	}
+	return nil
+}
+
+func isRefKind(k ArgumentKind) bool {
+	switch k {
+	case KindModule, KindSpec, KindMarker, KindFileLine, KindFileRange:
+		return true
+	}
+	return false
+}
+
+func allRefKinds(kinds []ArgumentKind) bool {
+	for _, k := range kinds {
+		if !isRefKind(k) {
+			return false
+		}
+	}
+	return len(kinds) > 0
+}
+
+func refKindMatches(k ArgumentKind, r ref.Kind) bool {
+	switch k {
+	case KindModule:
+		return r == ref.Module
+	case KindSpec:
+		return r == ref.Spec
+	case KindMarker:
+		return r == ref.Marker
+	case KindFileLine:
+		return r == ref.FileLine
+	case KindFileRange:
+		return r == ref.FileRange
+	}
+	return false
+}
+
+func slotLabel(s Slot) string {
+	if s.Name != "" {
+		return s.Name
+	}
+	return "argument"
+}
+
+func kindList(kinds []ArgumentKind) string {
+	names := make([]string, len(kinds))
+	for i, k := range kinds {
+		names[i] = kindName(k)
+	}
+	return strings.Join(names, " or ")
+}
+
+func kindName(k ArgumentKind) string {
+	switch k {
+	case KindHash:
+		return "hash"
+	case KindModule:
+		return "module"
+	case KindSpec:
+		return "spec"
+	case KindMarker:
+		return "marker"
+	case KindFileLine:
+		return "file location"
+	case KindFileRange:
+		return "file range"
+	case KindSection:
+		return "section"
+	default:
+		return "invalid"
 	}
 }
 

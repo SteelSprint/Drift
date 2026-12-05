@@ -21,7 +21,7 @@ func TestMark_WritesDeclarations(t *testing.T) {
 	if out, code := run("init"); code != 0 {
 		t.Fatalf("init: %d %s", code, out)
 	}
-	out, code := run("mark", "+cval", ":m.login", "code.go:3-5")
+	out, code := run("mark", "code.go:3-5", "+cval", ":m.login")
 	if code != 0 {
 		t.Fatalf("mark: code=%d\n%s", code, out)
 	}
@@ -30,7 +30,7 @@ func TestMark_WritesDeclarations(t *testing.T) {
 	if got != want {
 		t.Fatalf("code.go:\n%q\nwant:\n%q", got, want)
 	}
-	if out, _ := run("mark", "+cval", ":m.login", "code.go:3-5"); !strings.Contains(out, "already") && code == 0 {
+	if out, _ := run("mark", "code.go:3-5", "+cval", ":m.login"); !strings.Contains(out, "already") && code == 0 {
 		// A second mark writes a second declaration; that is the user's call.
 	}
 }
@@ -42,7 +42,7 @@ func TestMark_MultiLineForThreeSpecs(t *testing.T) {
 		return cli.RunWithRender(args, dir, output.PlainPresenter{})
 	}
 	run("init")
-	if out, code := run("mark", "+cval", ":m.a", ":m.b", ":m.c", "code.go:3-5"); code != 0 {
+	if out, code := run("mark", "code.go:3-5", "+cval", ":m.a", ":m.b", ":m.c"); code != 0 {
 		t.Fatalf("mark: code=%d\n%s", code, out)
 	}
 	got := readFile(t, dir, "code.go")
@@ -58,11 +58,11 @@ func TestMark_RefusesSpecFileAndUnknownType(t *testing.T) {
 		return cli.RunWithRender(args, dir, output.PlainPresenter{})
 	}
 	run("init")
-	if out, code := run("mark", "+x", ":m.a", "main.drift.md:1-2"); code != 2 || !strings.Contains(out, "spec file") {
+	if out, code := run("mark", "main.drift.md:1-2", "+x", ":m.a"); code != 2 || !strings.Contains(out, "spec file") {
 		t.Fatalf("spec file must be refused: code=%d\n%s", code, out)
 	}
 	writeFile(t, dir, "data.zzz", "a\nb\nc\n")
-	if out, code := run("mark", "+x", ":m.a", "data.zzz:1-2"); code != 2 || !strings.Contains(out, "unknown file type") {
+	if out, code := run("mark", "data.zzz:1-2", "+x", ":m.a"); code != 2 || !strings.Contains(out, "unknown file type") {
 		t.Fatalf("unknown type must be refused: code=%d\n%s", code, out)
 	}
 }
@@ -75,7 +75,7 @@ func TestMark_DryRun(t *testing.T) {
 	}
 	run("init")
 	before := readFile(t, dir, "code.go")
-	out, code := run("mark", "--dry-run", "+cval", ":m.login", "code.go:3-5")
+	out, code := run("mark", "--dry-run", "code.go:3-5", "+cval", ":m.login")
 	if code != 3 || !strings.Contains(out, "Preview") {
 		t.Fatalf("dry-run: code=%d\n%s", code, out)
 	}
@@ -109,4 +109,18 @@ func readFile(t *testing.T, dir, name string) string {
 		t.Fatal(err)
 	}
 	return string(data)
+}
+
+// TestMark_RejectsRangeOutsideFile pins the contextual check that ReadRange
+// owns (cli.contextual_checks): a range past the end of the file is refused.
+func TestMark_RejectsRangeOutsideFile(t *testing.T) {
+	dir := t.TempDir()
+	testutilWriteMark(t, dir)
+	run := func(args ...string) (string, int) {
+		return cli.RunWithRender(args, dir, output.PlainPresenter{})
+	}
+	run("init")
+	if out, code := run("mark", "code.go:100-200", "+x", ":m.a"); code != 2 || !strings.Contains(out, "outside") {
+		t.Fatalf("range outside the file must be refused: code=%d\n%s", code, out)
+	}
 }

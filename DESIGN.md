@@ -58,7 +58,7 @@ drift check               the gate: pass or fail, and why
 | `drift inspect <ref>` | `drift i <ref>` | A module, a spec, or a marker: its links, its citers, and its content (1.x `show`) | [decided] |
 | `drift inspect <file>:<line>` | `drift i <file>:<line>` | Which markers contain this line, which specs they implement, and which specs cite those specs | [decided] |
 | `drift accept <hash>` | `drift a <hash>` | Mark a closure as reviewed (1.x `reset`) | [decided] |
-| `drift mark <marker> <spec>... <file>:<start>-<end>` | | Write the marker lines, with their links, around a range | [decided] |
+| `drift mark <file>:<start>-<end> <marker> <spec>...` | | Write the marker lines, with their links, around a range | [decided] |
 | `drift rename <old> <new>` | | Rename a module, a spec, or a marker | [decided] |
 | `drift doctor version-migrate` | | Migrate a 1.6.x project to 2.0 in one step | [decided] |
 | `drift coverage` | | The coverage report | [decided] |
@@ -139,7 +139,7 @@ Next: drift status
 
 ### 4.5 `mark`
 
-**[decided]** `mark` writes the marker lines and the links around a range (section 4.10). Example: `drift mark +cval :core.validate core/core.go:40-72`.
+**[decided]** `mark` writes the marker lines and the links around a range (section 4.10). Example: `drift mark core/core.go:40-72 +cval :core.validate`.
 
 **[decided]** `mark` puts one or two specs on the `d~start(...)` line. For three or more, it writes the multi-line form with one parameter per line (section 4.10). In a block-comment style, it puts the multi-line form inside one block comment.
 

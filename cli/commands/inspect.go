@@ -1,8 +1,6 @@
 package commands
 
 import (
-	"strings"
-
 	"drift/cli/output"
 	"drift/ref"
 )
@@ -23,8 +21,8 @@ func (c InspectCommand) Run(ctx Context) (output.Result, int) {
 	}
 	r := ctx.Input.Ref(0)
 	if r.Kind == ref.FileLine || r.Kind == ref.FileRange {
-		if !fileExistsUnder(ctx.Dir, r.Path) {
-			return output.ErrorResult{Command: "inspect", Message: "file not found: " + r.Path, Exit: 2}, 2
+		if err := FileExists(ctx.Dir, r.Path); err != nil {
+			return output.ErrorResult{Command: "inspect", Message: err.Error(), Exit: 2}, 2
 		}
 		return output.InspectResult{State: state, Ref: r, HasRef: true, Verbosity: ctx.Verbosity}, 0
 	}
@@ -40,14 +38,6 @@ func (c InspectCommand) Run(ctx Context) (output.Result, int) {
 	return res, 0
 }
 
-func fileExistsUnder(dir, rel string) bool {
-	p := rel
-	if !strings.HasPrefix(rel, "/") && len(rel) > 1 && rel[1] != ':' {
-		p = dir + "/" + rel
-	}
-	return fileExists(p)
-}
-
 // d~end(+cinspect)
 
 func (c InspectCommand) Meta() Meta {
@@ -59,6 +49,9 @@ func (c InspectCommand) Meta() Meta {
 		Short: "List every module, spec, marker, and edge, or inspect one of them",
 		Usage: "Usage:\n  drift inspect                  List every module, spec, marker, and edge\n  drift inspect :module          One module and its specs\n  drift inspect :module.spec      One spec: its text, its markers, its citers\n  drift inspect +marker          One marker: its code, its specs\n  drift inspect path:line        The markers that contain the line, and their specs\n  drift inspect path:start-end   The markers that overlap the range\n\nExit 2 for a reference that is not found or not well formed.",
 		Flags: []string{"-v", "-vv", "-vvv"},
-		Args:  InputSpec{Args: Ordered{{Name: "ref", Kind: KindReference, Optional: true}}},
+		Args: InputSpec{Args: Tuple{Slots: []Slot{{
+			OneOf:    []ArgumentKind{KindModule, KindSpec, KindMarker, KindFileLine, KindFileRange},
+			Optional: true,
+		}}}},
 	}
 }

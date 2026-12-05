@@ -22,6 +22,6 @@ func (c VersionCommand) Meta() Meta {
 		Name:  "version",
 		Short: "Show version",
 		Usage: "Usage: drift version\n\nShow the drift version string.",
-		Args:  InputSpec{Args: NoArgs{}},
+		Args:  InputSpec{Args: Tuple{}},
 	}
 }

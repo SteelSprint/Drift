@@ -91,6 +91,6 @@ func (d DocsCommand) Meta() Meta {
 		Short: "Print the user documentation, by section",
 		Usage: "Usage:\n  drift docs              List the documentation sections\n  drift docs <section>   Print one section\n\nThe documentation is embedded in the binary, so it always matches the\ninstalled version. The same files are the repository's docs/ folder.\nThe migration guide is `drift docs migrate-from-1.6.x-to-2.0.0`.",
 		Flags: nil,
-		Args:  InputSpec{Args: Ordered{{Name: "section", Kind: KindSection, Optional: true, Sections: docSections()}}},
+		Args:  InputSpec{Args: Tuple{Slots: []Slot{{Kind: KindSection, Values: docSections(), Optional: true}}}},
 	}
 }

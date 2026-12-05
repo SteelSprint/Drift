@@ -63,7 +63,7 @@ Properties:
 | `drift inspect :module.spec` | Show one spec: its text, its markers, and its citers. Add `-vv` for the content. |
 | `drift inspect +marker` | Show one marker: its code and its specs. Add `-vv` for the content. |
 | `drift inspect path:line` | Show the markers that span a line, and their specs. |
-| `drift mark +marker :spec... file:start-end` | Write the marker lines, with their links, around a range. |
+| `drift mark file:start-end +marker :spec...` | Write the marker lines, with their links, around a range. |
 | `drift rename <old> <new>` | Rename a module, a spec, or a marker. |
 | `drift accept <hash>` | Mark a closure as reviewed. The command syncs the seed events into the baseline. |
 | `drift docs [section]` | Print the user documentation, by section. |

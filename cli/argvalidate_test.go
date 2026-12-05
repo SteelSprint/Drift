@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"drift/cli"
+	"drift/cli/commands"
 	"drift/cli/output"
 	"drift/internal/testutil"
 )
@@ -76,6 +77,83 @@ func TestArgumentValidation_AcceptsValid(t *testing.T) {
 		out, code := run(c.args...)
 		if code != c.want {
 			t.Errorf("%v: code=%d, want %d\n%s", c.args, code, c.want, out)
+		}
+	}
+}
+
+// TestArgumentShapes_WellFormed is the safety net for cli.argument_validation:
+// every registered command declares a shape, and every declared shape is
+// well-formed. A forgotten or malformed declaration fails here rather than
+// silently accepting any argument.
+func TestArgumentShapes_WellFormed(t *testing.T) {
+	for name, cmd := range cli.Registry {
+		spec := cmd.Meta().Args
+		if !spec.Declared() {
+			t.Errorf("%s: declares no argument shape", name)
+			continue
+		}
+		switch shape := spec.Args.(type) {
+		case commands.Tuple:
+			checkTuple(t, name, shape)
+		case commands.Subcommands:
+			if len(shape) == 0 {
+				t.Errorf("%s: subcommands is empty", name)
+			}
+			for _, sc := range shape {
+				if sc.Name == "" {
+					t.Errorf("%s: a subcommand has no name", name)
+				}
+				if !sc.Args.Declared() {
+					t.Errorf("%s %s: the subcommand declares no shape", name, sc.Name)
+				}
+			}
+		default:
+			t.Errorf("%s: unknown shape %T", name, shape)
+		}
+	}
+}
+
+func checkTuple(t *testing.T, name string, tup commands.Tuple) {
+	t.Helper()
+	variadic := false
+	for i, slot := range tup.Slots {
+		if len(slot.OneOf) == 0 {
+			if slot.Kind == commands.KindInvalid {
+				t.Errorf("%s slot %d: no kind and no OneOf", name, i)
+			}
+			if slot.Kind == commands.KindSection && len(slot.Values) == 0 {
+				t.Errorf("%s slot %d: a section slot lists no values", name, i)
+			}
+		} else {
+			for _, k := range slot.OneOf {
+				if k == commands.KindInvalid {
+					t.Errorf("%s slot %d: KindInvalid in OneOf", name, i)
+				}
+				if k == commands.KindHash || k == commands.KindSection {
+					t.Errorf("%s slot %d: a union must hold only reference kinds", name, i)
+				}
+			}
+		}
+		if slot.Variadic {
+			if variadic {
+				t.Errorf("%s slot %d: a second variadic slot", name, i)
+			}
+			if i != len(tup.Slots)-1 {
+				t.Errorf("%s slot %d: a variadic slot that is not last", name, i)
+			}
+			for j := 0; j < i; j++ {
+				if tup.Slots[j].Optional {
+					t.Errorf("%s slot %d: a fixed slot before a variadic slot is optional", name, j)
+				}
+			}
+			variadic = true
+		}
+	}
+	for _, pair := range tup.SameRefKind {
+		for _, idx := range pair {
+			if idx < 0 || idx >= len(tup.Slots) {
+				t.Errorf("%s: SameRefKind index %d is out of range", name, idx)
+			}
 		}
 	}
 }

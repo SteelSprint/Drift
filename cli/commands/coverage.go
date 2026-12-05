@@ -66,7 +66,7 @@ func (c CoverageCommand) Meta() Meta {
 		Name:  "coverage",
 		Short: "Report spec coverage (lines covered by markers)",
 		Flags: nil,
-		Args:  InputSpec{Args: NoArgs{}},
+		Args:  InputSpec{Args: Tuple{}},
 		Usage: "Usage: drift coverage\n\nRead-only report of how many lines marker ranges cover.\nFiles with markers are listed individually; marker-free subtrees are\ncollapsed to one row. Totals split code vs markdown, plus the size of\nthe spec layer itself. Informational runs always exit 0.\n\nCoverage policy: when drift.jsonc sets a coverage target, a verdict line\nshows the target and pass/fail on every run. `drift check` exits 1 while\ncoverage is below the target. Per-path targets apply to files under the\npattern prefix; the most specific pattern wins; unmatched files use the\nglobal target.\n\nExamples:\n  drift coverage\n  drift coverage --json",
 	}
 }

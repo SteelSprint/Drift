@@ -60,6 +60,6 @@ func (c InitCommand) Meta() Meta {
 		Short: "Initialize: create .drift/ + starter main.drift.md",
 		Usage: "Usage: drift init\n\nInitialize the .drift/ directory (state.xml) and write a starter\nmain.drift.md template if no entry spec file exists. baselines.bin is\ncreated lazily on the first baseline write (e.g. drift accept).\n\nIdempotent: if .drift/state.xml already exists, prints \"Already initialized\"\nwith exit code 0 and does not modify any files. To forcibly reinitialize,\ndelete .drift/ by hand (drift provides no command for this, by design).\n\nNo arguments.",
 		Flags: nil,
-		Args:  InputSpec{Args: NoArgs{}},
+		Args:  InputSpec{Args: Tuple{}},
 	}
 }

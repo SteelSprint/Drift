@@ -53,10 +53,10 @@ func TestJourney_FullLoop(t *testing.T) {
 	write("main.drift.md", "# main\n\n## Imports\n\n- [app](./app.drift.md)\n\n## welcome\n\nPrint a welcome line.\n")
 	write("app.drift.md", "# app\n\n## create\n\nCreate a record.\n\n## delete\n\nDelete a record.\n")
 	write("main.go", "package main\n\nfunc welcome() {\n\tprintln(\"welcome\")\n}\n\nfunc create() {}\nfunc delete() {}\n")
-	if out, code := run("mark", "+cwelcome", ":main.welcome", "main.go:3-5"); code != 0 {
+	if out, code := run("mark", "main.go:3-5", "+cwelcome", ":main.welcome"); code != 0 {
 		t.Fatalf("mark welcome: %d\n%s", code, out)
 	}
-	if out, code := run("mark", "+ccrud", ":app.create", ":app.delete", "main.go:7-8"); code != 0 {
+	if out, code := run("mark", "main.go:7-8", "+ccrud", ":app.create", ":app.delete"); code != 0 {
 		t.Fatalf("mark crud: %d\n%s", code, out)
 	}
 	// Four nodes are new: two markers, two specs. Accept until clean.

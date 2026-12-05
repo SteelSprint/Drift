@@ -365,6 +365,15 @@ func (algorithm *CoreAlgorithm) evaluateTodoAction(ctx CoreAlgorithmContext, act
 	if err := validateScanCoversAllNodes(action.Scan, ctx.Specs, ctx.Markers); err != nil {
 		return EvaluatedState{}, err
 	}
+	// A directed spec-spec cycle in the merged baseline+scan graph is a
+	// structural defect. core.validate checks only the baseline, so a scan
+	// that closes a cycle would slip through and make closure edge order
+	// non-deterministic. Reject it here, so every display command fails until
+	// the spec text is fixed. See core.todo_action.
+	merged := append(append([]Edge{}, ctx.Edges...), action.Scan.Edges...)
+	if err := DetectEdgeCycle(merged); err != nil {
+		return EvaluatedState{}, err
+	}
 	closures := DeriveClosures(ctx.Specs, ctx.Markers, ctx.Edges, action.Scan)
 	orphans := DeriveOrphans(ctx.Specs, action.Scan.Edges)
 	return EvaluatedState{

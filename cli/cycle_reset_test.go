@@ -10,17 +10,14 @@ import (
 	"drift/internal/testutil"
 )
 
-// TestCycleFormingReset_Refused: a reset whose EDGE_ADDED events would create
-// a directed cycle in the baseline edge graph MUST be refused — baseline
-// unchanged, clear cycle error, and todo still functional afterwards.
+// TestCycleFormingReset_Refused: a directed spec-spec cycle is a structural
+// defect. Every display command (check, status) fails with the cycle until
+// the spec text is fixed, and the baseline is unchanged.
 //
-// Regression background: reset used to validate the post-reset edge graph
-// after writing it. A cycle-forming edge landed in .drift/state.xml; every
-// subsequent command (todo, reset, list) validated the baseline graph, hit
-// the cycle, and refused. Since closures are derived from the baseline
-// graph, no EDGE_REMOVED closure could ever be derived to repair it — the
-// only escape was hand-editing state.xml. See principles.red_before_green
-// and the core.accept_action spec.
+// Regression background: a cycle used to be caught only when an accept wrote
+// it into the baseline — and a scan-only cycle was not caught at all, so the
+// closure edge order became non-deterministic. Both are now caught at Todo.
+// See core.todo_action and core.accept_action.
 func TestCycleFormingReset_Refused(t *testing.T) {
 	dir := t.TempDir()
 
@@ -79,47 +76,32 @@ func TestCycleFormingReset_Refused(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// THE BUG: beta cites alpha, closing the cycle alpha→beta→alpha.
-	// todo derives the closure; reset must REFUSE to write it.
+	// A cycle is now a structural defect: every display command fails with the
+	// cycle until the spec text is fixed, and nothing is written.
 	testutil.WriteSpecFile(t, dir, "beta.drift.md",
 		"# beta\n\n## spec_b\n\nBeta cites alpha. See [alpha](./alpha.drift.md#spec_a).\n")
 	out, code := run("check")
-	if code != 1 {
-		t.Fatalf("pre-reset todo: code=%d out=%s", code, out)
+	if code != 2 || !strings.Contains(out, "cycle") {
+		t.Fatalf("a scan cycle must fail check with exit 2:\ncode=%d\n%s", code, out)
 	}
-	cycleHash := firstHash(out)
-
-	out, code = acceptOverride(t, run, cycleHash)
-	if code == 0 {
-		t.Fatalf("cycle-forming reset must be refused, got exit 0:\n%s", out)
-	}
-	if !strings.Contains(out, "cycle") {
-		t.Fatalf("refusal must name the cycle, got:\n%s", out)
+	if statusOut, code := run("status"); code != 2 || !strings.Contains(statusOut, "cycle") {
+		t.Fatalf("a scan cycle must fail status too:\ncode=%d\n%s", code, statusOut)
 	}
 
-	// Baseline must be unchanged — the cycle edge must NOT be persisted.
+	// Baseline must be unchanged — no command writes the cycle edge.
 	baselineAfter, err := os.ReadFile(statePath)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if string(baselineAfter) != string(baselineBefore) {
-		t.Fatalf("cycle-forming reset mutated state.xml")
+		t.Fatalf("a scan cycle mutated state.xml")
 	}
 
-	// todo must still work: no deadlock. The closure stays pending; the
-	// user fixes the spec instead.
-	out, code = run("check")
-	if code != 1 {
-		t.Fatalf("todo after refused reset: code=%d out=%s", code, out)
-	}
-
-	// Repair path: remove the ref. Because the refused reset never wrote
-	// the edge, the scan and baseline are already back in sync — no closure,
-	// no deadlock, no hand-editing of state.xml.
+	// Repair path: remove the ref. The cycle is gone, so check no longer fails
+	// on it (the two unmarked specs remain orphans, which is unrelated).
 	testutil.WriteSpecFile(t, dir, "beta.drift.md",
 		"# beta\n\n## spec_b\n\nBeta is cited by alpha.\n")
-	out, code = run("check")
-	if code == 2 || strings.Contains(out, "closure(s) with drift") {
-		t.Fatalf("post-repair todo should have no closures, code=%d out=%s", code, out)
+	if out, code := run("check"); code == 2 || strings.Contains(out, "closure(s) with drift") {
+		t.Fatalf("after repair, the cycle is gone: code=%d out=%s", code, out)
 	}
 }

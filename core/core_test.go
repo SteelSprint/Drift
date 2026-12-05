@@ -804,3 +804,26 @@ func TestNeighbourhood(t *testing.T) {
 		})
 	}
 }
+
+// TestTodo_RejectsScanCycle pins core.todo_action: a directed spec-spec cycle
+// in the scan is a structural defect, so every display command fails until the
+// spec text is fixed. The baseline alone is clean, so core.validate does not
+// see the cycle.
+func TestTodo_RejectsScanCycle(t *testing.T) {
+	a := testutil.NewSpec("m.a", hash("a"))
+	b := testutil.NewSpec("m.b", hash("b"))
+	scan := makeScan(
+		map[string]string{"m.a": hash("a"), "m.b": hash("b")},
+		nil,
+		[]core.Edge{testutil.NewRef("m.a", "m.b"), testutil.NewRef("m.b", "m.a")},
+	)
+	ctx := core.CoreAlgorithmContext{
+		Specs:  []core.Spec{a, b},
+		Edges:  []core.Edge{testutil.NewRef("m.a", "m.b")},
+		Action: core.TodoAction{Scan: scan},
+	}
+	alg := core.NewCoreAlgorithm()
+	if _, err := alg.EvaluateState(ctx); !errors.Is(err, core.ErrEdgeCycle) {
+		t.Fatalf("a scan cycle must be rejected with ErrEdgeCycle, got %v", err)
+	}
+}

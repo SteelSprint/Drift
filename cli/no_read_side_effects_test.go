@@ -77,7 +77,7 @@ func TestLockMode_MetaCoverage(t *testing.T) {
 				t.Fatalf("%s: LockInit reserved for init", name)
 			}
 		case commands.LockNone:
-			if name != "help" && name != "skill" && name != "version" && name != "docs" {
+			if name != "help" && name != "skill" && name != "version" && name != "docs" && name != "completion" {
 				t.Fatalf("%s: LockNone must be a deliberate state-free declaration", name)
 			}
 		}
@@ -95,7 +95,13 @@ func TestLockMode_LockNoneCommandsRunWithNilSess(t *testing.T) {
 			continue
 		}
 		dir := t.TempDir()
-		out, code := RunWithRender([]string{name}, dir, output.PlainPresenter{})
+		// A LockNone command that needs an argument is run with one, so the
+		// test exercises its state-free body rather than its usage path.
+		args := []string{name}
+		if name == "completion" {
+			args = append(args, "bash")
+		}
+		out, code := RunWithRender(args, dir, output.PlainPresenter{})
 		if code != 0 {
 			t.Errorf("%s (LockNone) must run clean with nil Sess: code=%d out=%s", name, code, out)
 		}

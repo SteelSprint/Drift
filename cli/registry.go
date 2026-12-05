@@ -18,16 +18,17 @@ import (
 // embedded content (help text, skill guide, init template) receive it via
 // struct fields set here from the package-level embeds in cli.go.
 var Registry = map[string]commands.Command{
-	"init":     commands.InitCommand{InitTemplate: initMainDriftMD},
-	"status":   commands.StatusCommand{},
-	"check":    commands.CheckCommand{},
-	"inspect":  commands.InspectCommand{},
-	"tree":     commands.TreeCommand{},
-	"complete": commands.CompleteCommand{},
-	"coverage": commands.CoverageCommand{},
-	"accept":   commands.AcceptCommand{},
-	"mark":     commands.MarkCommand{},
-	"rename":   commands.RenameCommand{},
+	"init":       commands.InitCommand{InitTemplate: initMainDriftMD},
+	"status":     commands.StatusCommand{},
+	"check":      commands.CheckCommand{},
+	"inspect":    commands.InspectCommand{},
+	"tree":       commands.TreeCommand{},
+	"complete":   commands.CompleteCommand{},
+	"completion": commands.CompletionCommand{},
+	"coverage":   commands.CoverageCommand{},
+	"accept":     commands.AcceptCommand{},
+	"mark":       commands.MarkCommand{},
+	"rename":     commands.RenameCommand{},
 	// Short names (see cli.short_names): one more entry that points at the
 	// same command. Prefix matching is deliberately absent.
 	"s":       commands.StatusCommand{},

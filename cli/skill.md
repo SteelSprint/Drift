@@ -391,6 +391,21 @@ dirty tree. A command that writes (`init`, `accept`, `mark`, `rename`,
 `doctor version-migrate`) prints what it would change, writes nothing, and
 exits 3.
 
+## Completion
+
+Press Tab to complete a drift argument, so a prefix such as `2b` or `:core.`
+fills in the exact token. Source the script for your shell once:
+
+```sh
+source <(drift completion bash)     # bash
+source <(drift completion zsh)      # zsh
+drift completion fish | source      # fish
+drift completion powershell | Out-String | Invoke-Expression   # powershell
+```
+
+The shell calls `drift complete` and inserts the full token, so the tool's own
+arguments stay exact and a script never sees a pattern.
+
 ## Output modes
 
 Every command has three modes:

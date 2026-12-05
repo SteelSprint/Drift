@@ -24,6 +24,7 @@ const (
 	KindFileRange
 	KindSection
 	KindToken
+	KindShell
 )
 
 // Slot is one position in a Tuple. Exactly one of Kind and OneOf names the
@@ -299,6 +300,10 @@ func parseKind(s Slot, k ArgumentKind, raw string) (any, error) {
 			return nil, fmt.Errorf("%q is not a review token. Run `drift status <hash> -vvv` to print one.", raw)
 		}
 		return raw, nil
+	case k == KindShell:
+		// The command validates the shell, so it can list the supported ones
+		// in its error. The kind only accepts a bare word (cli.completion_command).
+		return raw, nil
 	default:
 		return nil, fmt.Errorf("internal: invalid argument kind")
 	}
@@ -399,6 +404,8 @@ func kindName(k ArgumentKind) string {
 		return "section"
 	case KindToken:
 		return "token"
+	case KindShell:
+		return "shell"
 	default:
 		return "invalid"
 	}

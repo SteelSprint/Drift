@@ -219,9 +219,9 @@ func isRecognized(recognized []string, arg string) bool {
 // d~end(+cposargs)
 
 // d~start(+cstrip, :cli.flag_stripping_impl)
-// stripVerbosity removes -v, -vv, and -vvv from args and returns the level:
-// 1 for -v or no flag (the default), 2 for -vv, and 3 for -vvv. See
-// cli.verbosity.
+// stripVerbosity removes -v, -vv, -vvv, and -vvvv from args and returns the
+// level: 1 for -v or no flag (the default), 2 for -vv, 3 for -vvv, and 4 for
+// -vvvv. See cli.verbosity.
 // d~start(+cglobals, :cli.dry_run, :cli.verbosity)
 func stripVerbosity(args []string) ([]string, int) {
 	out := make([]string, 0, len(args))
@@ -233,6 +233,8 @@ func stripVerbosity(args []string) ([]string, int) {
 			level = 2
 		case "-vvv":
 			level = 3
+		case "-vvvv":
+			level = 4
 		default:
 			out = append(out, a)
 		}

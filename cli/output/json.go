@@ -223,7 +223,10 @@ type jsonDiffEntry struct {
 	Marker *jsonDiffSide `json:"marker,omitempty"`
 }
 
-func diffSideToJSON(side orchestrator.DiffSide) jsonDiffSide {
+// diffSideToJSON renders one side of a diff. The full baseline and current
+// content is included only when withContent is true, so a low verbosity can
+// carry the patch without the whole member (cli.verbosity).
+func diffSideToJSON(side orchestrator.DiffSide, withContent bool) jsonDiffSide {
 	out := jsonDiffSide{
 		ID:           side.ID,
 		Filepath:     side.Filepath,
@@ -232,16 +235,18 @@ func diffSideToJSON(side orchestrator.DiffSide) jsonDiffSide {
 		CurrentHash:  side.CurrentHash,
 		HasBaseline:  side.HasBaseline,
 		Deleted:      side.Deleted,
-		Baseline:     side.Baseline,
-		Current:      side.Current,
 	}
 	if side.HasBaseline && side.Baseline != side.Current {
 		out.Patch = diff.UnifiedDiff(side.Baseline, side.Current)
 	}
+	if withContent {
+		out.Baseline = side.Baseline
+		out.Current = side.Current
+	}
 	return out
 }
 
-func diffEntryToJSON(d orchestrator.DiffResult) jsonDiffEntry {
+func diffEntryToJSON(d orchestrator.DiffResult, withContent bool) jsonDiffEntry {
 	out := jsonDiffEntry{IsSeed: d.IsSeed}
 	if d.IsSeed {
 		out.Role = "seed"
@@ -250,11 +255,11 @@ func diffEntryToJSON(d orchestrator.DiffResult) jsonDiffEntry {
 	}
 	if d.Spec != nil {
 		out.Kind = "spec"
-		s := diffSideToJSON(*d.Spec)
+		s := diffSideToJSON(*d.Spec, withContent)
 		out.Spec = &s
 	} else if d.Marker != nil {
 		out.Kind = "marker"
-		s := diffSideToJSON(*d.Marker)
+		s := diffSideToJSON(*d.Marker, withContent)
 		out.Marker = &s
 	}
 	return out
@@ -482,7 +487,7 @@ func (p JSONPresenter) Status(r StatusResult) string {
 						continue
 					}
 					for _, d := range cd.Diffs {
-						j.Diffs = append(j.Diffs, diffEntryToJSON(d))
+						j.Diffs = append(j.Diffs, diffEntryToJSON(d, true))
 					}
 				}
 			}
@@ -537,6 +542,20 @@ func (p JSONPresenter) Status(r StatusResult) string {
 		}
 		return edges[i].To < edges[j].To
 	})
+	var diffs []jsonDiffEntry
+	if r.Verbosity >= 2 {
+		inScope := core.Neighbourhood(*c)
+		for _, e := range r.Diffs {
+			nodeID := ""
+			if e.Spec != nil {
+				nodeID = e.Spec.ID
+			} else if e.Marker != nil {
+				nodeID = e.Marker.ID
+			}
+			withContent := r.Verbosity >= 4 || (r.Verbosity >= 3 && inScope[nodeID])
+			diffs = append(diffs, diffEntryToJSON(e.DiffResult, withContent))
+		}
+	}
 	var cc core.Closure = *c
 	return marshal(jsonClosureStatus{
 		Hash:     c.Hash,
@@ -545,6 +564,7 @@ func (p JSONPresenter) Status(r StatusResult) string {
 		Event:    eventWord(c.Events[0].Kind),
 		Members:  members,
 		Edges:    edges,
+		Diffs:    diffs,
 		Question: closureQuestion(s, &cc),
 		Accept:   "drift accept " + c.Hash,
 		Next:     "drift status " + r.Hash + " -vv",
@@ -590,6 +610,7 @@ type jsonClosureStatus struct {
 	Event    string            `json:"event"`
 	Members  []jsonMember      `json:"members"`
 	Edges    []jsonClosureEdge `json:"edges"`
+	Diffs    []jsonDiffEntry   `json:"diffs,omitempty"`
 	Question string            `json:"question"`
 	Accept   string            `json:"accept"`
 	Next     string            `json:"next"`

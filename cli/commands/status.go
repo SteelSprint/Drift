@@ -64,8 +64,8 @@ func (c StatusCommand) Meta() Meta {
 		Name:  "status",
 		Alias: "s",
 		Short: "Show open closures, unlinked markers, orphan specs, and structural problems",
-		Usage: "Usage:\n  drift status              Show every open item, one line each (exit 0)\n  drift status <hash>       Show one closure: events, members, the question (exit 0)\n  drift status -vv <hash>   Also show the diff of each changed node\n\nThe hash is the 8-character closure ID that `drift status` prints.\nAn unknown hash is an error (exit 2).\n\nFlags: -v, -vv, -vvv set the verbosity. The default is -v.",
-		Flags: []string{"-v", "-vv", "-vvv"},
+		Usage: "Usage:\n  drift status              Show every open item, one line each (exit 0)\n  drift status <hash>       Show one closure: nodes, edges, the question (exit 0)\n  drift status -vv <hash>   Also show the diff of each changed node\n\nThe hash is the 8-character closure ID that `drift status` prints.\nAn unknown hash is an error (exit 2).\n\nFlags: -v, -vv, -vvv, -vvvv set the verbosity. The default is -v.",
+		Flags: []string{"-v", "-vv", "-vvv", "-vvvv"},
 		Args:  InputSpec{Args: Tuple{Slots: []Slot{{Kind: KindHash, Optional: true}}}},
 	}
 }

@@ -640,14 +640,19 @@ func statusClosure(r StatusResult) string {
 		}
 	}
 	if r.Verbosity >= 3 {
+		inScope := core.Neighbourhood(*c)
 		for _, e := range r.Diffs {
 			side := e.Spec
 			if side == nil {
 				side = e.Marker
 			}
-			if side != nil && side.Current != "" {
-				fmt.Fprintf(&b, "\n%s content:\n%s", refOf(side.ID), side.Current)
+			if side == nil || side.Current == "" {
+				continue
 			}
+			if r.Verbosity < 4 && !inScope[side.ID] {
+				continue
+			}
+			fmt.Fprintf(&b, "\n%s content:\n%s", refOf(side.ID), side.Current)
 		}
 	}
 	if r.Verbosity >= 2 {

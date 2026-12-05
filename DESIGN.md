@@ -486,9 +486,10 @@ So a new command cannot forget the rule, and cannot write during a dry run.
 
 | Level | `drift status` | `drift status <hash>` | `drift inspect <ref>` | `drift check` |
 |---|---|---|---|---|
-| `-v` (default) | One line per item | Events, members, the question, the next command | The graph, without content | Pass or fail, one line per reason |
+| `-v` (default) | One line per item | Nodes, edges, the question, the next command | The graph, without content | Pass or fail, one line per reason |
 | `-vv` | Adds the events of each closure | Adds the diff of each changed node | Adds the content of the item | Adds the items behind each reason |
-| `-vvv` | Adds every diff (1.x `diff --all`) | Adds the content of every member | Adds the content of every node | Same as `-vv` |
+| `-vvv` | Adds every diff (1.x `diff --all`) | Adds the content of the seed and its neighbours | Adds the content of every node | Same as `-vv` |
+| `-vvvv` | Same as `-vvv` | Adds the content of every member | Same as `-vvv` | Same as `-vv` |
 
 **[decided]** `--json` follows the same levels: a higher level adds fields.
 

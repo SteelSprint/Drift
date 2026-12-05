@@ -436,3 +436,51 @@ func TestStatus_BrokenRefDisplay(t *testing.T) {
 		t.Fatalf("check broken-ref line:\n%s", out)
 	}
 }
+
+// TestVerbosity_NeighbourhoodContent pins the -vvv/-vvvv tiering for
+// `status <hash>` (cli.verbosity). The chain is m.c -> m.b -> m.a, and marker
+// ca links m.a, so m.c is two hops from the seed and is excluded at -vvv.
+func TestVerbosity_NeighbourhoodContent(t *testing.T) {
+	dir := t.TempDir()
+	specs := [][2]string{
+		{"a", "A."},
+		{"b", "B cites [a](#a)."},
+		{"c", "C cites [b](#b)."},
+	}
+	for name, content := range testutil.ModuleSpecFiles("m", specs...) {
+		testutil.WriteSpecFile(t, dir, name, content)
+	}
+	testutil.WriteCodeFile(t, dir, "code.go", testutil.MarkerStart("ca", "m.a")+"\nfunc a() {}\n"+testutil.MarkerEnd("ca")+"\n")
+	runStatus(t, dir, "init")
+	out, _ := runStatus(t, dir, "status")
+	acceptLoop(t, func(args ...string) (string, int) { return runStatus(t, dir, args...) }, out)
+	testutil.WriteSpecFile(t, dir, "m.drift.md", "# m\n\n## a\n\nA changed.\n\n## b\n\nB cites [a](#a).\n\n## c\n\nC cites [b](#b).\n")
+	out, _ = runStatus(t, dir, "status")
+	hash := closureHash(t, out)
+
+	triple, _ := runStatus(t, dir, "status", hash, "-vvv")
+	for _, want := range []string{":m.a content:", "+ca content:", ":m.b content:"} {
+		if !strings.Contains(triple, want) {
+			t.Fatalf("-vvv misses %q:\n%s", want, triple)
+		}
+	}
+	if strings.Contains(triple, ":m.c content:") {
+		t.Fatalf("-vvv must exclude the transitive member :m.c:\n%s", triple)
+	}
+	quad, _ := runStatus(t, dir, "status", hash, "-vvvv")
+	if !strings.Contains(quad, ":m.c content:") {
+		t.Fatalf("-vvvv must include every member:\n%s", quad)
+	}
+
+	j3, _ := cli.RunWithRender([]string{"status", hash, "-vvv", "--json"}, dir, output.JSONPresenter{})
+	if !strings.Contains(j3, `"current":"A changed.`) {
+		t.Fatalf("-vvv JSON must carry the seed's content:\n%s", j3)
+	}
+	if strings.Contains(j3, `"current":"C cites`) {
+		t.Fatalf("-vvv JSON must exclude the transitive member's content:\n%s", j3)
+	}
+	j4, _ := cli.RunWithRender([]string{"status", hash, "-vvvv", "--json"}, dir, output.JSONPresenter{})
+	if !strings.Contains(j4, `"current":"C cites`) {
+		t.Fatalf("-vvvv JSON must include every member's content:\n%s", j4)
+	}
+}

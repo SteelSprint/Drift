@@ -30,7 +30,7 @@ type Context struct {
 	Orch   *orchestrator.Orchestrator
 	Sess   *fileio.Session
 	DryRun bool // --dry-run was given; a writer must write nothing and exit 3
-	// Verbosity is 1 by default, 2 for -vv, and 3 for -vvv.
+	// Verbosity is 1 by default, 2 for -vv, 3 for -vvv, and 4 for -vvvv.
 	Verbosity int
 }
 

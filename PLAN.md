@@ -60,7 +60,9 @@ The couplings to respect:
   change which nodes carry content.
 - **Section 4 before the token emission.** The token prints inside the `-vvv`
   block; do not emit into a block that is about to change.
-- **Section 6 last among the formats.** It asserts that they agree.
+- **Section 6 last, after the gate.** Equivalence asserts that JSON and Plain
+  agree at every level, and the gate adds `acceptToken` to both. So the gate
+  (section 7) lands first, then equivalence (section 6) closes the surface.
 - **The gate before the open closures.** Otherwise the gate does not prove
   itself on the closures that motivated it.
 

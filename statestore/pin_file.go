@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"sort"
 
 	"drift/core"
 	"drift/internal/fileio"
@@ -160,14 +161,30 @@ func (s *FileStateStore) Save(sess *fileio.Session, state State) error {
 	if err := validateEdgeEndpoints(state); err != nil {
 		return err
 	}
+	// Deterministic order (pinstore.save): the caller gathers the nodes from
+	// maps, so an unsorted write makes the file order unstable, and a single
+	// accept rewrites the whole file in a different order. Sort each section by
+	// its key, so a one-row change is a one-row diff.
+	specs := append([]core.Spec(nil), state.Specs...)
+	sort.Slice(specs, func(i, j int) bool { return specs[i].ID < specs[j].ID })
+	markers := append([]core.Marker(nil), state.Markers...)
+	sort.Slice(markers, func(i, j int) bool { return markers[i].ID < markers[j].ID })
+	edges := append([]core.Edge(nil), state.Edges...)
+	sort.Slice(edges, func(i, j int) bool {
+		if edges[i].From != edges[j].From {
+			return edges[i].From < edges[j].From
+		}
+		return edges[i].To < edges[j].To
+	})
+
 	file := stateFileXML{
 		Version: 4,
-		Specs:   make([]specXML, len(state.Specs)),
-		Markers: make([]markerXML, len(state.Markers)),
-		Edges:   make([]edgeXML, len(state.Edges)),
+		Specs:   make([]specXML, len(specs)),
+		Markers: make([]markerXML, len(markers)),
+		Edges:   make([]edgeXML, len(edges)),
 	}
 
-	for i, spec := range state.Specs {
+	for i, spec := range specs {
 		file.Specs[i] = specXML{
 			ID:         spec.ID,
 			Hash:       spec.Hash,
@@ -176,7 +193,7 @@ func (s *FileStateStore) Save(sess *fileio.Session, state State) error {
 		}
 	}
 
-	for i, marker := range state.Markers {
+	for i, marker := range markers {
 		file.Markers[i] = markerXML{
 			ID:            marker.ID,
 			Hash:          marker.Hash,
@@ -186,7 +203,7 @@ func (s *FileStateStore) Save(sess *fileio.Session, state State) error {
 		}
 	}
 
-	for i, e := range state.Edges {
+	for i, e := range edges {
 		file.Edges[i] = edgeXML{From: e.From, To: e.To}
 	}
 

@@ -1,6 +1,8 @@
 package commands
 
 import (
+	"os"
+	"path/filepath"
 	"sort"
 	"strings"
 
@@ -23,11 +25,52 @@ func (c CompletionCommand) Run(ctx Context) (output.Result, int) {
 	if !ok {
 		return output.ErrorResult{
 			Command: "completion",
-			Message: "usage: drift completion <shell>, where <shell> is " + strings.Join(completionShells(), ", ") + ".",
+			Message: "usage: drift completion <shell> [--install], where <shell> is " + strings.Join(completionShells(), ", ") + ".",
 			Exit:    2,
 		}, 2
 	}
+	if ctx.HasFlag("--install") {
+		return installCompletion(shell, script)
+	}
 	return output.TextResult{Text: script}, 0
+}
+
+// installCompletion writes the script to the user's own completion directory
+// under $HOME and prints the advisory. It never writes a system path or a
+// startup file. See cli.completion_command.
+func installCompletion(shell, script string) (output.Result, int) {
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return output.ErrorResult{Command: "completion", Message: "cannot find $HOME: " + err.Error(), Exit: 2}, 2
+	}
+	path := filepath.Join(home, completionRelPaths[shell])
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		return output.ErrorResult{Command: "completion", Message: "cannot create " + filepath.Dir(path) + ": " + err.Error(), Exit: 2}, 2
+	}
+	if err := os.WriteFile(path, []byte(script), 0o644); err != nil {
+		return output.ErrorResult{Command: "completion", Message: "cannot write " + path + ": " + err.Error(), Exit: 2}, 2
+	}
+	msg := "Installed the " + shell + " completion to " + path + ".\n"
+	switch shell {
+	case "zsh":
+		msg += "\nAdd this line to ~/.zshrc if it is not already there:\n  fpath=(~/.zfunc $fpath)\n"
+	case "fish":
+		msg += "\nFish loads ~/.config/fish/completions automatically.\n"
+	case "powershell":
+		msg += "\ndot-source it from your $PROFILE.\n"
+	default: // bash
+		msg += "\nOpen a new shell and try completion (drift <Tab>). If it does not work, add this line to ~/.bashrc:\n  source " + path + "\n"
+	}
+	return output.TextResult{Text: msg}, 0
+}
+
+// completionRelPaths is the $HOME-relative path of each shell's completion
+// directory file (cli.completion_command).
+var completionRelPaths = map[string]string{
+	"bash":       ".local/share/bash-completion/completions/drift",
+	"zsh":        ".zfunc/_drift",
+	"fish":       ".config/fish/completions/drift.fish",
+	"powershell": ".config/powershell/drift-completion.ps1",
 }
 
 // d~end(+ccompletion)
@@ -85,7 +128,7 @@ func (c CompletionCommand) Meta() Meta {
 		Name:  "completion",
 		Short: "Print the shell-completion registration script",
 		Usage: "Usage: drift completion <bash|zsh|fish|powershell>\n\nPrint the registration script for one shell. Source it once to enable\nTab completion for drift. The script calls `drift complete` and inserts\nthe full token, so the tool's own arguments stay exact.",
-		Flags: nil,
+		Flags: []string{"--install"},
 		Args: InputSpec{Args: Tuple{
 			Slots: []Slot{{Kind: KindShell, Optional: true}},
 		}},

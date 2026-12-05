@@ -1,6 +1,8 @@
 package cli_test
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -37,6 +39,42 @@ func TestCompletion_Scripts(t *testing.T) {
 		if !strings.Contains(out, "complete") {
 			t.Fatalf("%s script must call the complete helper:\n%s", shell, out)
 		}
+	}
+}
+
+// TestCompletion_Install writes the bash script to a HOME and checks the file
+// and the advisory.
+func TestCompletion_Install(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	dir := t.TempDir()
+
+	out, code := runCompletion(t, dir, "bash", "--install")
+	if code != 0 {
+		t.Fatalf("install: code=%d\n%s", code, out)
+	}
+	want := filepath.Join(home, ".local", "share", "bash-completion", "completions", "drift")
+	data, err := os.ReadFile(want)
+	if err != nil {
+		t.Fatalf("the script was not written to %s: %v\n%s", want, err, out)
+	}
+	if !strings.Contains(string(data), "complete -F") {
+		t.Fatalf("the written file is not the bash script:\n%s", data)
+	}
+	if !strings.Contains(out, want) {
+		t.Fatalf("the advisory must name the written path %s:\n%s", want, out)
+	}
+}
+
+// TestCompletion_InstallBashAdvisory pins the bash source line, because this
+// bash-completion does not auto-load the user directory.
+func TestCompletion_InstallBashAdvisory(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	dir := t.TempDir()
+	out, _ := runCompletion(t, dir, "bash", "--install")
+	if !strings.Contains(out, "source") || !strings.Contains(out, ".bashrc") {
+		t.Fatalf("the bash advisory must name the source line and .bashrc:\n%s", out)
 	}
 }
 

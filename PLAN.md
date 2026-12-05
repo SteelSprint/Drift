@@ -89,7 +89,15 @@ writing work. Resolve them with the review tools, under the gate, one review at
 a time: `drift status <hash> -vvv` to review, then `drift accept <hash> <token>`.
 Do not batch. After they clear, `make build` is clean and a release can be cut.
 
-## 3. Not in this plan
+## 3. After the closures are resolved
+
+Marker coverage. 86 specs have no marker, so a change to their code is not
+enforced. Walk the list, decide per spec whether a marker belongs, and link it.
+The repo target is 80% of walked lines under linked markers; the current figure
+is 72.7%, so the gate passes. This follows the closures, because resolving them
+changes the list.
+
+## 4. Not in this plan
 
 - Stable state files (named in `PLAN_DRIFT_20.md` section 8). To be designed
   later.

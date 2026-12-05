@@ -213,6 +213,25 @@ case ":${PATH}:" in
 		;;
 esac
 
+# --- completion (installs the shell completion, best effort) ---
+# The binary installs its own completion via `drift completion <shell> --install`,
+# which writes under $HOME only. Each shell is tried; a shell that is not the
+# user's is skipped quietly, so the installer works on any machine.
+if $CHECKSUM_VERIFIED && "$INSTALL_PATH" version >/dev/null 2>&1; then
+	echo
+	case "${SHELL:-}" in
+		*/bash) shell=bash ;;
+		*/zsh)  shell=zsh ;;
+		*/fish) shell=fish ;;
+		*)      shell="" ;;
+	esac
+	if [ -n "$shell" ]; then
+		"$INSTALL_PATH" completion "$shell" --install || true
+	else
+		echo "Set up shell completion with: ${INSTALL_PATH} completion <bash|zsh|fish|powershell> --install"
+	fi
+fi
+
 # --- verify (only if checksum was verified — never run an unverified binary) ---
 if $CHECKSUM_VERIFIED; then
 	if "$INSTALL_PATH" version 2>/dev/null; then

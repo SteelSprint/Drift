@@ -524,13 +524,29 @@ func (p JSONPresenter) Status(r StatusResult) string {
 	for _, id := range c.Seeds {
 		seeds = append(seeds, refOf(id))
 	}
+	seedSet := map[string]bool{}
+	linked := map[string]bool{}
+	for _, id := range c.Seeds {
+		seedSet[id] = true
+		if isMarkerID(id) {
+			for _, specID := range linkedSpecs(s, id) {
+				linked[specID] = true
+			}
+		}
+	}
 	members := make([]jsonMember, 0, len(c.Nodes))
 	for _, n := range c.Nodes {
+		role := "citer"
+		if seedSet[n.ID] {
+			role = "seed"
+		} else if linked[n.ID] {
+			role = "spec"
+		}
 		loc := markerLocation(s, n.ID)
 		if n.IsSpec {
 			loc = specLocation(s, n.ID)
 		}
-		members = append(members, jsonMember{ID: n.ID, Ref: refOf(n.ID), Location: loc})
+		members = append(members, jsonMember{ID: n.ID, Ref: refOf(n.ID), Role: role, Location: loc})
 	}
 	edges := make([]jsonClosureEdge, 0, len(c.Edges))
 	for _, e := range c.Edges {
@@ -601,6 +617,7 @@ type jsonStatus struct {
 type jsonMember struct {
 	ID       string `json:"id"`
 	Ref      string `json:"ref"`
+	Role     string `json:"role"`
 	Location string `json:"location"`
 }
 

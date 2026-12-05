@@ -11,14 +11,12 @@ import (
 // per line. It is hidden, read-only, and never errors on a partial.
 type CompleteCommand struct{}
 
+// Run is a stub: the dispatcher serves `drift complete` before dispatch (see
+// cli.complete_command), because it needs the Registry and the raw `--` words
+// that the normal parse does not carry. The stub keeps the command registered
+// and its Meta valid.
 func (c CompleteCommand) Run(ctx Context) (output.Result, int) {
-	state, err := ctx.Orch.Todo(ctx.Sess)
-	if err != nil {
-		// Completion must not noise the shell prompt: an unreadable state
-		// yields no candidates (cli.complete_command).
-		return output.CompleteResult{}, 0
-	}
-	return output.CompleteResult{Candidates: output.CompleteCandidates(state, ctx.CompleteWords)}, 0
+	return output.CompleteResult{}, 0
 }
 
 // d~end(+ccomp)

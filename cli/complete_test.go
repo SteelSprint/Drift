@@ -72,6 +72,41 @@ func TestComplete_RefPrefix(t *testing.T) {
 	}
 }
 
+// TestComplete_Commands pins that the first word completes to a command name,
+// short names and the tree included.
+func TestComplete_Commands(t *testing.T) {
+	dir, _ := completeProject(t)
+	out := runComplete(t, dir, "drift", "st")
+	if !strings.Contains(out, "status") {
+		t.Fatalf("`st` must complete to status:\n%s", out)
+	}
+	out = runComplete(t, dir, "drift")
+	for _, want := range []string{"status", "check", "inspect", "tree", "accept", "s", "c"} {
+		if !strings.Contains(out, want) {
+			t.Fatalf("the command list must name %q:\n%s", want, out)
+		}
+	}
+}
+
+// TestComplete_Flags pins that a partial starting with `-` completes to the
+// command's flags plus the globals.
+func TestComplete_Flags(t *testing.T) {
+	dir, _ := completeProject(t)
+	if out := runComplete(t, dir, "drift", "accept", "--"); !strings.Contains(out, "--dry-run") || !strings.Contains(out, "--json") {
+		t.Fatalf("accept -- must offer its flags and the globals:\n%s", out)
+	}
+	if out := runComplete(t, dir, "drift", "status", "-v"); !strings.Contains(out, "-vvv") || !strings.Contains(out, "-vvvv") {
+		t.Fatalf("status -v must offer the verbosity flags:\n%s", out)
+	}
+	// A command-specific flag appears only on its own command.
+	if out := runComplete(t, dir, "drift", "accept", "--danger"); !strings.Contains(out, "--dangerously-override-friction") {
+		t.Fatalf("accept must offer its override flag:\n%s", out)
+	}
+	if out := runComplete(t, dir, "drift", "status", "--danger"); strings.Contains(out, "--dangerously-override-friction") {
+		t.Fatalf("status must not offer accept's override flag:\n%s", out)
+	}
+}
+
 // TestComplete_NoNoise pins that a position with no candidates prints nothing.
 func TestComplete_NoNoise(t *testing.T) {
 	dir, _ := completeProject(t)

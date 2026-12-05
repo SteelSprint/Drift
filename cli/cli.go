@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"path/filepath"
+	"sort"
 
 	"drift/cli/commands"
 	"drift/cli/output"
@@ -64,9 +65,13 @@ func RunAuto(args []string, dir string) (string, int) {
 //
 // d~start(+cdisp, :cli.dispatch, :cli.dispatch_lock_modes)
 func RunWithRender(args []string, dir string, presenter output.Presenter) (string, int) {
+	// The words after `--` belong to the shell (for `drift complete`), so the
+	// global flag strips must not touch them. See cli.complete_command.
+	args, tail := splitCompleteTail(args)
 	args = stripGlobalFlags(args)
 	args, dryRun := stripDryRun(args)
 	args, verbosity := stripVerbosity(args)
+	args = append(args, tail...)
 
 	if len(args) == 0 || args[0] == "--help" || args[0] == "-h" {
 		return presenter.Text(output.TextResult{Text: HelpContent}), 0
@@ -208,6 +213,21 @@ func completeWords(args []string) []string {
 	return nil
 }
 
+// splitCompleteTail splits argv at a `drift complete` `--`, returning the head
+// (for the global strips) and the tail (the shell's words, left verbatim). For
+// every other command the tail is nil and argv is unchanged.
+func splitCompleteTail(args []string) (head, tail []string) {
+	if len(args) == 0 || args[0] != "complete" {
+		return args, nil
+	}
+	for i, a := range args {
+		if a == "--" {
+			return args[:i+1], args[i+1:]
+		}
+	}
+	return args, nil
+}
+
 // runComplete runs `drift complete` directly: it opens the session, reads the
 // state, and renders the candidates. It never errors, so the shell shows no
 // noise (cli.complete_command).
@@ -224,9 +244,29 @@ func runComplete(args []string, dir string, presenter output.Presenter) (string,
 	if err != nil {
 		return output.Render(presenter, output.CompleteResult{}), 0
 	}
-	cands := output.CompleteCandidates(state, completeWords(args))
+	cands := output.CompleteCandidates(state, completionsData(), completeWords(args))
 	return output.Render(presenter, output.CompleteResult{Candidates: cands}), 0
 }
+
+// completionsData builds the completer's static data from the Registry: the
+// command names (short names and hidden commands included) and, per command,
+// the flags it accepts. The globals are valid on every command.
+func completionsData() output.Completions {
+	commandsList := make([]string, 0, len(Registry))
+	flags := make(map[string][]string, len(Registry))
+	for name, cmd := range Registry {
+		commandsList = append(commandsList, name)
+		flags[name] = cmd.Meta().Flags
+	}
+	sort.Strings(commandsList)
+	return output.Completions{
+		Commands: commandsList,
+		Flags:    flags,
+		Globals:  []string{"--json", "--dry-run", "--help", "-h", "-v", "-vv", "-vvv", "-vvvv"},
+	}
+}
+
+var _ = completionsData
 
 // d~end(+cdisp)
 

@@ -48,14 +48,7 @@ var ErrNotInitialized = errors.New("fileio: project not initialized (.drift/stat
 // process, concurrent Begin calls block on each other (flock is not reentrant
 // across separate file descriptors of the same file).
 func Begin(dir string) (*Session, error) {
-	statePath := filepath.Join(dir, driftSubdir, stateFileName)
-	if _, err := os.Stat(statePath); err != nil {
-		if os.IsNotExist(err) {
-			return nil, ErrNotInitialized
-		}
-		return nil, fmt.Errorf("fileio: stat %s: %w", statePath, err)
-	}
-	return beginWithLock(dir)
+	return beginWithMode(dir, lockExclusive)
 }
 
 // BeginCreate acquires the same exclusive advisory lock as Begin, but creates
@@ -63,24 +56,81 @@ func Begin(dir string) (*Session, error) {
 // path may call it: it exists so `drift init` can lock a project it is about
 // to create. Every other caller MUST use Begin and handle ErrNotInitialized.
 func BeginCreate(dir string) (*Session, error) {
-	return beginWithLock(dir)
+	return beginWithMode(dir, lockCreate)
 }
 
-// beginWithLock opens (creating if needed) .drift/drift-session.lock inside an
-// existing or about-to-be-created .drift/ and takes the exclusive lock.
-func beginWithLock(dir string) (*Session, error) {
+// BeginShared acquires a shared (read) advisory lock on an existing
+// .drift/drift-session.lock and returns a Session, or returns a lockless
+// Session when the lock file is absent. It is the lockIfAvailable
+// constructor: a shared holder excludes an exclusive writer, so a read-only
+// preview (a --dry-run writer) cannot race a real mutation, while two shared
+// holders may run at once. BeginShared NEVER creates .drift/ or the lock
+// file: if the lock file is absent it takes no lock and creates nothing, so
+// its presence is a precondition, not a side effect. If .drift/state.xml
+// does not exist, BeginShared returns ErrNotInitialized and touches nothing.
+// See fileio.locking.
+func BeginShared(dir string) (*Session, error) {
+	return beginWithMode(dir, lockShared)
+}
+
+// lockMode is the data form of an acquisition policy. It keeps the growing
+// set of lock modes out of the constructor names (see fileio.locking).
+type lockMode struct {
+	create bool // may create .drift/ and the lock file when absent
+	shared bool // shared (read) lock instead of exclusive
+}
+
+var (
+	lockExclusive = lockMode{}                 // Begin
+	lockCreate    = lockMode{create: true}     // BeginCreate
+	lockShared    = lockMode{shared: true}     // BeginShared
+)
+
+// beginWithMode is the single acquisition path. It opens the lock file, takes
+// the mode's lock, and returns a Session that owns the locked descriptor. A
+// shared mode without a create flag (lockIfAvailable) that finds no lock file
+// returns a lockless Session: Close is then a no-op and nothing was created.
+// The project must be initialized when create is false; beginWithMode never
+// creates .drift/ for those modes.
+func beginWithMode(dir string, mode lockMode) (*Session, error) {
 	driftDir := filepath.Join(dir, driftSubdir)
-	if err := os.MkdirAll(driftDir, 0755); err != nil {
-		return nil, fmt.Errorf("fileio: create %s: %w", driftDir, err)
+	statePath := filepath.Join(driftDir, stateFileName)
+	if !mode.create {
+		if _, err := os.Stat(statePath); err != nil {
+			if os.IsNotExist(err) {
+				return nil, ErrNotInitialized
+			}
+			return nil, fmt.Errorf("fileio: stat %s: %w", statePath, err)
+		}
+	}
+	if mode.create {
+		if err := os.MkdirAll(driftDir, 0755); err != nil {
+			return nil, fmt.Errorf("fileio: create %s: %w", driftDir, err)
+		}
 	}
 	lockPath := filepath.Join(driftDir, lockFileName)
-	f, err := os.OpenFile(lockPath, os.O_CREATE|os.O_RDWR, 0644)
+	flags := os.O_RDWR
+	if mode.create {
+		flags |= os.O_CREATE
+	}
+	f, err := os.OpenFile(lockPath, flags, 0644)
+	if os.IsNotExist(err) && mode.shared && !mode.create {
+		// lockIfAvailable: no lock file, so no lock to take and nothing to
+		// create. The Session is lockless.
+		return &Session{dir: dir, driftDir: driftDir}, nil
+	}
 	if err != nil {
 		return nil, fmt.Errorf("fileio: open lock %s: %w", lockPath, err)
 	}
-	if err := lockFileExclusive(f); err != nil {
+	var lockErr error
+	if mode.shared {
+		lockErr = lockFileShared(f)
+	} else {
+		lockErr = lockFileExclusive(f)
+	}
+	if lockErr != nil {
 		f.Close()
-		return nil, fmt.Errorf("fileio: acquire lock %s: %w", lockPath, err)
+		return nil, fmt.Errorf("fileio: acquire lock %s: %w", lockPath, lockErr)
 	}
 	return &Session{
 		dir:      dir,

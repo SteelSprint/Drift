@@ -70,6 +70,54 @@ func TestDryRun_WritersWriteNothing(t *testing.T) {
 	}
 }
 
+// TestDryRun_DoesNotCreateLockFile pins cli.dry_run and fileio.locking: a
+// dry-run writer must not create the lock anchor .drift/drift-session.lock.
+// The other writer test cannot see this, because its fixture already has the
+// lock file (an earlier non-dry-run init created it).
+func TestDryRun_DoesNotCreateLockFile(t *testing.T) {
+	dir := t.TempDir()
+	for name, content := range testutil.ModuleSpecFiles("m", [2]string{"a", "A."}) {
+		testutil.WriteSpecFile(t, dir, name, content)
+	}
+	testutil.WriteCodeFile(t, dir, "code.go", "// d~start(+ca, :m.a)\npackage main\n// d~end(+ca)\n")
+	run := func(args ...string) (string, int) {
+		return cli.RunWithRender(args, dir, output.PlainPresenter{})
+	}
+	if out, code := run("init"); code != 0 {
+		t.Fatalf("init: %d %s", code, out)
+	}
+	// Remove the lock anchor so the dry run starts without it.
+	lockPath := filepath.Join(dir, ".drift", "drift-session.lock")
+	if err := os.Remove(lockPath); err != nil {
+		t.Fatalf("precondition: remove lock: %v", err)
+	}
+
+	before := snapshotTree(t, dir)
+	out, code := run("rename", "--dry-run", "+ca", "+cb")
+	if code != 3 {
+		t.Fatalf("rename --dry-run: code=%d, want 3\n%s", code, out)
+	}
+	if _, err := os.Stat(lockPath); !os.IsNotExist(err) {
+		t.Errorf("rename --dry-run created the lock file: %v", err)
+	}
+	if diff := treeDiff(before, snapshotTree(t, dir)); len(diff) > 0 {
+		t.Errorf("rename --dry-run changed: %v", diff)
+	}
+}
+
+// TestDryRun_InitDoesNotCreateDriftDir pins that `init --dry-run` on an
+// uninitialized folder creates nothing — not even .drift/.
+func TestDryRun_InitDoesNotCreateDriftDir(t *testing.T) {
+	dir := t.TempDir()
+	out, code := cli.RunWithRender([]string{"init", "--dry-run"}, dir, output.PlainPresenter{})
+	if code != 3 {
+		t.Fatalf("init --dry-run: code=%d, want 3\n%s", code, out)
+	}
+	if _, err := os.Stat(filepath.Join(dir, ".drift")); !os.IsNotExist(err) {
+		t.Errorf("init --dry-run created .drift/: %v", err)
+	}
+}
+
 // TestDryRun_ReadersRunNormally pins that a reader ignores --dry-run and
 // keeps its normal exit code.
 func TestDryRun_ReadersRunNormally(t *testing.T) {

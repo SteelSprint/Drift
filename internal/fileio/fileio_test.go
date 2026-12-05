@@ -2,6 +2,7 @@ package fileio_test
 
 import (
 	"bytes"
+	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -397,5 +398,129 @@ func TestRemove(t *testing.T) {
 	sess.Close()
 	if err := sess.Remove("x.xml"); err == nil {
 		t.Fatal("closed session must fail")
+	}
+}
+
+// TestBeginShared_SkipsWhenLockAbsent pins fileio.locking: BeginShared
+// (lockIfAvailable) takes no lock and creates nothing when the lock file is
+// absent. It still requires an initialized project.
+func TestBeginShared_SkipsWhenLockAbsent(t *testing.T) {
+	dir := t.TempDir()
+	// An initialized project with no lock file.
+	if err := os.MkdirAll(filepath.Join(dir, ".drift"), 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, ".drift", "state.xml"), []byte("s"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	sess, err := fileio.BeginShared(dir)
+	if err != nil {
+		t.Fatalf("BeginShared: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, ".drift", "drift-session.lock")); !os.IsNotExist(err) {
+		t.Errorf("BeginShared must not create the lock file: %v", err)
+	}
+	if err := sess.Close(); err != nil {
+		t.Fatalf("Close: %v", err)
+	}
+}
+
+// TestBeginShared_SharingWithExclusiveBlocks: when the lock file exists and
+// an exclusive holder has it, BeginShared blocks until release. This is the
+// safety property: a dry-run preview cannot race a real mutation.
+func TestBeginShared_SharingWithExclusiveBlocks(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(dir, ".drift"), 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, ".drift", "state.xml"), []byte("s"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	// BeginCreate so the lock file exists for BeginShared to find.
+	excl, err := fileio.BeginCreate(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	began := make(chan struct{})
+	go func() {
+		s, err := fileio.BeginShared(dir)
+		if err == nil {
+			s.Close()
+		}
+		close(began)
+	}()
+	select {
+	case <-began:
+		t.Fatalf("BeginShared returned while an exclusive lock was held")
+	case <-time.After(100 * time.Millisecond):
+	}
+	excl.Close()
+	select {
+	case <-began:
+	case <-time.After(2 * time.Second):
+		t.Fatalf("BeginShared did not return after the exclusive lock was released")
+	}
+}
+
+// TestBeginShared_RequiresInitialized: BeginShared returns ErrNotInitialized
+// and creates nothing when .drift/state.xml is absent.
+func TestBeginShared_RequiresInitialized(t *testing.T) {
+	dir := t.TempDir()
+	_, err := fileio.BeginShared(dir)
+	if !errors.Is(err, fileio.ErrNotInitialized) {
+		t.Fatalf("want ErrNotInitialized, got %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, ".drift")); !os.IsNotExist(err) {
+		t.Fatalf("BeginShared must not create .drift/: %v", err)
+	}
+}
+
+// TestBeginShared_TwoSharedHoldersCoexist pins locking.R7 on every platform:
+// a shared lock must be a true shared lock. Two BeginShared holders on the
+// same anchor must both hold at once; neither blocks the other. This is the
+// property most likely to differ between flock (Unix) and LockFileEx
+// (Windows) if the shared mode were implemented as exclusive.
+func TestBeginShared_TwoSharedHoldersCoexist(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(dir, ".drift"), 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, ".drift", "state.xml"), []byte("s"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	// Create the anchor with an exclusive constructor, then release it.
+	seed, err := fileio.BeginCreate(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := seed.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	first, err := fileio.BeginShared(dir)
+	if err != nil {
+		t.Fatalf("first BeginShared: %v", err)
+	}
+	defer first.Close()
+
+	// A second shared holder must acquire while the first still holds. If
+	// shared were implemented as exclusive, this would block until the
+	// timeout and the test would fail.
+	done := make(chan error, 1)
+	go func() {
+		s, err := fileio.BeginShared(dir)
+		if err == nil {
+			err = s.Close()
+		}
+		done <- err
+	}()
+	select {
+	case err := <-done:
+		if err != nil {
+			t.Fatalf("second BeginShared: %v", err)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatalf("two shared holders did not coexist; shared lock behaves as exclusive")
 	}
 }

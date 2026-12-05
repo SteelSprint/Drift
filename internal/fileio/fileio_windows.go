@@ -28,6 +28,22 @@ func lockFileExclusive(f *os.File) error {
 	)
 }
 
+// lockFileShared acquires a shared (read) advisory lock on the file using
+// LockFileEx (Windows) with the exclusive flag CLEAR. Blocks until acquired.
+// Many shared holders may hold it at once; it excludes an exclusive holder.
+// The lock is released when the file handle is closed.
+func lockFileShared(f *os.File) error {
+	var ol windows.Overlapped
+	return windows.LockFileEx(
+		windows.Handle(f.Fd()),
+		0, // no LOCKFILE_EXCLUSIVE_LOCK = shared
+		0,
+		1, // lock 1 byte
+		0,
+		&ol,
+	)
+}
+
 // unlockFile releases the advisory lock and closes the file handle.
 func unlockFile(f *os.File) error {
 	var ol windows.Overlapped

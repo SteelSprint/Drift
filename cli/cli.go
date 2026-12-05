@@ -106,6 +106,12 @@ func RunWithRender(args []string, dir string, presenter output.Presenter) (strin
 	baselines := statestore.NewBaselineStore()
 	orch := orchestrator.NewOrchestrator(stateStore, scn, baselines)
 
+	// A dry-run writer creates nothing, including the lock anchor. It takes a
+	// shared lock only when the lock file already exists (BeginShared), and
+	// init — whose dry-run body returns before any I/O — takes no session at
+	// all. See cli.dry_run, fileio.locking.
+	dryRunWriter := dryRun && cmd.Meta().Class == commands.ClassWriter
+
 	// Lock handling: only LockInit may create .drift/; LockRequire fails loud
 	// on an uninitialized project; LockNone never touches the filesystem.
 	var sess *fileio.Session
@@ -113,6 +119,9 @@ func RunWithRender(args []string, dir string, presenter output.Presenter) (strin
 	case commands.LockNone:
 		// No state access; commands in this group never read ctx.Sess.
 	case commands.LockInit:
+		if dryRunWriter {
+			break // init --dry-run writes nothing and needs no lock
+		}
 		s, err := fileio.BeginCreate(dir)
 		if err != nil {
 			return presenter.Error(output.ErrorResult{
@@ -122,7 +131,13 @@ func RunWithRender(args []string, dir string, presenter output.Presenter) (strin
 		}
 		sess = s
 	default: // commands.LockRequire
-		s, err := fileio.Begin(dir)
+		var s *fileio.Session
+		var err error
+		if dryRunWriter {
+			s, err = fileio.BeginShared(dir)
+		} else {
+			s, err = fileio.Begin(dir)
+		}
 		if errors.Is(err, fileio.ErrNotInitialized) {
 			return presenter.Error(output.ErrorResult{
 				Command: args[0],
@@ -149,7 +164,7 @@ func RunWithRender(args []string, dir string, presenter output.Presenter) (strin
 		Dir:       dir,
 		Orch:      orch,
 		Sess:      sess,
-		DryRun:    dryRun && cmd.Meta().Class == commands.ClassWriter,
+		DryRun:    dryRunWriter,
 		Verbosity: verbosity,
 	}
 

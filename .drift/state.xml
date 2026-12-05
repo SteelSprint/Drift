@@ -224,20 +224,20 @@
     <spec id="pinstore.state_shape" hash="05a4988a8caa2d3dd735f6d1a52dbc68de9bf4c2" filepath="statestore/statestore.drift.md" line="0"></spec>
     <spec id="pinstore.xml_types" hash="27e610d254b8d58b0d5fbc5306020f0b2b0ee5d3" filepath="statestore/statestore.drift.md" line="0"></spec>
     <spec id="principles.ai_writer_safety" hash="4285e33ed28ff00aba36da584d64702481d9b96c" filepath="principles.drift.md" line="0"></spec>
-    <spec id="principles.contract" hash="" filepath="principles.drift.md" line="0"></spec>
+    <spec id="principles.contract" hash="5f6c6ca67181344b5568a9c7dca1c219311a8a4b" filepath="principles.drift.md" line="0"></spec>
     <spec id="principles.friction" hash="14101a3c92b301cbdf7d7e34b649bdcc29e007aa" filepath="principles.drift.md" line="0"></spec>
-    <spec id="principles.human_oversight_ai_implementer" hash="" filepath="principles.drift.md" line="0"></spec>
-    <spec id="principles.human_reader_ai_writer" hash="" filepath="principles.drift.md" line="0"></spec>
+    <spec id="principles.human_oversight_ai_implementer" hash="44442007082fe06ab96b78634f3b7f29a8990659" filepath="principles.drift.md" line="0"></spec>
+    <spec id="principles.human_reader_ai_writer" hash="ca4a9c285141a849c6796349366e4c396375eed5" filepath="principles.drift.md" line="0"></spec>
     <spec id="principles.intent" hash="df0da5e827d1641942a54303055b323d1a45fbd5" filepath="principles.drift.md" line="0"></spec>
     <spec id="principles.language_agnostic" hash="8779e68558595530029c367fc2f0ab930fa74b20" filepath="principles.drift.md" line="0"></spec>
-    <spec id="principles.link_notation" hash="" filepath="principles.drift.md" line="0"></spec>
+    <spec id="principles.link_notation" hash="30a2cf22e8d095469c7299ebdee9dab81cf8457b" filepath="principles.drift.md" line="0"></spec>
     <spec id="principles.no_read_side_effects" hash="1502ec83d1cd83a23162c53d15f521d1a4476da5" filepath="principles.drift.md" line="0"></spec>
     <spec id="principles.pinned_dependencies" hash="cc3784c557af105b88fa2a94964b815ba64a869d" filepath="principles.drift.md" line="0"></spec>
     <spec id="principles.platform_neutral_specs" hash="84d195bf7fad9cd5bf7d04dc45354db5e5a011cf" filepath="principles.drift.md" line="0"></spec>
     <spec id="principles.portable_binary" hash="db7e9c30f52195ee6a988036856f22593f1d9d48" filepath="principles.drift.md" line="0"></spec>
     <spec id="principles.red_before_green" hash="8747684bcd3d2055220740fb8df9511c8b02cc70" filepath="principles.drift.md" line="0"></spec>
-    <spec id="principles.relationship_between_spec_and_code" hash="" filepath="principles.drift.md" line="0"></spec>
-    <spec id="principles.right_sized_abstraction" hash="" filepath="principles.drift.md" line="0"></spec>
+    <spec id="principles.relationship_between_spec_and_code" hash="b7282d9acf9f3e92046fcbcee15ed7a0c8e87f9a" filepath="principles.drift.md" line="0"></spec>
+    <spec id="principles.right_sized_abstraction" hash="01d8f5ee967b99cbac83c53574a9246e91724736" filepath="principles.drift.md" line="0"></spec>
     <spec id="principles.self_hosting" hash="63d8d5a9a08e8d1caa9989a35c0fb81b484ba555" filepath="principles.drift.md" line="0"></spec>
     <spec id="principles.specs_are_truth" hash="d5aa079a19d08e8eb93a8057e297cb16e1822240" filepath="principles.drift.md" line="0"></spec>
     <spec id="scan2.links" hash="e2eb1069c8d027c8c82ec41e6eaee984f863ce93" filepath="scanner/v2.drift.md" line="0"></spec>
@@ -278,12 +278,12 @@
     <spec id="testutil.fixtures" hash="99ccbbe0628dd250ca554613cef121603a1e1db5" filepath="internal/testutil/testutil.drift.md" line="0"></spec>
     <spec id="testutil.sha1_helper" hash="1fa94851dbdf3de417daa7a1ef45c5347259306e" filepath="internal/testutil/testutil.drift.md" line="0"></spec>
     <spec id="thesis.conceptual_core" hash="93d4b75cb3b020cd6a316fdc4bd63148b6965de6" filepath="thesis.drift.md" line="0"></spec>
-    <spec id="writing.glossary_convention" hash="" filepath="writing/writing.drift.md" line="0"></spec>
-    <spec id="writing.labels_describe_content" hash="" filepath="writing/writing.drift.md" line="0"></spec>
-    <spec id="writing.spec_writing" hash="" filepath="writing/writing.drift.md" line="0"></spec>
-    <spec id="writing.spec_writing_style" hash="" filepath="writing/writing.drift.md" line="0"></spec>
-    <spec id="writing.specs_are_consistent" hash="" filepath="writing/writing.drift.md" line="0"></spec>
-    <spec id="writing.specs_describe_current_state" hash="" filepath="writing/writing.drift.md" line="0"></spec>
+    <spec id="writing.glossary_convention" hash="9c0fcb60dd4c39e1581c9fccad64171089d13cd4" filepath="writing/writing.drift.md" line="0"></spec>
+    <spec id="writing.labels_describe_content" hash="2ba85f6b9ef2b2b7ed89aba31d8db897dbf12efc" filepath="writing/writing.drift.md" line="0"></spec>
+    <spec id="writing.spec_writing" hash="f8b06b69c800bef4bc2075dcc29024be19f773a1" filepath="writing/writing.drift.md" line="0"></spec>
+    <spec id="writing.spec_writing_style" hash="da2157510049d04ebc64ffa24e17c3a12c0c3f96" filepath="writing/writing.drift.md" line="0"></spec>
+    <spec id="writing.specs_are_consistent" hash="788df772d1bb4dfa4bed8481e3e26d1298f12971" filepath="writing/writing.drift.md" line="0"></spec>
+    <spec id="writing.specs_describe_current_state" hash="db6dd98b337447603b782f8927398c998d888633" filepath="writing/writing.drift.md" line="0"></spec>
   </specs>
   <markers>
     <marker id="auth_login" hash="7de210fca1d1eb940233d8a64b3e5bfac218e56f" filepath="cli/skill.md" line="127" endline="137"></marker>
@@ -890,7 +890,13 @@
     <edge from="pload" to="pinstore.load"></edge>
     <edge from="pnope" to="pinstore.not_found"></edge>
     <edge from="portable_binary" to="principles.portable_binary"></edge>
+    <edge from="principles.contract" to="principles.intent"></edge>
     <edge from="principles.intent" to="writing.specs_describe_current_state"></edge>
+    <edge from="principles.relationship_between_spec_and_code" to="principles.contract"></edge>
+    <edge from="principles.relationship_between_spec_and_code" to="principles.human_oversight_ai_implementer"></edge>
+    <edge from="principles.relationship_between_spec_and_code" to="principles.intent"></edge>
+    <edge from="principles.relationship_between_spec_and_code" to="principles.specs_are_truth"></edge>
+    <edge from="principles.relationship_between_spec_and_code" to="writing.spec_writing"></edge>
     <edge from="principles.self_hosting" to="principles.red_before_green"></edge>
     <edge from="psave" to="pinstore.save"></edge>
     <edge from="pshape" to="pinstore.state_shape"></edge>
@@ -950,5 +956,17 @@
     <edge from="tfind2" to="testutil.finders"></edge>
     <edge from="tfix" to="testutil.fixtures"></edge>
     <edge from="tsha" to="testutil.sha1_helper"></edge>
+    <edge from="writing.glossary_convention" to="principles.human_reader_ai_writer"></edge>
+    <edge from="writing.glossary_convention" to="writing.specs_are_consistent"></edge>
+    <edge from="writing.labels_describe_content" to="glossary.llm_talk"></edge>
+    <edge from="writing.spec_writing" to="writing.spec_writing_style"></edge>
+    <edge from="writing.spec_writing_style" to="principles.human_oversight_ai_implementer"></edge>
+    <edge from="writing.spec_writing_style" to="principles.human_reader_ai_writer"></edge>
+    <edge from="writing.spec_writing_style" to="principles.link_notation"></edge>
+    <edge from="writing.spec_writing_style" to="writing.labels_describe_content"></edge>
+    <edge from="writing.spec_writing_style" to="writing.specs_are_consistent"></edge>
+    <edge from="writing.spec_writing_style" to="writing.specs_describe_current_state"></edge>
+    <edge from="writing.specs_are_consistent" to="principles.ai_writer_safety"></edge>
+    <edge from="writing.specs_are_consistent" to="principles.specs_are_truth"></edge>
   </edges>
 </drift>

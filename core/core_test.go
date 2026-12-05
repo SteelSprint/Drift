@@ -765,3 +765,42 @@ func TestLinkEdges_Filter(t *testing.T) {
 		t.Fatal("nil in, nil out")
 	}
 }
+
+// TestNeighbourhood pins the review scope of a closure: every seed plus every
+// node one hop away (core.closure_neighbourhood).
+func TestNeighbourhood(t *testing.T) {
+	e := func(from, to string) core.Edge { return core.Edge{From: from, To: to} }
+	cases := []struct {
+		name  string
+		seeds []string
+		edges []core.Edge
+		want  []string
+	}{
+		{"seed with two neighbours", []string{"s"}, []core.Edge{e("s", "a"), e("b", "s")}, []string{"a", "b", "s"}},
+		{"seed with no neighbours", []string{"s"}, nil, []string{"s"}},
+		{"single node", []string{"s"}, []core.Edge{}, []string{"s"}},
+		{"two hops excluded", []string{"s"}, []core.Edge{e("s", "a"), e("a", "b")}, []string{"a", "s"}},
+		{"adjacent only to a non-seed", []string{"s"}, []core.Edge{e("s", "a"), e("a", "b"), e("b", "c")}, []string{"a", "s"}},
+		{"two edges to one neighbour", []string{"s"}, []core.Edge{e("s", "a"), e("a", "s")}, []string{"a", "s"}},
+		{"self-edge ignored", []string{"s"}, []core.Edge{e("s", "s")}, []string{"s"}},
+		{"marker seed links its specs", []string{"m"}, []core.Edge{e("m", "a"), e("m", "b")}, []string{"a", "b", "m"}},
+		{"merged seeds", []string{"s", "t"}, []core.Edge{e("s", "a"), e("t", "b")}, []string{"a", "b", "s", "t"}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got := core.Neighbourhood(core.Closure{Seeds: tc.seeds, Edges: tc.edges})
+			want := map[string]bool{}
+			for _, id := range tc.want {
+				want[id] = true
+			}
+			if len(got) != len(want) {
+				t.Fatalf("got %v, want %v", got, want)
+			}
+			for id := range want {
+				if !got[id] {
+					t.Fatalf("missing %q in %v", id, got)
+				}
+			}
+		})
+	}
+}

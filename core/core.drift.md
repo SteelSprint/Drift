@@ -20,6 +20,10 @@ The scan must provide a hash for every spec and marker in the context, including
 
 DeriveClosures implements provenance propagation: drift on a node walks the citer chain (cited → citer) so reviewers see the upstream impact of any change. For each seed (a node with a drift event), closure membership = seed + transitive citers. Marker seeds additionally include their outgoing-edge targets (the specs they link to) so reviewers can verify the marker still implements the linked spec. Spec seeds do NOT include their cited specs (those specs' text is independent of the seed's drift). Closure membership determines a stable 8-character hash (first 8 hex chars of SHA1(sorted node IDs + sorted undirected edge keys)); closures with identical hashes merge with combined events. Markers cannot be cited, so drift through a marker stops there — this is the only retained asymmetry between specs and markers. Closures are strictly disjoint across seeds: a non-seed citer that cites multiple drifted specs appears in each spec's closure independently. Events within each closure are deterministically ordered per [closure_event_ordering](#closure_event_ordering).
 
+## closure_neighbourhood
+
+A reviewer reads a closure to judge one change, but the closure also carries the transitive citer tail — the blast radius, not the subject. The neighbourhood narrows the reading to the seed and its direct context. `Neighbourhood(c)` returns every seed of the closure, plus every node that shares an edge with a seed in `c.Edges`, in either direction. A node two or more hops from every seed is excluded, and a node adjacent only to a non-seed member is excluded. Two edges between a seed and one node name that node once, and a self-edge adds nothing. The result is a set keyed by node ID, and the function is pure. See [provenance closure](#provenance_closure) and [closure identity](#closure_identity).
+
 ## closure_event_ordering
 
 Overview: Within a closure, the Events list and Seeds list MUST be deterministically ordered so that closure display, hash derivation downstream, and tests are stable across runs regardless of Go map-iteration order.

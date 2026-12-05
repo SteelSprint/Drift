@@ -900,6 +900,30 @@ func makeNodeRef(id string, specsByID map[string]*Spec, markersByID map[string]*
 
 // d~end(+cid)
 
+// d~start(+cnbr, :core.closure_neighbourhood)
+// Neighbourhood returns the review scope of a closure: every seed plus every
+// node that shares an edge with a seed in the closure, in either direction.
+// The seed set is read once, so a neighbour of a neighbour is not included.
+func Neighbourhood(c Closure) map[string]bool {
+	seeds := make(map[string]bool, len(c.Seeds))
+	out := make(map[string]bool, len(c.Seeds))
+	for _, s := range c.Seeds {
+		seeds[s] = true
+		out[s] = true
+	}
+	for _, e := range c.Edges {
+		if seeds[e.From] {
+			out[e.To] = true
+		}
+		if seeds[e.To] {
+			out[e.From] = true
+		}
+	}
+	return out
+}
+
+// d~end(+cnbr)
+
 // d~start(+ccopy, :core.copy_helpers)
 // --- helpers ---
 

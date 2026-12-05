@@ -1176,12 +1176,36 @@ func (p PlainPresenter) Tree(r TreeResult) string {
 	var b strings.Builder
 	b.WriteString(treeLine(r, r.Root) + "\n")
 	drawTreeChildren(&b, r, r.Root, "")
+	nodes, depth := countTree(r.Root)
+	fmt.Fprintf(&b, "%s, %s, depth %d\n", countNoun(nodes, "node"), countNoun(len(r.Edges), "edge"), depth)
 	if r.IsHash {
 		b.WriteString("Next: drift status " + r.Arg + "\n")
 	} else {
 		b.WriteString("Next: drift inspect " + r.Arg + "\n")
 	}
 	return b.String()
+}
+
+// countNoun renders a count with its noun, singular when the count is 1.
+func countNoun(n int, word string) string {
+	if n == 1 {
+		return "1 " + word
+	}
+	return fmt.Sprintf("%d %ss", n, word)
+}
+
+// countTree returns the number of drawn nodes and the depth of the tree. The
+// root is at depth 0, so a single node has depth 0.
+func countTree(n *TreeNode) (int, int) {
+	count, deepest := 1, 0
+	for _, c := range n.Children {
+		cc, cd := countTree(c)
+		count += cc
+		if cd+1 > deepest {
+			deepest = cd + 1
+		}
+	}
+	return count, deepest
 }
 
 // drawTreeChildren draws each child of n with the box-drawing connector, then

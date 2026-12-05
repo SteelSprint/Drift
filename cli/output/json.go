@@ -754,7 +754,11 @@ func (p JSONPresenter) Tree(r TreeResult) string {
 	if r.IsHash {
 		next = "drift status " + r.Arg
 	}
-	return marshal(jsonTree{Root: treeNodeToJSON(r.Root, r.Verbosity), Next: next})
+	edges := make([]jsonClosureEdge, 0, len(r.Edges))
+	for _, e := range r.Edges {
+		edges = append(edges, jsonClosureEdge{From: e.From, To: e.To})
+	}
+	return marshal(jsonTree{Root: treeNodeToJSON(r.Root, r.Verbosity), Edges: edges, Next: next})
 }
 
 type jsonTreeNode struct {
@@ -766,8 +770,9 @@ type jsonTreeNode struct {
 }
 
 type jsonTree struct {
-	Root jsonTreeNode `json:"root"`
-	Next string       `json:"next"`
+	Root  jsonTreeNode      `json:"root"`
+	Edges []jsonClosureEdge `json:"edges"`
+	Next  string            `json:"next"`
 }
 
 // treeNodeToJSON copies a tree node, adding the closure list at -vv and the

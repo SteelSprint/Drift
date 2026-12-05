@@ -173,7 +173,10 @@ func BuildNeighborContents(state core.EvaluatedState, dir string, r ref.Ref) map
 // BuildTree builds the citation tree of `drift tree`: with a hash, the closure
 // rooted at its seed; otherwise the graph rooted at the reference. The
 // direction is toward the citer, so the tree is the blast radius of the root.
-func BuildTree(state core.EvaluatedState, hash string, r ref.Ref, verbosity int) (*TreeNode, error) {
+func BuildTree(state core.EvaluatedState, hash string, r ref.Ref, verbosity, depth int) (*TreeNode, []core.Edge, error) {
+	seen := map[string]bool{}
+	var root *TreeNode
+	var edges []core.Edge
 	if hash != "" {
 		var closure *core.Closure
 		for i := range state.Closures {
@@ -183,32 +186,44 @@ func BuildTree(state core.EvaluatedState, hash string, r ref.Ref, verbosity int)
 			}
 		}
 		if closure == nil {
-			return nil, fmt.Errorf("Closure %s not found. Run `drift status` to list the open closures.", hash)
+			return nil, nil, fmt.Errorf("Closure %s not found. Run `drift status` to list the open closures.", hash)
 		}
 		allowed := make(map[string]bool, len(closure.Nodes))
 		for _, n := range closure.Nodes {
 			allowed[n.ID] = true
 		}
-		seed := closure.Events[0].Seed
-		return buildTreeNode(state, seed, closure.Edges, allowed, map[string]bool{}, verbosity, true), nil
+		edges = closure.Edges
+		root = buildTreeNode(state, closure.Events[0].Seed, edges, allowed, seen, verbosity, depth, true)
+	} else {
+		edges = state.Edges
+		switch r.Kind {
+		case ref.Spec:
+			root = buildTreeNode(state, r.Spec, edges, nil, seen, verbosity, depth, true)
+		case ref.Marker:
+			root = buildTreeNode(state, r.Marker, edges, nil, seen, verbosity, depth, true)
+		case ref.Module:
+			root = buildModuleTree(state, r.Module, verbosity, depth, seen)
+		default:
+			return nil, nil, fmt.Errorf("a tree needs a closure hash, a module, a spec, or a marker")
+		}
 	}
-	switch r.Kind {
-	case ref.Spec:
-		return buildTreeNode(state, r.Spec, state.Edges, nil, map[string]bool{}, verbosity, true), nil
-	case ref.Marker:
-		return buildTreeNode(state, r.Marker, state.Edges, nil, map[string]bool{}, verbosity, true), nil
-	case ref.Module:
-		return buildModuleTree(state, r.Module, verbosity), nil
-	default:
-		return nil, fmt.Errorf("a tree needs a closure hash, a module, a spec, or a marker")
+	// Keep the edges among the drawn nodes, so a cross-edge the spanning tree
+	// hides is still present (cli.tree_command).
+	var kept []core.Edge
+	for _, e := range edges {
+		if seen[e.From] && seen[e.To] {
+			kept = append(kept, e)
+		}
 	}
+	return root, kept, nil
 }
 
-// buildTreeNode builds one node and its subtree. A node already seen becomes a
-// leaf marked Repeat, so the tree stays finite on a DAG. isRoot marks the tree
-// root, the only node that expands a marker to the specs it links; a marker
-// elsewhere is a leaf, because a marker cannot be cited.
-func buildTreeNode(state core.EvaluatedState, id string, edges []core.Edge, allowed, seen map[string]bool, verbosity int, isRoot bool) *TreeNode {
+// buildTreeNode builds one node and its subtree. remaining is the depth left:
+// -1 is unlimited, and 0 stops at this node. A node already seen becomes a leaf
+// marked Repeat, so the tree stays finite on a DAG. isRoot marks the tree root,
+// the only node that expands a marker to the specs it links; a marker elsewhere
+// is a leaf, because a marker cannot be cited.
+func buildTreeNode(state core.EvaluatedState, id string, edges []core.Edge, allowed, seen map[string]bool, verbosity, remaining int, isRoot bool) *TreeNode {
 	n := &TreeNode{Ref: refOf(id), Location: nodeLocation(state, id)}
 	if verbosity >= 2 {
 		n.Closures = closuresContaining(state, id)
@@ -218,8 +233,15 @@ func buildTreeNode(state core.EvaluatedState, id string, edges []core.Edge, allo
 		return n
 	}
 	seen[id] = true
+	if remaining == 0 {
+		return n
+	}
+	next := remaining
+	if next > 0 {
+		next--
+	}
 	for _, c := range treeChildren(id, edges, allowed, isRoot) {
-		n.Children = append(n.Children, buildTreeNode(state, c, edges, allowed, seen, verbosity, false))
+		n.Children = append(n.Children, buildTreeNode(state, c, edges, allowed, seen, verbosity, next, false))
 	}
 	return n
 }
@@ -277,8 +299,11 @@ func nodeLocation(state core.EvaluatedState, id string) string {
 }
 
 // buildModuleTree roots a tree at a module and expands each of its specs.
-func buildModuleTree(state core.EvaluatedState, module string, verbosity int) *TreeNode {
+func buildModuleTree(state core.EvaluatedState, module string, verbosity, depth int, seen map[string]bool) *TreeNode {
 	n := &TreeNode{Ref: ":" + module, Location: moduleFile(state, module)}
+	if depth == 0 {
+		return n
+	}
 	var specs []string
 	for _, s := range state.Specs {
 		if s.Module == module {
@@ -286,9 +311,12 @@ func buildModuleTree(state core.EvaluatedState, module string, verbosity int) *T
 		}
 	}
 	sort.Strings(specs)
-	seen := map[string]bool{}
+	next := depth
+	if next > 0 {
+		next--
+	}
 	for _, id := range specs {
-		n.Children = append(n.Children, buildTreeNode(state, id, state.Edges, nil, seen, verbosity, false))
+		n.Children = append(n.Children, buildTreeNode(state, id, state.Edges, nil, seen, verbosity, next, false))
 	}
 	return n
 }

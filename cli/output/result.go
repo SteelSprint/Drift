@@ -101,6 +101,7 @@ type TreeNode struct {
 // argument, for the Next line.
 type TreeResult struct {
 	Root      *TreeNode
+	Edges     []core.Edge // the edges among the tree's nodes
 	Arg       string
 	IsHash    bool
 	Verbosity int

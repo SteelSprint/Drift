@@ -1,6 +1,8 @@
 package commands
 
 import (
+	"strings"
+
 	"drift/cli/output"
 	"drift/internal/fileio"
 	"drift/orchestrator"
@@ -44,6 +46,17 @@ func (c Context) HasFlag(flag string) bool {
 		}
 	}
 	return false
+}
+
+// FlagValue returns the value of a value flag (see Meta.ValueFlags), or ""
+// when the flag is absent. The dispatcher stores a value flag as name=value.
+func (c Context) FlagValue(flag string) string {
+	for _, f := range c.Flags {
+		if v, ok := strings.CutPrefix(f, flag+"="); ok {
+			return v
+		}
+	}
+	return ""
 }
 
 // d~end(+cflagh)
@@ -91,6 +104,9 @@ type Meta struct {
 	Alias string   // the short name, when the command has one (e.g. "s" for status)
 	Class Class    // reader or writer; see Class and cli.dry_run
 	Flags []string // recognized long flags beyond --help (e.g. "--verbose", "--all")
+	// ValueFlags are flags that take a following value, e.g. "--depth". They
+	// also belong in Flags, so the unknown-flag check recognizes the name.
+	ValueFlags []string
 	Lock  LockMode // state-access mode; see LockMode. Zero value is LockNone.
 	// Args is the positional-argument contract, enforced by the dispatcher
 	// before Run.

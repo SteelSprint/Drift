@@ -160,7 +160,7 @@ func RunWithRender(args []string, dir string, presenter output.Presenter) (strin
 	// Separate the recognized flags from the positional arguments, then
 	// validate the positionals before Run, so a command cannot accept an
 	// argument it does not declare.
-	positional, flags := splitArgs(cmd.Meta().Flags, args[1:])
+	positional, flags := splitArgs(cmd.Meta().Flags, cmd.Meta().ValueFlags, args[1:])
 	input := &commands.Parsed{}
 	if spec := cmd.Meta().Args; spec.Declared() {
 		p, err := spec.Parse(positional)
@@ -194,10 +194,16 @@ func RunWithRender(args []string, dir string, presenter output.Presenter) (strin
 
 // d~start(+cposargs, :cli.argument_validation)
 // splitArgs separates the recognized flags of a command from its positional
-// arguments. A command flag is presence-only today, so a flag is recognized by
-// name alone.
-func splitArgs(recognized []string, raw []string) (positional, flags []string) {
-	for _, a := range raw {
+// arguments. A value flag (Meta.ValueFlags) takes the following token and is
+// stored as name=value, so the value never reaches the positional parser.
+func splitArgs(recognized, valueFlags []string, raw []string) (positional, flags []string) {
+	for i := 0; i < len(raw); i++ {
+		a := raw[i]
+		if isRecognized(valueFlags, a) && i+1 < len(raw) {
+			flags = append(flags, a+"="+raw[i+1])
+			i++
+			continue
+		}
 		if isRecognized(recognized, a) {
 			flags = append(flags, a)
 			continue

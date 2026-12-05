@@ -45,7 +45,7 @@ func TestTree_ClosureHash(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("code=%d\n%s", code, out)
 	}
-	want := ":m.a\n├─ +ca\n└─ :m.b\n   └─ :m.c\nNext: drift status " + hash + "\n"
+	want := ":m.a\n├─ +ca\n└─ :m.b\n   └─ :m.c\n4 nodes, 3 edges, depth 2\nNext: drift status " + hash + "\n"
 	if out != want {
 		t.Fatalf("got:\n%s\nwant:\n%s", out, want)
 	}
@@ -69,6 +69,30 @@ func TestTree_MarkerAndSpec(t *testing.T) {
 	}
 	if !strings.HasPrefix(out, ":m.b\n└─ :m.c\n") {
 		t.Fatalf("spec root:\n%s", out)
+	}
+}
+
+// TestTree_Depth pins the --depth bound and the summary footer.
+func TestTree_Depth(t *testing.T) {
+	dir := treeProject(t)
+	out, _ := runStatus(t, dir, "status")
+	hash := closureHash(t, out)
+	out, code := runTree(t, dir, hash, "--depth", "0")
+	if code != 0 {
+		t.Fatalf("code=%d\n%s", code, out)
+	}
+	if !strings.HasPrefix(out, ":m.a\n1 node, 0 edges, depth 0\n") {
+		t.Fatalf("--depth 0 must print the root alone:\n%s", out)
+	}
+	out, code = runTree(t, dir, hash, "--depth", "1")
+	if code != 0 {
+		t.Fatalf("code=%d\n%s", code, out)
+	}
+	if !strings.HasPrefix(out, ":m.a\n├─ +ca\n└─ :m.b\n3 nodes, 2 edges, depth 1\n") {
+		t.Fatalf("--depth 1 must print the root and its children:\n%s", out)
+	}
+	if out, code := runTree(t, dir, hash, "--depth", "x"); code != 2 {
+		t.Fatalf("a bad --depth must exit 2: code=%d\n%s", code, out)
 	}
 }
 
@@ -139,7 +163,7 @@ func TestTree_JSON(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("code=%d\n%s", code, jsonOut)
 	}
-	for _, want := range []string{`"ref":":m.a"`, `"ref":":m.b"`, `"ref":":m.c"`, `"ref":"+ca"`, `"next":"drift status ` + hash + `"`} {
+	for _, want := range []string{`"ref":":m.a"`, `"ref":":m.b"`, `"ref":":m.c"`, `"ref":"+ca"`, `"from":"ca"`, `"to":"m.a"`, `"next":"drift status ` + hash + `"`} {
 		if !strings.Contains(jsonOut, want) {
 			t.Fatalf("JSON misses %q:\n%s", want, jsonOut)
 		}

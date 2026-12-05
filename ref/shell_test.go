@@ -1,6 +1,8 @@
 package ref
 
 import (
+	"bytes"
+	"fmt"
 	"io"
 	"os"
 	"os/exec"
@@ -66,16 +68,11 @@ func TestShellPassesReferences(t *testing.T) {
 			continue
 		}
 		for _, form := range forms {
-			cmdline := commandLine(helper, form, sh.name)
-			args := append(append([]string{}, sh.args...), cmdline)
-			cmd := exec.Command(sh.prog, args...)
-			cmd.Env = append(os.Environ(), "DRIFT_SHELL_HELPER=1")
-			out, err := cmd.Output()
+			got, err := runForm(sh, helper, form)
 			if err != nil {
 				t.Errorf("%s %q: %v", sh.name, form, err)
 				continue
 			}
-			got := strings.TrimRight(string(out), "\r\n")
 			if got != form {
 				t.Errorf("%s: form %q reached the program as %q", sh.name, form, got)
 			}
@@ -189,18 +186,27 @@ func TestShellPassesReferenceFromSpacedPath(t *testing.T) {
 		if _, err := exec.LookPath(sh.prog); err != nil {
 			t.Fatalf("%s not found: %v", sh.name, err)
 		}
-		cmdline := commandLine(helper, ":auth", sh.name)
-		args := append(append([]string{}, sh.args...), cmdline)
-		cmd := exec.Command(sh.prog, args...)
-		cmd.Env = append(os.Environ(), "DRIFT_SHELL_HELPER=1")
-		out, err := cmd.Output()
+		got, err := runForm(sh, helper, ":auth")
 		if err != nil {
-			t.Fatalf("%s %q: %v", sh.name, cmdline, err)
+			t.Errorf("%s: %v", sh.name, err)
+			continue
 		}
-		if got := strings.TrimRight(string(out), "\r\n"); got != ":auth" {
-			t.Fatalf("%s: form reached the program as %q", sh.name, got)
+		if got != ":auth" {
+			t.Errorf("%s: form reached the program as %q", sh.name, got)
 		}
 	}
+}
+
+func runForm(sh shellCase, helper, form string) (string, error) {
+	cmd := newShellCmd(sh.prog, sh.args, commandLine(helper, form, sh.name))
+	cmd.Env = append(os.Environ(), "DRIFT_SHELL_HELPER=1")
+	var stdout, stderr bytes.Buffer
+	cmd.Stdout = &stdout
+	cmd.Stderr = &stderr
+	if err := cmd.Run(); err != nil {
+		return "", fmt.Errorf("%w\nstderr: %s", err, stderr.String())
+	}
+	return strings.TrimRight(stdout.String(), "\r\n"), nil
 }
 
 func copyFile(t *testing.T, src, dst string) {

@@ -607,7 +607,7 @@ func statusClosure(r StatusResult) string {
 		if seeds[n.ID] {
 			word = "seed"
 		} else if linked[n.ID] {
-			word = "spec"
+			word = "target"
 		}
 		if n.IsSpec {
 			loc = specLocation(s, n.ID)

@@ -540,7 +540,7 @@ func (p JSONPresenter) Status(r StatusResult) string {
 		if seedSet[n.ID] {
 			role = "seed"
 		} else if linked[n.ID] {
-			role = "spec"
+			role = "target"
 		}
 		loc := markerLocation(s, n.ID)
 		if n.IsSpec {

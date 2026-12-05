@@ -58,7 +58,7 @@ func acceptAllHere(t *testing.T, dir string) {
 		if hash == "" {
 			return
 		}
-		run("accept", "--dangerously-override-friction", hash)
+		acceptOverride(t, run, hash)
 	}
 	t.Fatal("closures did not converge")
 }

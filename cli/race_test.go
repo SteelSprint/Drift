@@ -80,12 +80,16 @@ func TestConcurrentAcceptClosureRace(t *testing.T) {
 	// Save calls would clobber each other and some resets would be lost.
 	// --dangerously-override-friction bypasses the 3-in-30s rate limit so
 	// the race test can fire 3 concurrent resets without blocking.
+	tokens := make(map[string]string, len(hashes))
+	for _, h := range hashes {
+		tokens[h] = reviewToken(t, run, h)
+	}
 	var wg sync.WaitGroup
 	for _, h := range hashes {
 		wg.Add(1)
 		go func(hash string) {
 			defer wg.Done()
-			run("accept", "--dangerously-override-friction", hash)
+			run("accept", "--dangerously-override-friction", hash, tokens[hash])
 		}(h)
 	}
 	wg.Wait()

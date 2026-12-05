@@ -54,11 +54,11 @@ func TestCycleFormingReset_Refused(t *testing.T) {
 
 	// Baseline the two specs (NODE_ADDED orphans).
 	out, _ := run("check")
-	if out, code := run("accept", "--dangerously-override-friction", firstHash(out)); code != 0 {
+	if out, code := acceptOverride(t, run, firstHash(out)); code != 0 {
 		t.Fatalf("reset alpha: code=%d out=%s", code, out)
 	}
 	out, _ = run("check")
-	if out, code := run("accept", "--dangerously-override-friction", firstHash(out)); code != 0 {
+	if out, code := acceptOverride(t, run, firstHash(out)); code != 0 {
 		t.Fatalf("reset beta: code=%d out=%s", code, out)
 	}
 
@@ -66,7 +66,7 @@ func TestCycleFormingReset_Refused(t *testing.T) {
 	testutil.WriteSpecFile(t, dir, "alpha.drift.md",
 		"# alpha\n\n## spec_a\n\nAlpha describes the base rule. See [beta](./beta.drift.md#spec_b).\n")
 	out, _ = run("check")
-	if out, code := run("accept", "--dangerously-override-friction", firstHash(out)); code != 0 {
+	if out, code := acceptOverride(t, run, firstHash(out)); code != 0 {
 		t.Fatalf("reset alpha-cites-beta: code=%d out=%s", code, out)
 	}
 	if out, code := run("check"); code == 2 || strings.Contains(out, "closure(s) with drift") {
@@ -89,7 +89,7 @@ func TestCycleFormingReset_Refused(t *testing.T) {
 	}
 	cycleHash := firstHash(out)
 
-	out, code = run("accept", "--dangerously-override-friction", cycleHash)
+	out, code = acceptOverride(t, run, cycleHash)
 	if code == 0 {
 		t.Fatalf("cycle-forming reset must be refused, got exit 0:\n%s", out)
 	}

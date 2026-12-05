@@ -36,7 +36,7 @@ func TestJourney_FullLoop(t *testing.T) {
 		if h == "" {
 			t.Fatalf("no closure to accept:\n%s", out)
 		}
-		if out, code := run("accept", "--dangerously-override-friction", h); code != 0 {
+		if out, code := acceptOverride(t, run, h); code != 0 {
 			t.Fatalf("accept %s: code=%d\n%s", h, code, out)
 		}
 	}
@@ -85,7 +85,7 @@ func TestJourney_FullLoop(t *testing.T) {
 	if !strings.Contains(out, "@@") || !strings.Contains(out, "return its id") {
 		t.Fatalf("status -vv must show the spec diff:\n%s", out)
 	}
-	if out, code := run("accept", "--dangerously-override-friction", h); code != 0 {
+	if out, code := acceptOverride(t, run, h); code != 0 {
 		t.Fatalf("accept spec change: %d\n%s", code, out)
 	}
 

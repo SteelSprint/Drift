@@ -40,11 +40,12 @@ type Result interface {
 // requested closure: "" lists every item, and a hash shows that closure with
 // its diffs (see cli.status_and_check).
 type StatusResult struct {
-	State     core.EvaluatedState
-	Hash      string
-	Diffs     []DiffEntry
-	AllDiffs  []orchestrator.ClosureDiff
-	Verbosity int
+	State       core.EvaluatedState
+	Hash        string
+	Diffs       []DiffEntry
+	AllDiffs    []orchestrator.ClosureDiff
+	AcceptToken string // the review token, set at -vvv; see cli.accept_review_gate
+	Verbosity   int
 }
 
 // DiffEntry is one side of a closure in `status <hash> -vv` and `check -vv`.

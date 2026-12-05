@@ -23,6 +23,7 @@ const (
 	KindFileLine
 	KindFileRange
 	KindSection
+	KindToken
 )
 
 // Slot is one position in a Tuple. Exactly one of Kind and OneOf names the
@@ -293,6 +294,11 @@ func parseKind(s Slot, k ArgumentKind, raw string) (any, error) {
 			}
 		}
 		return nil, fmt.Errorf("unknown section: %s", raw)
+	case k == KindToken:
+		if !isToken(raw) {
+			return nil, fmt.Errorf("%q is not a review token. Run `drift status <hash> -vvv` to print one.", raw)
+		}
+		return raw, nil
 	default:
 		return nil, fmt.Errorf("internal: invalid argument kind")
 	}
@@ -391,9 +397,26 @@ func kindName(k ArgumentKind) string {
 		return "file range"
 	case KindSection:
 		return "section"
+	case KindToken:
+		return "token"
 	default:
 		return "invalid"
 	}
+}
+
+// isToken reports whether s is a review token: 12 lowercase hex characters,
+// the length ReviewToken returns (cli.accept_review_gate).
+func isToken(s string) bool {
+	if len(s) != 12 {
+		return false
+	}
+	for i := 0; i < len(s); i++ {
+		c := s[i]
+		if !(c >= '0' && c <= '9' || c >= 'a' && c <= 'f') {
+			return false
+		}
+	}
+	return true
 }
 
 // d~end(+cargparse)

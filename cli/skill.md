@@ -28,13 +28,14 @@ difference between specs and markers.
 
 1. **`drift status`** — see which closures drifted, one line each. Each
    closure has an 8-character hash.
-2. **`drift status <hash>`** — review one closure: the members and the
-   question.
+2. **`drift status <hash> -vvv`** — review one closure: the members, the
+   diff, the content of the seed and its neighbours, and the review token.
 3. **For each closure:** decide whether the *code* is wrong (fix the code),
    the *spec* is wrong (change the spec), or the *link* is wrong (fix the
    link target).
-4. **`drift accept <hash>`** — accept ONE closure at a time, only after the
-   review.
+4. **`drift accept <hash> <token>`** — accept ONE closure at a time, only
+   after the review. The token is the checksum of the closure you just read,
+   so a mutating accept without it is refused.
 
 **Never batch-accept. The rule is one closure per review, not one command
 per closure.** There is no `drift accept --all`, and there is no scripted
@@ -53,6 +54,8 @@ for ($i=0; $i -lt 8; $i++) {
 
 A rate limit blocks the 4th accept in a 30-second window. The limit exists
 because agents try the loop above. If you hit the limit, stop and review.
+The review gate is separate: it proves the review command ran, not that you
+read the diff, and the friction override does not bypass it.
 
 **Review your own closures.** A closure from your own edit in this session
 still needs a review of the diff before the accept. The question is not "did

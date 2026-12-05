@@ -628,7 +628,11 @@ func statusClosure(r StatusResult) string {
 		fmt.Fprintf(&b, "  %s -> %s\n", refOf(e.From), refOf(e.To))
 	}
 	fmt.Fprintf(&b, "Question: %s\n", closureQuestion(s, c))
-	fmt.Fprintf(&b, "  yes → drift accept %s\n", c.Hash)
+	accept := "drift accept " + c.Hash
+	if r.AcceptToken != "" {
+		accept += " " + r.AcceptToken
+	}
+	fmt.Fprintf(&b, "  yes → %s\n", accept)
 	fmt.Fprintf(&b, "  no  → fix the code, then drift accept %s\n", c.Hash)
 	if r.Verbosity >= 2 {
 		var dr []orchestrator.DiffResult

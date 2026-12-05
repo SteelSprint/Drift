@@ -112,14 +112,18 @@ func TestAcceptFrictionBlock_BlocksFourthReset(t *testing.T) {
 	run := func(args ...string) (string, int) {
 		return cli.RunWithRender(args, dir, output.PlainPresenter{})
 	}
+	tokens := make([]string, len(hashes))
+	for i, h := range hashes {
+		tokens[i] = reviewToken(t, run, h)
+	}
 	// 3 rapid resets: all succeed.
 	for i := 0; i < 3; i++ {
-		if out, code := run("accept", hashes[i]); code != 0 {
+		if out, code := run("accept", hashes[i], tokens[i]); code != 0 {
 			t.Fatalf("reset %d (hash=%s) expected code 0, got %d\n%s", i, hashes[i], code, out)
 		}
 	}
 	// 4th rapid reset: blocked with exit 2.
-	out, code := run("accept", hashes[3])
+	out, code := run("accept", hashes[3], tokens[3])
 	if code != 2 {
 		t.Fatalf("expected 4th reset to block with exit 2, got %d\n%s", code, out)
 	}
@@ -142,15 +146,19 @@ func TestAcceptFrictionBlock_OverrideBypassesAndSquawks(t *testing.T) {
 	run := func(args ...string) (string, int) {
 		return cli.RunWithRender(args, dir, output.PlainPresenter{})
 	}
+	tokens := make([]string, len(hashes))
+	for i, h := range hashes {
+		tokens[i] = reviewToken(t, run, h)
+	}
 	// Trip the rate limit with 3 resets.
 	for i := 0; i < 3; i++ {
-		run("accept", hashes[i])
+		run("accept", hashes[i], tokens[i])
 	}
 	// Capture stderr — RunWithRender routes stderr from the override path
 	// through the harness; we read it from the rendered output's Warning
 	// field via JSON mode instead.
 	out, code := cli.RunWithRender(
-		[]string{"accept", "--dangerously-override-friction", hashes[3]},
+		[]string{"accept", "--dangerously-override-friction", hashes[3], tokens[3]},
 		dir, output.JSONPresenter{})
 	if code != 0 {
 		t.Fatalf("override reset expected exit 0, got %d\n%s", code, out)
@@ -185,7 +193,7 @@ func TestAcceptFrictionBlock_DryRunDoesNotCount(t *testing.T) {
 		t.Errorf("dry-run resets must not write friction.json")
 	}
 	// First real reset (4th invocation but 0 recorded) should succeed.
-	if out, code := run("accept", hashes[0]); code != 0 {
+	if out, code := run("accept", hashes[0], reviewToken(t, run, hashes[0])); code != 0 {
 		t.Fatalf("first real reset expected exit 0, got %d\n%s", code, out)
 	}
 }
@@ -197,12 +205,16 @@ func TestAcceptFrictionBlock_AfterWindowExpires(t *testing.T) {
 	run := func(args ...string) (string, int) {
 		return cli.RunWithRender(args, dir, output.PlainPresenter{})
 	}
+	tokens := make([]string, len(hashes))
+	for i, h := range hashes {
+		tokens[i] = reviewToken(t, run, h)
+	}
 	// 3 rapid resets to trip the limit.
 	for i := 0; i < 3; i++ {
-		run("accept", hashes[i])
+		run("accept", hashes[i], tokens[i])
 	}
 	// 4th blocked.
-	if _, code := run("accept", hashes[3]); code != 2 {
+	if _, code := run("accept", hashes[3], tokens[3]); code != 2 {
 		t.Fatalf("expected block on 4th, got %d", code)
 	}
 	// Age out: rewrite friction.json with old timestamps.
@@ -212,7 +224,7 @@ func TestAcceptFrictionBlock_AfterWindowExpires(t *testing.T) {
 		t.Fatal(err)
 	}
 	// Now should succeed.
-	if out, code := run("accept", hashes[3]); code != 0 {
+	if out, code := run("accept", hashes[3], tokens[3]); code != 0 {
 		t.Fatalf("expected exit 0 after aging out, got %d\n%s", code, out)
 	}
 }
@@ -222,13 +234,20 @@ func TestAcceptFrictionBlock_AfterWindowExpires(t *testing.T) {
 // serializes the read-modify-write window.
 func TestAcceptFrictionBlock_RapidResetsUnderLockConcurrent(t *testing.T) {
 	dir, hashes := setupFrictionProject(t, 8)
+	run := func(args ...string) (string, int) {
+		return cli.RunWithRender(args, dir, output.PlainPresenter{})
+	}
+	tokens := make(map[string]string, len(hashes))
+	for _, h := range hashes {
+		tokens[h] = reviewToken(t, run, h)
+	}
 	var wg sync.WaitGroup
 	results := make([]int, len(hashes))
 	for i, h := range hashes {
 		wg.Add(1)
 		go func(idx int, hash string) {
 			defer wg.Done()
-			_, code := cli.RunWithRender([]string{"accept", "--dangerously-override-friction", hash}, dir, output.PlainPresenter{})
+			_, code := cli.RunWithRender([]string{"accept", "--dangerously-override-friction", hash, tokens[hash]}, dir, output.PlainPresenter{})
 			results[idx] = code
 		}(i, h)
 	}

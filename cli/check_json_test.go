@@ -68,7 +68,7 @@ func TestJSONStatus_QuestionMatchesPlain(t *testing.T) {
 		if h == "" {
 			break
 		}
-		run("accept", "--dangerously-override-friction", h)
+		acceptOverride(t, run, h)
 	}
 	writeFile(t, dir, "main.go", "package main\n\nfunc greet() {\n\tprintln(\"hi\")\n\tprintln(\"again\")\n}\n")
 	out, _ := run("status")
@@ -103,7 +103,7 @@ func TestJSONAccept_HasNext(t *testing.T) {
 	run("mark", "main.go:3-5", "+cgreet", ":main.greet")
 	out, _ := run("status")
 	h := firstClosureHashOrEmpty(out)
-	out, code := cli.RunWithRender([]string{"accept", "--dangerously-override-friction", h, "--json"}, dir, output.JSONPresenter{})
+	out, code := cli.RunWithRender([]string{"accept", "--dangerously-override-friction", h, reviewToken(t, run, h), "--json"}, dir, output.JSONPresenter{})
 	if code != 0 {
 		t.Fatalf("accept --json: %d\n%s", code, out)
 	}

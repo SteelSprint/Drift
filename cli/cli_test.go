@@ -104,7 +104,7 @@ func TestCLI_ClosureWorkflow(t *testing.T) {
 	}
 
 	// Reset by hash.
-	out, code = run("accept", firstClosureHash(t, out))
+	out, code = acceptReviewed(t, run, firstClosureHash(t, out))
 	if code != 0 {
 		t.Fatalf("reset: code=%d out=%s", code, out)
 	}
@@ -328,7 +328,7 @@ func TestCLI_ResetSummary(t *testing.T) {
 	out, _ := run("check")
 	hash := firstClosureHash(t, out)
 
-	out, code := run("accept", hash)
+	out, code := acceptReviewed(t, run, hash)
 	if code != 0 {
 		t.Fatalf("reset: code=%d\n%s", code, out)
 	}
@@ -485,7 +485,7 @@ func TestCLI_AcceptReplacesReset(t *testing.T) {
 	}
 	out, _ := run("status")
 	hash := firstClosureHash(t, out)
-	out, code := run("accept", hash)
+	out, code := acceptReviewed(t, run, hash)
 	if code != 0 || !strings.Contains(out, "Closure "+hash+" resolved") {
 		t.Fatalf("accept: code=%d\n%s", code, out)
 	}

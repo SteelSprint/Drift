@@ -343,7 +343,9 @@ func TestVerbosity_Levels(t *testing.T) {
 	}
 
 	// Every output ends with a next command.
-	for _, args := range [][]string{{"status"}, {"status", hash}, {"inspect", ":m.a"}, {"check"}, {"accept", hash}} {
+	acceptRun := func(args ...string) (string, int) { return runStatus(t, dir, args...) }
+	token := reviewToken(t, acceptRun, hash)
+	for _, args := range [][]string{{"status"}, {"status", hash}, {"inspect", ":m.a"}, {"check"}, {"accept", hash, token}} {
 		out, _ := runStatus(t, dir, args...)
 		if !strings.Contains(out, "Next:") && !strings.Contains(out, "drift accept") {
 			t.Errorf("%v output has no next command:\n%s", args, out)
@@ -482,5 +484,37 @@ func TestVerbosity_NeighbourhoodContent(t *testing.T) {
 	j4, _ := cli.RunWithRender([]string{"status", hash, "-vvvv", "--json"}, dir, output.JSONPresenter{})
 	if !strings.Contains(j4, `"current":"C cites`) {
 		t.Fatalf("-vvvv JSON must include every member's content:\n%s", j4)
+	}
+}
+
+// TestStatus_ReviewToken pins the token emission of cli.accept_review_gate:
+// the token appears only at -vvv, in the accept command a reader can copy, and
+// the JSON carries it as acceptToken at the same level.
+func TestStatus_ReviewToken(t *testing.T) {
+	dir := statusProject(t)
+	runStatus(t, dir, "init")
+	acceptAllStatus(t, dir)
+	testutil.WriteCodeFile(t, dir, "code.go", testutil.MarkerStart("ca", "m.a", "m.b")+"\nfunc a() { changed }\n"+testutil.MarkerEnd("ca")+"\n")
+	out, _ := runStatus(t, dir, "status")
+	hash := closureHash(t, out)
+
+	for _, lvl := range []string{"", "-vv"} {
+		out, _ := runStatus(t, dir, "status", hash, lvl)
+		if strings.Contains(out, "drift accept "+hash+" ") {
+			t.Fatalf("%q must print no token:\n%s", lvl, out)
+		}
+	}
+	out, _ = runStatus(t, dir, "status", hash, "-vvv")
+	if !strings.Contains(out, "  yes → drift accept "+hash+" ") {
+		t.Fatalf("-vvv must print the token:\n%s", out)
+	}
+
+	j3, _ := cli.RunWithRender([]string{"status", hash, "-vvv", "--json"}, dir, output.JSONPresenter{})
+	if !strings.Contains(j3, `"acceptToken":"`) {
+		t.Fatalf("-vvv JSON must carry acceptToken:\n%s", j3)
+	}
+	j2, _ := cli.RunWithRender([]string{"status", hash, "-vv", "--json"}, dir, output.JSONPresenter{})
+	if strings.Contains(j2, `"acceptToken"`) {
+		t.Fatalf("-vv JSON must not carry acceptToken:\n%s", j2)
 	}
 }

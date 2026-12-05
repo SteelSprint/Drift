@@ -562,12 +562,13 @@ func (p JSONPresenter) Status(r StatusResult) string {
 		Seed:     refOf(seed),
 		Seeds:    seeds,
 		Event:    eventWord(c.Events[0].Kind),
-		Members:  members,
-		Edges:    edges,
-		Diffs:    diffs,
-		Question: closureQuestion(s, &cc),
-		Accept:   "drift accept " + c.Hash,
-		Next:     "drift status " + r.Hash + " -vv",
+		Members:     members,
+		Edges:       edges,
+		Diffs:       diffs,
+		Question:    closureQuestion(s, &cc),
+		Accept:      "drift accept " + c.Hash,
+		AcceptToken: r.AcceptToken,
+		Next:        "drift status " + r.Hash + " -vv",
 	})
 }
 
@@ -604,16 +605,17 @@ type jsonMember struct {
 }
 
 type jsonClosureStatus struct {
-	Hash     string            `json:"hash"`
-	Seed     string            `json:"seed"`
-	Seeds    []string          `json:"seeds"`
-	Event    string            `json:"event"`
-	Members  []jsonMember      `json:"members"`
-	Edges    []jsonClosureEdge `json:"edges"`
-	Diffs    []jsonDiffEntry   `json:"diffs,omitempty"`
-	Question string            `json:"question"`
-	Accept   string            `json:"accept"`
-	Next     string            `json:"next"`
+	Hash        string            `json:"hash"`
+	Seed        string            `json:"seed"`
+	Seeds       []string          `json:"seeds"`
+	Event       string            `json:"event"`
+	Members     []jsonMember      `json:"members"`
+	Edges       []jsonClosureEdge `json:"edges"`
+	Diffs       []jsonDiffEntry   `json:"diffs,omitempty"`
+	Question    string            `json:"question"`
+	Accept      string            `json:"accept"`
+	AcceptToken string            `json:"acceptToken,omitempty"`
+	Next        string            `json:"next"`
 }
 
 type jsonCheck struct {

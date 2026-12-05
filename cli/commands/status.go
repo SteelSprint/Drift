@@ -43,7 +43,16 @@ func (c StatusCommand) Run(ctx Context) (output.Result, int) {
 		}
 		return output.ErrorResult{Command: "status", Message: err.Error(), Exit: 2}, 2
 	}
-	return output.StatusResult{State: state, Hash: hash, Diffs: toDiffEntries(diffs), Verbosity: ctx.Verbosity}, 0
+	res := output.StatusResult{State: state, Hash: hash, Diffs: toDiffEntries(diffs), Verbosity: ctx.Verbosity}
+	if ctx.Verbosity >= 3 {
+		for i := range state.Closures {
+			if state.Closures[i].Hash == hash {
+				res.AcceptToken = orchestrator.ReviewToken(state.Closures[i], diffs)
+				break
+			}
+		}
+	}
+	return res, 0
 }
 
 // toDiffEntries copies the diff results of the orchestrator into the result.

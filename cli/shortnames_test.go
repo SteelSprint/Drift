@@ -35,7 +35,7 @@ func TestShortNames_Dispatch(t *testing.T) {
 	}
 	out, _ := run("s")
 	hash := firstClosureHash(t, out)
-	if out, code := run("a", hash); code != 0 || !strings.Contains(out, "Closure "+hash+" resolved") {
+	if out, code := run("a", hash, reviewToken(t, run, hash)); code != 0 || !strings.Contains(out, "Closure "+hash+" resolved") {
 		t.Fatalf("a: code=%d\n%s", code, out)
 	}
 }

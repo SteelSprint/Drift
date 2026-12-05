@@ -17,7 +17,7 @@ type DocsCommand struct{}
 
 func (d DocsCommand) Run(ctx Context) (output.Result, int) {
 	sections := docSections()
-	if len(ctx.Args) < 2 {
+	if ctx.Input.Len() == 0 {
 		var b strings.Builder
 		b.WriteString("Drift documentation sections:\n")
 		for _, s := range sections {
@@ -26,7 +26,7 @@ func (d DocsCommand) Run(ctx Context) (output.Result, int) {
 		b.WriteString("\nRun `drift docs <section>` to print one. Run `drift skill` for the agent guide.\n")
 		return output.TextResult{Text: b.String()}, 0
 	}
-	name := ctx.Args[1]
+	name := ctx.Input.String(0)
 	file := sectionFile(name)
 	data, err := docs.Files.ReadFile(file)
 	if err != nil {
@@ -91,5 +91,6 @@ func (d DocsCommand) Meta() Meta {
 		Short: "Print the user documentation, by section",
 		Usage: "Usage:\n  drift docs              List the documentation sections\n  drift docs <section>   Print one section\n\nThe documentation is embedded in the binary, so it always matches the\ninstalled version. The same files are the repository's docs/ folder.\nThe migration guide is `drift docs migrate-from-1.6.x-to-2.0.0`.",
 		Flags: nil,
+		Args:  InputSpec{Args: Ordered{{Name: "section", Kind: KindSection, Optional: true, Sections: docSections()}}},
 	}
 }

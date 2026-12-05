@@ -68,22 +68,21 @@ func BeginCreate(dir string) (*Session, error) {
 // file: if the lock file is absent it takes no lock and creates nothing, so
 // its presence is a precondition, not a side effect. If .drift/state.xml
 // does not exist, BeginShared returns ErrNotInitialized and touches nothing.
-// See fileio.locking.
 func BeginShared(dir string) (*Session, error) {
 	return beginWithMode(dir, lockShared)
 }
 
 // lockMode is the data form of an acquisition policy. It keeps the growing
-// set of lock modes out of the constructor names (see fileio.locking).
+// set of lock modes out of the constructor names.
 type lockMode struct {
 	create bool // may create .drift/ and the lock file when absent
 	shared bool // shared (read) lock instead of exclusive
 }
 
 var (
-	lockExclusive = lockMode{}                 // Begin
-	lockCreate    = lockMode{create: true}     // BeginCreate
-	lockShared    = lockMode{shared: true}     // BeginShared
+	lockExclusive = lockMode{}             // Begin
+	lockCreate    = lockMode{create: true} // BeginCreate
+	lockShared    = lockMode{shared: true} // BeginShared
 )
 
 // beginWithMode is the single acquisition path. It opens the lock file, takes
@@ -255,4 +254,5 @@ func validName(name string) error {
 	}
 	return nil
 }
+
 // d~end(+fname)

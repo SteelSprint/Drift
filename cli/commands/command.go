@@ -18,19 +18,21 @@ type Command interface {
 	Meta() Meta
 }
 
-// Context carries everything a command needs at dispatch time. Args are
-// positional (global flags will be stripped here in Landing 4). Dir is the
-// project root. Orch is the orchestrator wired to the project's state store,
-// scanner, and baseline store. Sess is the fileio.Session begun at the start
-// of the CLI invocation; commands must route all orchestrator calls through
-// it (see fileio.session).
+// Context carries everything a command needs at dispatch time. Args holds the
+// full argument list. Dir is the project root. Orch is the orchestrator wired
+// to the project's state store, scanner, and baseline store. Sess is the
+// fileio.Session begun at the start of the CLI invocation; commands must route
+// all orchestrator calls through it.
 type Context struct {
-	Args   []string
+	Args []string
+	// Input is the validated positional input, parsed by the dispatcher from
+	// Meta.Args before Run. It is nil for a command that declares no shape.
+	Input  *Parsed
 	Dir    string
 	Orch   *orchestrator.Orchestrator
 	Sess   *fileio.Session
 	DryRun bool // --dry-run was given; a writer must write nothing and exit 3
-	// Verbosity is 1 by default, 2 for -vv, and 3 for -vvv. See cli.verbosity.
+	// Verbosity is 1 by default, 2 for -vv, and 3 for -vvv.
 	Verbosity int
 }
 
@@ -49,7 +51,7 @@ type Context struct {
 //
 // Class declares whether a command reads or writes. Dispatch uses it for
 // --dry-run: a reader ignores the flag, and a writer must write nothing and
-// exit 3. See cli.dry_run.
+// exit 3.
 type Class int
 
 const (
@@ -78,6 +80,9 @@ type Meta struct {
 	Class Class    // reader or writer; see Class and cli.dry_run
 	Flags []string // recognized long flags beyond --help (e.g. "--verbose", "--all")
 	Lock  LockMode // state-access mode; see LockMode. Zero value is LockNone.
+	// Args is the positional-argument contract, enforced by the dispatcher
+	// before Run.
+	Args InputSpec
 }
 
 // Version is the build version string, set by main.go via ldflags before any

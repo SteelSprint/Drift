@@ -24,5 +24,6 @@ func (c HelpCommand) Meta() Meta {
 		Name:  "help",
 		Short: "Show command reference with examples",
 		Usage: "Usage: drift help\n\nShow the drift command reference with examples.",
+		Args:  InputSpec{Args: NoArgs{}},
 	}
 }

@@ -8,6 +8,7 @@
 - [business_goals](./business/goals/goals.drift.md)
 - [open_source_tools_drift](./business/goals/build_open_source_tools/drift/open_source_tools.drift.md)
 - [principles](./principles.drift.md)
+- [writing](./writing/writing.drift.md)
 - [core](./core/core.drift.md)
 - [links](./core/links.drift.md)
 - [scanner](./scanner/scanner.drift.md)

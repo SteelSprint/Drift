@@ -21,17 +21,8 @@ const sigil = "d" + "~"
 type RenameCommand struct{}
 
 func (c RenameCommand) Run(ctx Context) (output.Result, int) {
-	if len(ctx.Args) != 3 {
-		return output.ErrorResult{Command: "rename", Message: "usage: drift rename <old> <new>\n\nExamples:\n  drift rename :auth :identity\n  drift rename :auth.login :auth.sign_in\n  drift rename +cval +validate", Exit: 2}, 2
-	}
-	oldRef, err := ref.ParseRef(ctx.Args[1])
-	if err != nil {
-		return output.ErrorResult{Command: "rename", Message: err.Error(), Exit: 2}, 2
-	}
-	newRef, err := ref.ParseRef(ctx.Args[2])
-	if err != nil {
-		return output.ErrorResult{Command: "rename", Message: err.Error(), Exit: 2}, 2
-	}
+	oldRef := ctx.Input.Ref(0)
+	newRef := ctx.Input.Ref(1)
 	state, err := ctx.Orch.Todo(ctx.Sess)
 	if err != nil {
 		return output.ErrorResult{Command: "rename", Message: err.Error(), Exit: 2}, 2
@@ -326,6 +317,10 @@ func (c RenameCommand) Meta() Meta {
 		Short: "Rename a module, a spec, or a marker",
 		Usage: "Usage: drift rename <old> <new>\n\nThe kind comes from the reference:\n  :module :module          Rename a module\n  :module.spec :module.spec  Rename a spec (same module)\n  +marker +marker          Rename a marker\n\nA rename does not change any content hash.\n\nExamples:\n  drift rename :auth :identity\n  drift rename :auth.login :auth.sign_in\n  drift rename +cval +validate",
 		Flags: nil,
+		Args: InputSpec{Args: Ordered{
+			{Name: "old", Kind: KindReference},
+			{Name: "new", Kind: KindReference},
+		}},
 	}
 }
 

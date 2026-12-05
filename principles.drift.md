@@ -6,7 +6,12 @@ Drift intentionally provides no bulk accept. Every drifted edge must be individu
 
 ## specs_are_truth
 
-Specs define behavior; code implements specs. When code doesn't match a spec, the code is wrong, not the spec. Validation catches divergence — it is a safety net, not an annoyance. Never weaken a spec or relax validation to accommodate a bug; fix the code. See core.validate for the validation contract.
+Specs define behavior and the code implements them. When code does not match a
+spec, the code is wrong, and the spec is right until a human deliberately
+changes it. Validation is the safety net that catches the divergence, so no one
+weakens a spec to quiet a failing test; the code is fixed instead. The authority
+belongs to the spec, and the spec-and-code relationship cites this spec to
+settle how far that authority reaches.
 
 ## language_agnostic
 
@@ -35,3 +40,120 @@ The release builds a static binary for cross-platform targets with CGO_ENABLED=0
 ## platform_neutral_specs
 
 A spec states behavior once, for every supported platform. The supported platforms are Linux, macOS, and Windows; see ci.test_matrix for the test matrix and scripts/release.sh for the build targets. Do not write a spec in the words of one platform. A mechanism may differ by platform, but the invariant must be the same on each. When a rule names an operating-system mechanism, it names every major platform and shows that each one meets the same invariant. A platform that cannot meet an invariant is a defect, not a variation. Code that differs by platform lives behind a build tag, in the smallest possible file. A test that pins the behavior runs on every platform in the matrix. A test must not skip a platform to hide a difference; a missing or incapable shell is a failure, not a skip. Mechanism specs that follow this principle: fileio.locking, fileio.session, fileio.platform_syscalls. See also principles.portable_binary.
+
+## intent
+
+The intent is what the human wants the software to achieve. It is intangible:
+it lives in the human's mind, so it cannot be observed directly, and no artifact
+holds it whole. Every artifact is an approximation of it. The spec and the code
+are two such approximations, and the spec records the intent as it stands.
+
+Because the intent is intangible, it is also fallible. It depends on what the
+human believes and desires now, and belief and desire change over time. When
+they change, the intent changes with them, and the artifacts follow: review
+captures the shift in the spec and in the code together, and the spec records
+the intent as it then stands, as
+[every spec does](./writing/writing.drift.md#specs_describe_current_state).
+
+## contract
+
+A *contract* is a precise expression of part of the [intent](#intent). It fixes
+an invariant that something else can rely on and that a reader can check. When
+the contract describes running behavior, it fixes the inputs a component
+accepts, the outputs it produces, and the guarantees its callers depend on. When
+the contract describes an artifact instead, it fixes the shape that artifact
+must have, such as the sections a spec must carry or the link a marker must name.
+
+A contract is not necessarily a code concept: it constrains whatever the intent
+requires, whether that is the code, when the intent concerns running behavior,
+or the specs themselves, when the intent concerns their shape. What makes a
+statement a contract is not what it constrains, but that the statement is
+precise enough to check and that other work can rely on it.
+
+## relationship_between_spec_and_code
+
+A spec and its code stand in tension, and the tension is useful. The spec
+precisely expresses the [intent](#intent) and the [contract](#contract), and the
+code is the concrete mechanism that makes the intent concrete. The contract is
+the part of the intent the spec states in a form a reader can check; the intent
+is the whole idea behind it.
+
+The relationship runs in both directions. The spec tells the code what to do,
+and the code is the concrete mechanism that realizes the intent. But the code
+also carries intent-signal the spec never captured, so reading the code can
+reveal what the spec left out. Code can inform the spec, but it never overrules
+it: when a code change reveals an intent the spec missed, that is a prompt for
+a human to revise the spec, and the revision is what makes the intent official.
+Until then the spec states the intended behavior, and the code is what gets
+corrected, because [specs are the authority](#specs_are_truth).
+
+When [writing a spec](./writing/writing.drift.md#spec_writing), it is possible
+to specify too much or too little.
+
+- Overspecify, and the spec stops describing intent and starts describing
+  fine-grained behaviour in a form that duplicates the code. The detail is not
+  the fault in itself — a spec may describe behaviour in precise and rigorous
+  English that a human can still read — the fault is the redundancy. Once the
+  spec is a second copy of the code, the design lives in two places and the
+  spec no longer says why.
+- Underspecify, and the writer has to fill the gaps, and with an LLM writer
+  that filling is subjective. The code can then fail to follow the human's
+  intent, and once the conversation ends the intent is gone. Drift exists to
+  hold the intent as memory across that gap, a consequence of
+  [human oversight](#human_oversight_ai_implementer). Remove the signal, and
+  each implementation is subjective and inconsistent with the others, so the
+  codebase drifts apart.
+
+A useful spec holds the tension: rigorous about the intent and the contract,
+and deliberately silent about the mechanism it does not need to specify.
+
+## link_notation
+
+The notation makes the edge. A link counts only when it appears in the notation
+that its edge kind allows, and each edge kind has exactly one home. A marker
+links to a spec as a link parameter in its start declaration, and nowhere else
+in the file. A spec links to another spec in its prose, and nowhere in the code.
+A link written outside its notation carries no edge, so the scanner never sees
+it, and the reader who expects it to count is misled.
+
+The reason is that the notation and the graph are the same fact: an edge exists
+because the link is in the form the parser reads. So each edge kind states its
+one notation here, and every surface that carries a link points to this rule
+rather than repeating it. Comments stay local and sparse, reserved for code that
+is hard to read, because the marker already states which specs the code
+implements and a second statement of that fact can only disagree with it.
+
+## human_reader_ai_writer
+
+Code and specs serve two readers at once. A human reads to grasp meaning
+quickly, so names and structure must carry the semantics without explanation.
+An AI writer needs defined and unambiguous concepts, so it cannot fill a gap
+with a guess. Design for both at once: legible for the human, rigid for the AI.
+
+## right_sized_abstraction
+
+A design meets complexity, and complexity is the only thing that earns an
+abstraction. An abstraction that arrives before its complexity costs the reader
+now and pays nothing later, because it answers a question that nothing has asked
+yet. So the design takes its shape from the code as it stands, and a need that
+has not appeared is a need the design does not yet meet.
+
+## ai_writer_safety
+
+The writer is always an AI, and an AI mistake can be costly, so the design
+defends itself in depth. The compiler, the fail-closed default, and the test are
+the three mechanisms that catch a mistake without a human in the loop, and each
+one catches what the others miss. A wrong change must fail loudly, because a
+silent one is the mistake that reaches production. Where two designs are
+possible, prefer the one where the unsafe path cannot be reached over the one
+where the writer must remember to avoid it.
+
+## human_oversight_ai_implementer
+
+A human states intent and guides direction. The AI encodes it. A human cannot
+judge a principle alone; the human depends on the AI to explain the principle
+and its impact. So the AI must explain before it encodes, and the human steers.
+Specs are like code: readable for a human, and easy for an AI to write,
+implement against, and modify.
+
+

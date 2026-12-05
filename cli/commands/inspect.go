@@ -18,20 +18,10 @@ func (c InspectCommand) Run(ctx Context) (output.Result, int) {
 	if err != nil {
 		return output.ErrorResult{Command: "inspect", Message: err.Error(), Exit: 2}, 2
 	}
-	var arg string
-	for _, a := range ctx.Args[1:] {
-		if a == "-v" || a == "-vv" || a == "-vvv" {
-			continue
-		}
-		arg = a
-	}
-	if arg == "" {
+	if ctx.Input.Len() == 0 {
 		return output.InspectResult{State: state, Verbosity: ctx.Verbosity}, 0
 	}
-	r, err := ref.ParseRef(arg)
-	if err != nil {
-		return output.ErrorResult{Command: "inspect", Message: err.Error(), Exit: 2}, 2
-	}
+	r := ctx.Input.Ref(0)
 	if r.Kind == ref.FileLine || r.Kind == ref.FileRange {
 		if !fileExistsUnder(ctx.Dir, r.Path) {
 			return output.ErrorResult{Command: "inspect", Message: "file not found: " + r.Path, Exit: 2}, 2
@@ -69,5 +59,6 @@ func (c InspectCommand) Meta() Meta {
 		Short: "List every module, spec, marker, and edge, or inspect one of them",
 		Usage: "Usage:\n  drift inspect                  List every module, spec, marker, and edge\n  drift inspect :module          One module and its specs\n  drift inspect :module.spec      One spec: its text, its markers, its citers\n  drift inspect +marker          One marker: its code, its specs\n  drift inspect path:line        The markers that contain the line, and their specs\n  drift inspect path:start-end   The markers that overlap the range\n\nExit 2 for a reference that is not found or not well formed.",
 		Flags: []string{"-v", "-vv", "-vvv"},
+		Args:  InputSpec{Args: Ordered{{Name: "ref", Kind: KindReference, Optional: true}}},
 	}
 }

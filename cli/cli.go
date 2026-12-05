@@ -109,7 +109,7 @@ func RunWithRender(args []string, dir string, presenter output.Presenter) (strin
 	// A dry-run writer creates nothing, including the lock anchor. It takes a
 	// shared lock only when the lock file already exists (BeginShared), and
 	// init — whose dry-run body returns before any I/O — takes no session at
-	// all. See cli.dry_run, fileio.locking.
+	// all.
 	dryRunWriter := dryRun && cmd.Meta().Class == commands.ClassWriter
 
 	// Lock handling: only LockInit may create .drift/; LockRequire fails loud
@@ -157,10 +157,27 @@ func RunWithRender(args []string, dir string, presenter output.Presenter) (strin
 		defer sess.Close()
 	}
 
+	// Validate the positional arguments before Run, so a command cannot accept
+	// an argument it does not declare. Recognized command flags are not
+	// positional.
+	var input *commands.Parsed
+	if spec := cmd.Meta().Args; spec.Declared() {
+		p, err := spec.Parse(positionalArgs(cmd.Meta().Flags, args[1:]))
+		if err != nil {
+			return presenter.Error(output.ErrorResult{
+				Command: args[0],
+				Message: args[0] + ": " + err.Error(),
+				Exit:    2,
+			}), 2
+		}
+		input = p
+	}
+
 	// A reader ignores --dry-run and runs as normal, so its normal exit code
-	// stands. A writer must write nothing and exit 3. See cli.dry_run.
+	// stands. A writer must write nothing and exit 3.
 	ctx := commands.Context{
 		Args:      args,
+		Input:     input,
 		Dir:       dir,
 		Orch:      orch,
 		Sess:      sess,
@@ -173,6 +190,29 @@ func RunWithRender(args []string, dir string, presenter output.Presenter) (strin
 }
 
 // d~end(+cdisp)
+
+// d~start(+cposargs, :cli.argument_validation)
+// positionalArgs returns the positional tokens of raw: the tokens that are
+// not a recognized flag for the command. Command flags are presence-only
+// today, so a flag is skipped by name.
+func positionalArgs(flags []string, raw []string) []string {
+	out := make([]string, 0, len(raw))
+	for _, a := range raw {
+		skip := false
+		for _, f := range flags {
+			if a == f {
+				skip = true
+				break
+			}
+		}
+		if !skip {
+			out = append(out, a)
+		}
+	}
+	return out
+}
+
+// d~end(+cposargs)
 
 // d~start(+cstrip, :cli.flag_stripping_impl)
 // stripVerbosity removes -v, -vv, and -vvv from args and returns the level:
@@ -197,7 +237,7 @@ func stripVerbosity(args []string) ([]string, int) {
 }
 
 // stripDryRun removes every --dry-run from args and reports whether it was
-// present. See cli.dry_run.
+// present.
 func stripDryRun(args []string) ([]string, bool) {
 	out := make([]string, 0, len(args))
 	found := false

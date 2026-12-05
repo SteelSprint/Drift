@@ -39,3 +39,7 @@ Seed: the node where a drift event originates. For NODE_CHANGED / NODE_ADDED / N
 ## citer
 
 Citer: the From endpoint of an edge — the node that stores the edge. If spec A contains &lt;ref spec="B"/&gt;, A is the citer and B is the cited. Drift propagates in the citer direction: when the cited changes, the citer is suspect (see model.provenance A3). A non-seed citer that cites multiple drifted specs appears in each spec's closure independently.
+
+## llm_talk
+
+LLM talk: prose that is grammatical and confident but says nothing, because it uses the shape of writing in place of its content. It has four tells. First, an activity noun stands where a thing is meant, so "coauthor pass" and "alignment check" name a process and not a result. Second, a time reference carries no information, as in "this round" or "at this point". Third, a phrase sounds precise and resolves to nothing, so the reader learns its meaning only by reading past it. Fourth, the sentence refers to the writing or the author rather than the subject, as in "as discussed above". A reader meets LLM talk with the reaction that a sentence is vague and ambiguous, and cannot say what it means. Draining it is a writing rule with a test: a reader must be able to predict what a label introduces, and a sentence must carry a claim. See principles.labels_describe_content and principles.spec_writing.

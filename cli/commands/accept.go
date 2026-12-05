@@ -5,7 +5,6 @@ import (
 	"os"
 
 	"drift/cli/output"
-	"drift/ref"
 )
 
 // AcceptCommand implements `drift accept <hash>`: mark the closure as
@@ -15,26 +14,8 @@ type AcceptCommand struct{}
 
 // d~start(+crfmt, :cli.accept_format)
 func (c AcceptCommand) Run(ctx Context) (output.Result, int) {
-	args := ctx.Args
-	if len(args) < 2 {
-		return output.ErrorResult{
-			Command: "accept",
-			Message: "usage:\n  drift accept <hash>     Mark the closure as reviewed\n  drift accept --dry-run <hash>   Preview the change summary without writing\n  drift accept --dangerously-override-friction <hash>   Bypass the rate-limit block\n\nExample: drift accept a3f7b2c1",
-			Exit:    2,
-		}, 2
-	}
-	var hash string
-	var overrideFriction bool
-	for _, arg := range args[1:] {
-		switch arg {
-		case "--dangerously-override-friction":
-			overrideFriction = true
-		default:
-			if hash == "" {
-				hash = arg
-			}
-		}
-	}
+	overrideFriction := hasFlag(ctx.Args, "--dangerously-override-friction")
+	hash := ctx.Input.Hash(0)
 	dryRun := ctx.DryRun
 	if hash == "" {
 		return output.ErrorResult{
@@ -42,10 +23,6 @@ func (c AcceptCommand) Run(ctx Context) (output.Result, int) {
 			Message: "usage:\n  drift accept <hash>     Mark the closure as reviewed\n  drift accept --dry-run <hash>   Preview the change summary without writing\n  drift accept --dangerously-override-friction <hash>   Bypass the rate-limit block\n\nExample: drift accept a3f7b2c1",
 			Exit:    2,
 		}, 2
-	}
-	hash, err := ref.ParseHash(hash)
-	if err != nil {
-		return output.ErrorResult{Command: "accept", Message: err.Error(), Exit: 2}, 2
 	}
 	// d~start(+cnobulk, :cli.no_bulk_accept, :principles.friction)
 	if dryRun {
@@ -101,5 +78,6 @@ func (c AcceptCommand) Meta() Meta {
 		Short: "Resolve a drift closure by syncing baseline to scan",
 		Usage: "Usage:\n  drift accept <hash>           Mark a closure as reviewed (exit 0)\n  drift accept --dry-run <hash>  Preview the change summary without writing; exits 3 (LLM signal: no change applied)\n  drift accept --dangerously-override-friction <hash>  Bypass the rate-limit block (see cli.accept_friction_block); intended for tests and CI\n\nThe hash is the 8-character closure ID printed by `drift status`.\nClosures containing only broken-edge events are refused (fix the scan instead).\n\nRate limit: drift blocks the 4th accept within any 30-second window. The block enforces per-closure review (the friction principle); the override exists for tests and CI but is not advertised in error output.\n\nExamples:\n  drift accept a3f7b2c1\n  drift accept --dry-run a3f7b2c1",
 		Flags: []string{"--dry-run", "--dangerously-override-friction"},
+		Args:  InputSpec{Args: Ordered{{Name: "hash", Kind: KindHash}}},
 	}
 }

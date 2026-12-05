@@ -22,6 +22,7 @@ var Registry = map[string]commands.Command{
 	"status":   commands.StatusCommand{},
 	"check":    commands.CheckCommand{},
 	"inspect":  commands.InspectCommand{},
+	"tree":     commands.TreeCommand{},
 	"coverage": commands.CoverageCommand{},
 	"accept":   commands.AcceptCommand{},
 	"mark":     commands.MarkCommand{},

@@ -410,3 +410,11 @@ func (p ColorPresenter) Inspect(r InspectResult) string {
 }
 
 // d~end(+ocolinspect)
+
+// d~start(+ocoltree, :cli.tree_command)
+// Tree renders `drift tree`. The layout is the Plain layout.
+func (p ColorPresenter) Tree(r TreeResult) string {
+	return PlainPresenter{}.Tree(r)
+}
+
+// d~end(+ocoltree)

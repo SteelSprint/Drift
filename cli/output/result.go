@@ -85,9 +85,31 @@ type ListResult struct {
 	MarkerContents map[string]string
 }
 
+// TreeNode is one node of a drawn citation tree (cli.tree_command). The command
+// precomputes the ref, the open closures, and the location, so the presenters
+// only draw. Repeat is true when the node was already drawn elsewhere, so it
+// is a leaf here (the DAG rule).
+type TreeNode struct {
+	Ref      string
+	Closures []string // open closure hashes that contain the node
+	Location string   // the spec file, or file:first-last for a marker
+	Repeat   bool
+	Children []*TreeNode
+}
+
+// TreeResult carries the citation tree of `drift tree`. Arg is the original
+// argument, for the Next line.
+type TreeResult struct {
+	Root      *TreeNode
+	Arg       string
+	IsHash    bool
+	Verbosity int
+}
+
 func (StatusResult) isResult()  {}
 func (CheckResult) isResult()   {}
 func (InspectResult) isResult() {}
+func (TreeResult) isResult()    {}
 
 // ChangeSummaryResult carries a ChangeSummary for dry-run preview or
 // post-apply printing. When Preview is true, presenters render a

@@ -745,3 +745,45 @@ type jsonFileLocation struct {
 }
 
 // d~end(+ojsoninspect)
+
+// d~start(+ojsontree, :cli.tree_command)
+// Tree renders `drift tree` in JSON: the nested tree, then the next command.
+// The fields follow the verbosity: closures at -vv, location at -vvv.
+func (p JSONPresenter) Tree(r TreeResult) string {
+	next := "drift inspect " + r.Arg
+	if r.IsHash {
+		next = "drift status " + r.Arg
+	}
+	return marshal(jsonTree{Root: treeNodeToJSON(r.Root, r.Verbosity), Next: next})
+}
+
+type jsonTreeNode struct {
+	Ref      string         `json:"ref"`
+	Closures []string       `json:"closures,omitempty"`
+	Location string         `json:"location,omitempty"`
+	Repeat   bool           `json:"repeat,omitempty"`
+	Children []jsonTreeNode `json:"children,omitempty"`
+}
+
+type jsonTree struct {
+	Root jsonTreeNode `json:"root"`
+	Next string       `json:"next"`
+}
+
+// treeNodeToJSON copies a tree node, adding the closure list at -vv and the
+// location at -vvv, so the JSON matches the Plain tiers.
+func treeNodeToJSON(n *TreeNode, verbosity int) jsonTreeNode {
+	out := jsonTreeNode{Ref: n.Ref, Repeat: n.Repeat}
+	if verbosity >= 2 {
+		out.Closures = n.Closures
+	}
+	if verbosity >= 3 {
+		out.Location = n.Location
+	}
+	for _, c := range n.Children {
+		out.Children = append(out.Children, treeNodeToJSON(c, verbosity))
+	}
+	return out
+}
+
+// d~end(+ojsontree)

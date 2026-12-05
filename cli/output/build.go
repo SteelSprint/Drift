@@ -3,6 +3,7 @@ package output
 import (
 	"fmt"
 	"path/filepath"
+	"sort"
 
 	"drift/core"
 	"drift/ref"
@@ -167,3 +168,129 @@ func BuildNeighborContents(state core.EvaluatedState, dir string, r ref.Ref) map
 	}
 	return out
 }
+
+// d~start(+otreebuild, :cli.tree_command)
+// BuildTree builds the citation tree of `drift tree`: with a hash, the closure
+// rooted at its seed; otherwise the graph rooted at the reference. The
+// direction is toward the citer, so the tree is the blast radius of the root.
+func BuildTree(state core.EvaluatedState, hash string, r ref.Ref, verbosity int) (*TreeNode, error) {
+	if hash != "" {
+		var closure *core.Closure
+		for i := range state.Closures {
+			if state.Closures[i].Hash == hash {
+				closure = &state.Closures[i]
+				break
+			}
+		}
+		if closure == nil {
+			return nil, fmt.Errorf("Closure %s not found. Run `drift status` to list the open closures.", hash)
+		}
+		allowed := make(map[string]bool, len(closure.Nodes))
+		for _, n := range closure.Nodes {
+			allowed[n.ID] = true
+		}
+		seed := closure.Events[0].Seed
+		return buildTreeNode(state, seed, closure.Edges, allowed, map[string]bool{}, verbosity, true), nil
+	}
+	switch r.Kind {
+	case ref.Spec:
+		return buildTreeNode(state, r.Spec, state.Edges, nil, map[string]bool{}, verbosity, true), nil
+	case ref.Marker:
+		return buildTreeNode(state, r.Marker, state.Edges, nil, map[string]bool{}, verbosity, true), nil
+	case ref.Module:
+		return buildModuleTree(state, r.Module, verbosity), nil
+	default:
+		return nil, fmt.Errorf("a tree needs a closure hash, a module, a spec, or a marker")
+	}
+}
+
+// buildTreeNode builds one node and its subtree. A node already seen becomes a
+// leaf marked Repeat, so the tree stays finite on a DAG. isRoot marks the tree
+// root, the only node that expands a marker to the specs it links; a marker
+// elsewhere is a leaf, because a marker cannot be cited.
+func buildTreeNode(state core.EvaluatedState, id string, edges []core.Edge, allowed, seen map[string]bool, verbosity int, isRoot bool) *TreeNode {
+	n := &TreeNode{Ref: refOf(id), Location: nodeLocation(state, id)}
+	if verbosity >= 2 {
+		n.Closures = closuresContaining(state, id)
+	}
+	if seen[id] {
+		n.Repeat = true
+		return n
+	}
+	seen[id] = true
+	for _, c := range treeChildren(id, edges, allowed, isRoot) {
+		n.Children = append(n.Children, buildTreeNode(state, c, edges, allowed, seen, verbosity, false))
+	}
+	return n
+}
+
+// treeChildren returns the child node IDs of id in the tree direction. A
+// marker root expands to the specs it links; every other node expands to its
+// citers. allowed, when non-nil, limits the children to a closure's members.
+func treeChildren(id string, edges []core.Edge, allowed map[string]bool, isRoot bool) []string {
+	set := map[string]bool{}
+	if isRoot && isMarkerID(id) {
+		for _, e := range edges {
+			if e.From == id {
+				set[e.To] = true
+			}
+		}
+	} else {
+		for _, e := range edges {
+			if e.To == id {
+				set[e.From] = true
+			}
+		}
+	}
+	out := make([]string, 0, len(set))
+	for c := range set {
+		if allowed != nil && !allowed[c] {
+			continue
+		}
+		out = append(out, c)
+	}
+	sort.Strings(out)
+	return out
+}
+
+// closuresContaining returns the open closure hashes whose members include id.
+func closuresContaining(state core.EvaluatedState, id string) []string {
+	var out []string
+	for _, c := range state.Closures {
+		for _, n := range c.Nodes {
+			if n.ID == id {
+				out = append(out, c.Hash)
+				break
+			}
+		}
+	}
+	sort.Strings(out)
+	return out
+}
+
+// nodeLocation returns the spec file of a spec, or file:first-last of a marker.
+func nodeLocation(state core.EvaluatedState, id string) string {
+	if isMarkerID(id) {
+		return markerLocation(state, id)
+	}
+	return specLocation(state, id)
+}
+
+// buildModuleTree roots a tree at a module and expands each of its specs.
+func buildModuleTree(state core.EvaluatedState, module string, verbosity int) *TreeNode {
+	n := &TreeNode{Ref: ":" + module, Location: moduleFile(state, module)}
+	var specs []string
+	for _, s := range state.Specs {
+		if s.Module == module {
+			specs = append(specs, s.ID)
+		}
+	}
+	sort.Strings(specs)
+	seen := map[string]bool{}
+	for _, id := range specs {
+		n.Children = append(n.Children, buildTreeNode(state, id, state.Edges, nil, seen, verbosity, false))
+	}
+	return n
+}
+
+// d~end(+otreebuild)

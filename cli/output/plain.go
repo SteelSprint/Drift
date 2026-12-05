@@ -1169,3 +1169,53 @@ func inspectFileLine(s core.EvaluatedState, r ref.Ref) string {
 }
 
 // d~end(+opinspect)
+
+// d~start(+otree, :cli.tree_command)
+// Tree renders `drift tree`: the drawn citation tree and the next command.
+func (p PlainPresenter) Tree(r TreeResult) string {
+	var b strings.Builder
+	b.WriteString(treeLine(r, r.Root) + "\n")
+	drawTreeChildren(&b, r, r.Root, "")
+	if r.IsHash {
+		b.WriteString("Next: drift status " + r.Arg + "\n")
+	} else {
+		b.WriteString("Next: drift inspect " + r.Arg + "\n")
+	}
+	return b.String()
+}
+
+// drawTreeChildren draws each child of n with the box-drawing connector, then
+// recurses. prefix is the connector column of the ancestors.
+func drawTreeChildren(b *strings.Builder, r TreeResult, n *TreeNode, prefix string) {
+	for i, c := range n.Children {
+		last := i == len(n.Children)-1
+		branch, childPrefix := "├─ ", prefix+"│  "
+		if last {
+			branch, childPrefix = "└─ ", prefix+"   "
+		}
+		b.WriteString(prefix + branch + treeLine(r, c) + "\n")
+		drawTreeChildren(b, r, c, childPrefix)
+	}
+}
+
+// treeLine renders one node: the ref, the open closures at -vv, and the
+// location at -vvv.
+func treeLine(r TreeResult, n *TreeNode) string {
+	line := n.Ref
+	if n.Repeat {
+		line += " ↺"
+	}
+	if r.Verbosity >= 2 {
+		list := strings.Join(n.Closures, ", ")
+		if list == "" {
+			list = "-"
+		}
+		line += "  " + list
+	}
+	if r.Verbosity >= 3 && n.Location != "" {
+		line += "  " + n.Location
+	}
+	return line
+}
+
+// d~end(+otree)

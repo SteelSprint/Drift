@@ -129,8 +129,8 @@ func checkTuple(t *testing.T, name string, tup commands.Tuple) {
 				if k == commands.KindInvalid {
 					t.Errorf("%s slot %d: KindInvalid in OneOf", name, i)
 				}
-				if k == commands.KindHash || k == commands.KindSection {
-					t.Errorf("%s slot %d: a union must hold only reference kinds", name, i)
+				if k == commands.KindSection {
+					t.Errorf("%s slot %d: a union must hold only reference kinds or a hash", name, i)
 				}
 			}
 		}

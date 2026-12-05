@@ -252,9 +252,25 @@ func parseToken(s Slot, raw string) (any, ArgumentKind, error) {
 		}
 		return nil, KindInvalid, fmt.Errorf("%q is not a %s", raw, kindList(kinds))
 	}
-	// A union holds only reference kinds. A mixed union would need the engine
-	// to guess between parsers, which the shape test forbids.
-	return nil, KindInvalid, fmt.Errorf("internal: a union must hold only reference kinds: %s", kindList(kinds))
+	// A union of reference kinds and Hash parses a hash token as a hash and
+	// every other token as a reference. The two parsers do not overlap: a hash
+	// is exactly eight hex characters, and a reference starts with : or +.
+	if allRefOrHash(kinds) {
+		if h, err := ref.ParseHash(raw); err == nil {
+			return h, KindHash, nil
+		}
+		r, err := ref.ParseRef(raw)
+		if err != nil {
+			return nil, KindInvalid, err
+		}
+		for _, k := range kinds {
+			if refKindMatches(k, r.Kind) {
+				return r, k, nil
+			}
+		}
+		return nil, KindInvalid, fmt.Errorf("%q is not a %s", raw, kindList(kinds))
+	}
+	return nil, KindInvalid, fmt.Errorf("internal: a union must hold only reference kinds or a hash: %s", kindList(kinds))
 }
 
 func parseKind(s Slot, k ArgumentKind, raw string) (any, error) {
@@ -310,6 +326,22 @@ func allRefKinds(kinds []ArgumentKind) bool {
 		}
 	}
 	return len(kinds) > 0
+}
+
+// allRefOrHash reports whether kinds is reference kinds plus at least one Hash,
+// the shape `tree <hash | :ref>` uses.
+func allRefOrHash(kinds []ArgumentKind) bool {
+	hasHash := false
+	for _, k := range kinds {
+		if k == KindHash {
+			hasHash = true
+			continue
+		}
+		if !isRefKind(k) {
+			return false
+		}
+	}
+	return hasHash
 }
 
 func refKindMatches(k ArgumentKind, r ref.Kind) bool {

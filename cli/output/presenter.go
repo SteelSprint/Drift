@@ -10,6 +10,7 @@ type Presenter interface {
 	Status(StatusResult) string
 	Check(CheckResult) string
 	Inspect(InspectResult) string
+	Tree(TreeResult) string
 	Coverage(CoverageResult) string
 	ChangeSummary(ChangeSummaryResult) string
 	Ok(OkResult) string
@@ -27,6 +28,8 @@ func Render(p Presenter, r Result) string {
 		return p.Check(v)
 	case InspectResult:
 		return p.Inspect(v)
+	case TreeResult:
+		return p.Tree(v)
 	case CoverageResult:
 		return p.Coverage(v)
 	case ChangeSummaryResult:

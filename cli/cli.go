@@ -255,6 +255,13 @@ func completionsData() output.Completions {
 	commandsList := make([]string, 0, len(Registry))
 	flags := make(map[string][]string, len(Registry))
 	for name, cmd := range Registry {
+		m := cmd.Meta()
+		// A short name is an alias, not a command: offer the full name only,
+		// so completion never inserts `s` for `status` (cli.short_names). A
+		// hidden command is not offered either.
+		if m.Hidden || (m.Alias != "" && name == m.Alias) {
+			continue
+		}
 		commandsList = append(commandsList, name)
 		flags[name] = cmd.Meta().Flags
 	}

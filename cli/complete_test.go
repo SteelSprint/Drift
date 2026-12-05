@@ -81,9 +81,23 @@ func TestComplete_Commands(t *testing.T) {
 		t.Fatalf("`st` must complete to status:\n%s", out)
 	}
 	out = runComplete(t, dir, "drift")
-	for _, want := range []string{"status", "check", "inspect", "tree", "accept", "s", "c"} {
-		if !strings.Contains(out, want) {
+	for _, want := range []string{"status", "check", "inspect", "tree", "accept"} {
+		if !strings.Contains(out, "\n"+want+"\n") && out != want+"\n" && !strings.HasPrefix(out, want+"\n") {
 			t.Fatalf("the command list must name %q:\n%s", want, out)
+		}
+	}
+	// A short name is an alias, not a completion (cli.short_names).
+	for _, alias := range []string{"s", "c", "i", "a"} {
+		for _, line := range strings.Split(out, "\n") {
+			if line == alias {
+				t.Fatalf("completion must not offer the alias %q:\n%s", alias, out)
+			}
+		}
+	}
+	// A hidden command is not offered either.
+	for _, line := range strings.Split(out, "\n") {
+		if line == "complete" {
+			t.Fatalf("completion must not offer the hidden command:\n%s", out)
 		}
 	}
 }

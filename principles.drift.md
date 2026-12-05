@@ -31,3 +31,7 @@ Drift has exactly two external dependencies: golang.org/x/sys (cross-platform fi
 ## portable_binary
 
 The release builds a static binary for cross-platform targets with CGO_ENABLED=0 and -trimpath. Install is a one-liner (curl|bash on Unix, irm|iex on Windows) with safety hardening: atomic install, strict checksum verification, no auto-run of unverified binaries, safe tar extraction, path validation. Adoption friction for users is minimized; the installer is held to a high safety bar.
+
+## platform_neutral_specs
+
+A spec states behavior once, for every supported platform. The supported platforms are Linux, macOS, and Windows; see ci.test_matrix for the test matrix and scripts/release.sh for the build targets. Do not write a spec in the words of one platform. A mechanism may differ by platform, but the invariant must be the same on each. When a rule names an operating-system mechanism, it names every major platform and shows that each one meets the same invariant. A platform that cannot meet an invariant is a defect, not a variation. Code that differs by platform lives behind a build tag, in the smallest possible file. A test that pins the behavior runs on every platform in the matrix. A test must not skip a platform to hide a difference; a missing or incapable shell is a failure, not a skip. Mechanism specs that follow this principle: fileio.locking, fileio.session, fileio.platform_syscalls. See also principles.portable_binary.

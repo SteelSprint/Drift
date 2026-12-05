@@ -524,3 +524,46 @@ func TestBeginShared_TwoSharedHoldersCoexist(t *testing.T) {
 		t.Fatalf("two shared holders did not coexist; shared lock behaves as exclusive")
 	}
 }
+
+// TestCloseKeepsLockAnchor pins fileio.locking.R1 and fileio.session.R9:
+// Close releases the lock but does NOT delete .drift/drift-session.lock. The
+// anchor must stay, because the lock lives on its identity, and removing it
+// would let a second process lock a new file at the same path.
+func TestCloseKeepsLockAnchor(t *testing.T) {
+	dir := t.TempDir()
+	lockPath := filepath.Join(dir, ".drift", "drift-session.lock")
+
+	sess, err := fileio.BeginCreate(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(lockPath); err != nil {
+		t.Fatalf("BeginCreate must create the anchor: %v", err)
+	}
+	if err := sess.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(lockPath); err != nil {
+		t.Fatalf("Close must not delete the lock anchor: %v", err)
+	}
+
+	// A lockless BeginShared session must also leave the anchor. Write
+	// state.xml (BeginShared requires it), make the anchor absent, open a
+	// lockless session, and check the anchor stays absent.
+	if err := os.WriteFile(filepath.Join(dir, ".drift", "state.xml"), []byte("s"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(lockPath); err != nil {
+		t.Fatal(err)
+	}
+	shared, err := fileio.BeginShared(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := shared.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(lockPath); !os.IsNotExist(err) {
+		t.Fatalf("a lockless Close must not create the anchor: %v", err)
+	}
+}

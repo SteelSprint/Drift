@@ -4,7 +4,7 @@
 
 Overview: Locking is the domain whose invariants make concurrent Drift processes safe. It is expressed in code by the session spec (the locked transaction that owns the descriptor) and the platform_syscalls spec (the mechanism), and it is documented here so the rules outlive any one caller. The lock is an advisory lock, held on an open handle to the file .drift/drift-session.lock.
 
-The invariants below are stated once, for every supported platform (Linux, macOS, and Windows; see ci.test_matrix for the test matrix and scripts/release.sh for the build targets). Where a rule names an operating-system mechanism, it does so only to say that the mechanism maps onto the same invariant on every platform. A platform that cannot satisfy one of these invariants is not supported and MUST be treated as a defect, not a variation.
+The invariants below are stated once, for every supported platform (Linux, macOS, and Windows; see [principles.platform_neutral_specs](../../principles.drift.md#platform_neutral_specs) and ci.test_matrix for the test matrix and scripts/release.sh for the build targets). Where a rule names an operating-system mechanism, it does so only to say that the mechanism maps onto the same invariant on every platform. A platform that cannot satisfy one of these invariants is not supported and MUST be treated as a defect, not a variation.
 
 Defined terms:
   lock anchor — the file .drift/drift-session.lock. It exists only so that one stable file (with one stable identity) can hold the advisory lock; it is not state. Its presence is not "locked" and its absence is not "unlocked".

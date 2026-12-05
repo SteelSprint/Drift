@@ -656,15 +656,36 @@ func statusClosure(r StatusResult) string {
 			if r.Verbosity < 4 && !inScope[side.ID] {
 				continue
 			}
-			fmt.Fprintf(&b, "\n%s content:\n%s", refOf(side.ID), side.Current)
+			content := side.Current
+			if !strings.HasSuffix(content, "\n") {
+				content += "\n"
+			}
+			fmt.Fprintf(&b, "\n%s content:\n%s", refOf(side.ID), content)
 		}
 	}
-	if r.Verbosity >= 2 {
-		b.WriteString("Next: drift status " + r.Hash + " -vvv   (show the content)\n")
-	} else {
-		b.WriteString("Next: drift status " + r.Hash + " -vv   (show the diff)\n")
-	}
+	next, note := statusClosureNext(r.Hash, r.AcceptToken, r.Verbosity)
+	b.WriteString("Next: " + next + "   (" + note + ")\n")
 	return b.String()
+}
+
+// statusClosureNext returns the Next command and its note for
+// `status <hash>`, climbing the verbosity ladder so it always names a level
+// with more detail (cli.verbosity). JSON uses the command alone.
+func statusClosureNext(hash, token string, verbosity int) (string, string) {
+	switch {
+	case verbosity >= 4:
+		accept := "drift accept " + hash
+		if token != "" {
+			accept += " " + token
+		}
+		return accept, "accept after the review"
+	case verbosity == 3:
+		return "drift status " + hash + " -vvvv", "show every member"
+	case verbosity == 2:
+		return "drift status " + hash + " -vvv", "show the neighbourhood"
+	default:
+		return "drift status " + hash + " -vv", "show the diff"
+	}
 }
 
 // closureQuestion returns the reviewer question for a closure, without the
@@ -1198,18 +1219,24 @@ func countNoun(n int, word string) string {
 	return fmt.Sprintf("%d %ss", n, word)
 }
 
-// countTree returns the number of drawn nodes and the depth of the tree. The
-// root is at depth 0, so a single node has depth 0.
+// countTree returns the number of unique drawn nodes and the depth of the
+// tree. A node drawn again as a repeat leaf counts once. The root is at depth
+// 0, so a single node has depth 0.
 func countTree(n *TreeNode) (int, int) {
-	count, deepest := 1, 0
-	for _, c := range n.Children {
-		cc, cd := countTree(c)
-		count += cc
-		if cd+1 > deepest {
-			deepest = cd + 1
+	seen := map[string]bool{}
+	var walk func(*TreeNode) int
+	walk = func(x *TreeNode) int {
+		seen[x.Ref] = true
+		deepest := 0
+		for _, c := range x.Children {
+			if d := walk(c) + 1; d > deepest {
+				deepest = d
+			}
 		}
+		return deepest
 	}
-	return count, deepest
+	depth := walk(n)
+	return len(seen), depth
 }
 
 // drawTreeChildren draws each child of n with the box-drawing connector, then

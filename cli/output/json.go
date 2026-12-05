@@ -572,19 +572,20 @@ func (p JSONPresenter) Status(r StatusResult) string {
 			diffs = append(diffs, diffEntryToJSON(e.DiffResult, withContent))
 		}
 	}
+	next, _ := statusClosureNext(c.Hash, r.AcceptToken, r.Verbosity)
 	var cc core.Closure = *c
 	return marshal(jsonClosureStatus{
-		Hash:     c.Hash,
-		Seed:     refOf(seed),
-		Seeds:    seeds,
-		Event:    eventWord(c.Events[0].Kind),
+		Hash:        c.Hash,
+		Seed:        refOf(seed),
+		Seeds:       seeds,
+		Event:       eventWord(c.Events[0].Kind),
 		Members:     members,
 		Edges:       edges,
 		Diffs:       diffs,
 		Question:    closureQuestion(s, &cc),
 		Accept:      "drift accept " + c.Hash,
 		AcceptToken: r.AcceptToken,
-		Next:        "drift status " + r.Hash + " -vv",
+		Next:        next,
 	})
 }
 

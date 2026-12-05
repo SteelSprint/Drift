@@ -169,3 +169,20 @@ func TestTree_JSON(t *testing.T) {
 		}
 	}
 }
+
+// TestTree_FooterCountsUnique pins that the footer counts unique nodes, not
+// drawn visits: a marker root draws its own spec, whose citer is the root
+// again, and that repeat must not inflate the count (cli.tree_command).
+func TestTree_FooterCountsUnique(t *testing.T) {
+	dir := treeProject(t)
+	out, code := runTree(t, dir, "+ca")
+	if code != 0 {
+		t.Fatalf("code=%d\n%s", code, out)
+	}
+	if !strings.Contains(out, "+ca ↺") {
+		t.Fatalf("the marker root must recur as a repeat leaf:\n%s", out)
+	}
+	if !strings.Contains(out, "4 nodes, 3 edges, depth 3\n") {
+		t.Fatalf("the footer must count unique nodes:\n%s", out)
+	}
+}

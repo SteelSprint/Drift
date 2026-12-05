@@ -518,3 +518,28 @@ func TestStatus_ReviewToken(t *testing.T) {
 		t.Fatalf("-vv JSON must not carry acceptToken:\n%s", j2)
 	}
 }
+
+// TestStatus_NextLadder pins that the `status <hash>` Next line always names a
+// level with more detail, and the accept at the top (cli.verbosity).
+func TestStatus_NextLadder(t *testing.T) {
+	_, run, hash := gateProject(t)
+	cases := []struct{ lvl, want string }{
+		{"", "Next: drift status " + hash + " -vv   (show the diff)"},
+		{"-vv", "Next: drift status " + hash + " -vvv   (show the neighbourhood)"},
+		{"-vvv", "Next: drift status " + hash + " -vvvv   (show every member)"},
+		{"-vvvv", "Next: drift accept " + hash + " "},
+	}
+	for _, c := range cases {
+		args := []string{"status", hash}
+		if c.lvl != "" {
+			args = append(args, c.lvl)
+		}
+		out, code := run(args...)
+		if code != 0 {
+			t.Fatalf("%q: code=%d\n%s", c.lvl, code, out)
+		}
+		if !strings.Contains(out, c.want) {
+			t.Fatalf("%q must contain %q:\n%s", c.lvl, c.want, out)
+		}
+	}
+}

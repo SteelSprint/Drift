@@ -292,7 +292,7 @@ when they share non-seed citers.
 |---|---|
 | `drift init` | Create `.drift/`, a starter `main.drift.md`, and `drift.jsonc`. A new project passes `drift check`. |
 | `drift status` | Show open closures, unlinked markers, orphan specs, and structural problems, one line each. Exit 0 when Drift can read the project. |
-| `drift status <hash>` | Show one closure: members, the question, and the next command. Add `-vv` for the diff and `-vvv` for the content. |
+| `drift status <hash>` | Show one closure: nodes, edges, and the question. Add `-vv` for the diff, `-vvv` for the seed's neighbourhood and the review token, and `-vvvv` for every member. |
 | `drift status --json` | JSON output (counts, closure nodes, edges, and events). |
 | `drift check` | The gate. Exit 0 with `PASS`, or exit 1 with one line per reason. It also fails while coverage is below `coverage.target` in `drift.jsonc`. |
 | `drift inspect` | List every module, spec, marker, and edge. |
@@ -370,13 +370,16 @@ syncs the events of the seed, which includes both.
 
 ## Verbosity and dry-run
 
-Three verbosity levels: `-v` (the default), `-vv`, and `-vvv`. A higher level
-adds detail, in text and in JSON.
+Four verbosity levels: `-v` (the default), `-vv`, `-vvv`, and `-vvvv`. A
+higher level adds detail, in text and in JSON.
 
 - `drift status -v`: one line per item. `-vv`: the events of each closure.
   `-vvv`: the diff of every closure.
-- `drift status <hash> -v`: the members and the question. `-vv`: the diff of
-  each changed node. `-vvv`: the content of each member.
+- `drift status <hash> -v`: the nodes, edges, and question. `-vv`: the diff of
+  each changed node. `-vvv`: the content of the seed and its immediate
+  neighbours, and the review token. `-vvvv`: the content of every member.
+- `drift tree <ref>`: `-vv` adds the open closure hashes, `-vvv` the file and
+  line.
 - `drift inspect <ref> -v`: the graph, without content. `-vv`: the content of
   the item. `-vvv`: the content of its neighbors.
 - `drift check -v`: one line per reason. `-vv`: the items behind each reason.

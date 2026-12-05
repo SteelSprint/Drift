@@ -16,6 +16,10 @@ func nonTerminal(t *testing.T) *os.File {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// Close the file before the test ends. t.TempDir() removes the folder in
+	// cleanup, and Windows cannot remove a folder that holds an open file.
+	// Unix tolerates this, so the test passed there and failed on Windows.
+	t.Cleanup(func() { f.Close() })
 	return f
 }
 

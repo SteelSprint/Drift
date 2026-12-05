@@ -74,12 +74,7 @@ func TestShellPassesReferences(t *testing.T) {
 				continue
 			}
 			got := strings.TrimRight(string(out), "\r\n")
-			want := form
-			if sh.name == "cmd" && strings.Contains(form, `\`) {
-				// cmd keeps backslashes; the parser accepts them.
-				want = form
-			}
-			if got != want {
+			if got != form {
 				t.Errorf("%s: form %q reached the program as %q", sh.name, form, got)
 			}
 		}
@@ -87,21 +82,67 @@ func TestShellPassesReferences(t *testing.T) {
 }
 
 // quoteFor quotes s for the given shell when it contains a character the
-// shell would interpret. A space needs quotes in every shell; a backslash
-// needs quotes in the POSIX shells (cmd keeps it as written). The plain
-// reference forms need no quoting.
+// shell would interpret. A space needs quotes in every shell. A backslash
+// needs quotes only in the POSIX shells (sh, bash, zsh), where it is an
+// escape. cmd and PowerShell keep a backslash as written, so they must not
+// quote it: PowerShell reads a quoted first word as an expression, not as a
+// command, and then rejects the argument that follows.
 func quoteFor(s, shell string) string {
 	needs := strings.ContainsAny(s, " \t")
-	if shell != "cmd" && strings.Contains(s, `\`) {
+	if posixShell(shell) && strings.Contains(s, `\`) {
 		needs = true
 	}
 	if !needs {
 		return s
 	}
-	switch shell {
-	case "cmd":
-		return `"` + s + `"`
-	default:
+	if posixShell(shell) {
 		return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'"
+	}
+	if shell == "cmd" {
+		return `"` + s + `"`
+	}
+	// PowerShell: double quotes, with an embedded double quote doubled.
+	return `"` + strings.ReplaceAll(s, `"`, `""`) + `"`
+}
+
+// posixShell reports whether the shell uses POSIX quoting rules, where a
+// backslash is an escape character.
+func posixShell(shell string) bool {
+	switch shell {
+	case "sh", "bash", "zsh":
+		return true
+	default:
+		return false
+	}
+}
+
+// TestQuoteFor pins the command-line rule for every shell on every platform.
+// It runs on Linux, macOS, and Windows, so a wrong rule for a shell that is
+// not installed on the host is still caught.
+func TestQuoteFor(t *testing.T) {
+	cases := []struct {
+		shell string
+		in    string
+		want  string
+	}{
+		// A plain token needs no quoting in any shell.
+		{"sh", ":auth", ":auth"},
+		{"cmd", ":auth", ":auth"},
+		{"powershell", ":auth", ":auth"},
+		// A backslash is an escape only in the POSIX shells.
+		{"sh", `src\core.go`, `'src\core.go'`},
+		{"bash", `src\core.go`, `'src\core.go'`},
+		{"zsh", `src\core.go`, `'src\core.go'`},
+		{"cmd", `src\core.go`, `src\core.go`},
+		{"powershell", `src\core.go`, `src\core.go`},
+		// A space needs quotes in every shell.
+		{"sh", `a b`, `'a b'`},
+		{"cmd", `a b`, `"a b"`},
+		{"powershell", `a b`, `"a b"`},
+	}
+	for _, c := range cases {
+		if got := quoteFor(c.in, c.shell); got != c.want {
+			t.Errorf("quoteFor(%q, %q) = %q, want %q", c.in, c.shell, got, c.want)
+		}
 	}
 }

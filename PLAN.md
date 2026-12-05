@@ -1,292 +1,451 @@
-# Drift 2.0 implementation plan
+# Plan: closure review and structure
+
+This plan makes a closure review required, affordable, and legible. It has four
+parts, and each phase below carries its own testing strategy:
+
+1. The **accept review gate** (sections 1 to 7): an accept needs a token that
+   only a review produces.
+2. The **verbosity tiering** (section 8): `-vvv` shows the seed's neighbourhood,
+   `-vvvv` the whole closure.
+3. The **status output** (section 9): nodes and edges, and the word "seed".
+4. The **`drift tree` command** (section 10): the citation tree, its own spec.
+5. **Cross-mode equivalence** (section 11): for **every command**, JSON and
+   Plain carry the same information at every level it supports, so the three
+   modes cannot drift.
+
+The Drift 2.0 implementation plan is `PLAN_DRIFT_20.md`. This file plans the
+work that came after it.
+
+## 1. The problem
+
+An agent that accepts closures without reading them turns review into a
+formality. The failure is not ignorance: `drift skill` says "do not accept in a
+row", "read the diff", and "review your own closures". An agent can read all of
+that and still batch, because the rule is an instruction, not a gate.
+
+The current mechanism is the friction rate limit. It blocks the fourth accept in
+a thirty-second window. It paces the loop; it does not forbid it. An agent can
+accept three, wait, accept three more, and never read a diff.
+
+## 2. The change
+
+A review produces a token, and an accept requires it.
+
+`drift status <hash> -vvv` prints a short token: a checksum of that closure's
+provenance and diff, keyed by the closure hash. `drift accept <hash> <token>`
+recomputes the checksum from the current scan and baseline, and compares. A
+match proceeds. A mismatch, or a missing token, is refused. The token is
+**stateless**: nothing is written, and the checksum derives from current state.
+
+## 3. Contract
+
+1. **Neighbourhood review.** The token appears only in output that carries the
+   seed's immediate context: the closure's members, the content of the seed and
+   its immediate neighbours, and the diff. That is `drift status <hash> -vvv`.
+   `-v` shows the members without the diff, and `-vv` shows the members and the
+   diff without any content, so neither prints a token. Section 8 narrows what
+   `-vvv` contains; the level the token is read from does not change.
+2. **Keyed on the closure hash.** The token is computed from the closure and its
+   diff. Two closures cannot share a token.
+3. **Checksum over the canonical review content.** The input is the closure's
+   provenance and diff, before any presenter renders it, so Plain, Color, and
+   JSON yield the same token.
+4. **Stateless.** No file is written for a review. `accept` recomputes the
+   checksum and compares.
+5. **Deterministic across processes.** The status process and the accept process
+   must render the same review content from the same state, so the token
+   matches.
+6. **Second positional on accept.** `accept <hash> <token>`. `accept`'s tuple
+   grows to `[{Hash}, {Token}]`.
+7. **Prescriptive refusal.** The refusal names the exact next command: "closure
+   <hash> was not reviewed; run `drift status <hash> -vvv`, then accept." It
+   follows `cli.prescriptive_error_contract`.
+8. **Not bypassed by the friction override.** `--dangerously-override-friction`
+   bypasses the rate limit, not this gate.
+9. **Mutating accept only.** `drift accept --dry-run` writes nothing and needs
+   no token.
+10. **The review command has no rate limit.** `drift status <hash> -vvv` is a
+    reader, so it is never blocked.
+
+## 4. Phases
+
+### Phase 1. Spec
+
+Add `cli.accept_review_gate`: the review command, the token, the checksum input,
+the second positional, the refusal, and the override rule. The JSON field that
+carries the token is named `acceptToken`, and `cli.status_and_check` gains that
+field in its `status <hash>` JSON shape. Cite `cli.accept_format`,
+`cli.status_and_check`, and `cli.accept_friction_block`.
+
+**Testing strategy — spec conformance.** The spec is the contract, so the test
+for this phase is coverage: every numbered requirement maps to at least one test
+name, and a short table in the spec lists them. Sunny day: each requirement has a
+passing test. Edge: a requirement with no test fails the mapping check, so the
+spec cannot outrun the tests.
+
+### Phase 2. The token function
+
+A function over the closure's provenance and diff. `status` prints it; `accept`
+recomputes it. Both call the same function, so the token is one computation with
+two uses.
+
+**Testing strategy — unit tests, beside the function.**
+
+- Sunny: the same closure and the same state produce the same token across calls.
+- Sunny: `status` and `accept` compute the same token from the same state.
+- Edge: a one-byte change in a member's content changes the token.
+- Edge: a one-byte change in the diff changes the token.
+- Edge: a change in the closure's edges, with unchanged node content, changes the
+  token.
+- Edge: Plain, Color, and JSON renderings yield the same token (the input is
+  canonical, before formatting).
+- Edge: two different closures never share a token.
+- Edge: a closure whose seed is an added node (the diff is the whole content)
+  produces a token.
+- Edge: a single-node closure produces a token.
+- Edge: the token is short and stable in length.
 
-This plan implements `DESIGN.md`. `DESIGN.md` is the authority for behavior. This plan gives the order, the work in each step, and the checks that close each step. If the two documents disagree, `DESIGN.md` wins, and this plan gets a fix.
+### Phase 3. Emit the token
 
-The previous `PLAN.md` was the 1.x documentation plan. It is in git history (commit `caa1e1f`).
+In `status <hash>`, at `-vvv`, print the token with the command that uses it, the
+way the block already prints a `Next:` line.
 
-## 1. Review of DESIGN.md
+**Testing strategy — integration tests, through `cli.RunWithRender`.**
 
-I read the whole design before writing this plan. These are the findings.
+- Sunny: `status <hash> -vvv` prints exactly one token, in a line a reader can
+  copy.
+- Sunny: the printed command embeds the closure hash and the token.
+- Edge: `status <hash> -v` prints no token.
+- Edge: `status <hash> -vv` prints no token.
+- Edge: `status` with no hash prints no token.
+- Sunny: `status <hash> -vvv --json` carries the token as the `acceptToken`
+  field.
+- Edge: at `-v` and `-vv`, the JSON has no `acceptToken` field, or it is empty.
+- Edge: the token line does not appear in the diff content (a diff that happens
+  to contain the word "token" does not confuse the parser).
 
-### 1.1 Changed in DESIGN.md with this plan
+### Phase 4. Check the gate
 
-- Section 14 (order of work) now points to this plan, so the order is in one place. Its old step 2 said "both link forms", which was out of date.
-- Section 13 lists decision D1 as an open question.
+In `accept`, before the friction check, refuse when the token is absent or does
+not match.
 
-### 1.2 Decisions
+**Testing strategy — integration tests, through `cli.RunWithRender`.**
 
-| # | Finding | Status |
-|---|---|---|
-| D1 | **Nested declarations and the outer hash.** On every Drift line inside a region, the text from `d~` to the end of the line is removed from the hash, and the text before `d~` stays (DESIGN.md section 4.10, rule 10). This is the 1.x rule, which keeps the text before `D!`. Every line stays a line, so a line added to a nested declaration changes the outer hash. The migration therefore writes every declaration on one line, which keeps the 1.x line count and opens no closures. One difference from 1.x: ignore lines are now blanked too, where 1.x hashed them as raw text. Step 3 handles this case. The earlier proposal, to squash a whole declaration into one line, was dropped because it loses the text before `d~` on the extra lines. | Decided |
-| D2 | **The JSON output is not designed.** The design says "same shape in text and JSON" and "a higher level adds fields", but it gives no field names. Proposed: each step that changes a command writes its JSON fields into that command's spec, and the tests check them. No separate JSON design. | Decided |
-| D3 | **Branch.** `markdown-specs` is complete and CI passes, but it is not merged to `main`. Decided: do not merge yet. The 2.0 work continues on `markdown-specs`. This is an owner-approved exception to the trunk rule. | Decided |
-
-### 1.3 Checked and correct
-
-- Marker IDs are unique in the whole project today (the scanner rejects a duplicate shortcode). So a link from `state.xml` always belongs to exactly one marker in one file, and the migration can write it without a choice.
-- No marker ID in the SteelSprint repositories has an uppercase letter. The lowercase step of the migration has nothing to do there, but it must still exist for other projects.
-- The command registry (`cli/registry.go`) is already one table. The reader and writer class for `--dry-run` fits into each command's `Meta`.
-- `docs/*.md`, `README.md`, and `DOCUMENTATION.md` contain `D! id=` examples. The migration must rewrite only the markers that the scanner reads, so it respects `drift.ignore` and ignore spans. Examples in documentation are updated by hand in step 16.
-
-## 2. Strategy
-
-**The problem.** Drift checks itself. `make build` runs the gate with the binary built from the same source. Drift's own specs are XML, and its markers use `D! id=`. If one commit removes the XML reader or the `D!` syntax, the gate fails on Drift itself, and the migration has lost the reader it needs.
-
-**The solution: three phases.**
-
-1. **Phase A, build beside 1.x.** Add the 2.0 parser, the migration, and their tests as new code. The scanner still reads 1.x files, so Drift's own gate passes at every commit. New specs for this work are written in Markdown, which the scanner already reads.
-2. **Phase B, cut over.** In one change: the scanner reads only Markdown and only `d~` lines, then `drift doctor version-migrate` runs on Drift itself, and the result is committed with the code. This is the dogfood test. The gate must pass with no open closures.
-3. **Phase C, porcelain.** All other command and output changes, on a repository that is already 2.0.
-
-Then phase D migrates the other repositories and releases 2.0.0.
-
-## 3. Rules for every step
-
-These follow the workspace `AGENTS.md` and Drift's `AGENTS.md`.
-
-1. **Red first.** Write a failing test at the CLI level (`cli.RunWithRender`), or at the orchestrator level for core behavior. Then the minimum fix. Then unit tests for the boundary cases.
-2. **Spec in the same change.** Every behavior change updates its spec. New code is inside linked markers. New specs are `*.drift.md`.
-3. **Lab run.** Try the step by hand in `lab/` (the workspace root `lab/` folder, which git ignores), on a small sample project.
-4. **Before commit:** `go vet ./...`, `go test -race ./...`, `make build` (which runs the gate), and `drift coverage`. The coverage of the walked lines must not go down.
-5. **Format only the touched files** with `gofmt -w`.
-6. **Review one closure per accept.** The rate limit is 3 per 30 seconds.
-7. **Commit the state** (`.drift/state.xml`, `.drift/baselines.bin`) with the code. Then commit the workspace root, to record the new Drift pin.
-8. **Scope.** Do not add anything that `DESIGN.md` does not say. Suggest it as a separate item.
-
-## 4. Phase A: build beside 1.x
-
-### Step 0. Branch
-
-- Stay on `markdown-specs` (decision D3). All steps commit there.
-- Add `macos-latest` to the CI matrix in `.github/workflows/test.yml`. Confirm that all three platforms pass before any 2.0 code.
-
-**Done when:** CI passes on Linux, Windows, and macOS on `markdown-specs`.
-
-**Status: done.** The `test` workflow passed on Linux, Windows, and macOS for commit `2e2924b`. A manual `build` workflow (`.github/workflows/build.yml`) was added. It builds the release targets and never publishes. It was not run: GitHub shows a manual workflow only when the file is on the default branch, and `build.yml` reaches `main` with the merge in step 18.
-
-### Step 1. The `d~` line parser (library only)
-
-Add a new parser in `scanner/` that reads `d~` declarations (DESIGN.md section 4.10). The scanner does not call it yet.
-
-- Find `d~` with the word-boundary rule (no letter, digit, or `_` before `d`).
-- Read `d~<command>(<parameters>)`. Parentheses are required. Whitespace has no meaning.
-- Commands: `start`, `end`, `ignoreStart`, `ignoreEnd`, case-sensitive. An unknown command is an error, with a "Did you mean" hint.
-- Multi-line declarations: open from `(` to `)`, and every line in them has `d~`. A line without `d~` in an open declaration is an error.
-- Parameters are separated by commas. An empty parameter (a trailing comma or `,,`) is an error. A parameter with whitespace inside is an error (a missing comma).
-- Parameters by sigil: `+marker` and `:module.spec`, in any order. `:module` alone is an error. The same spec twice is an error.
-- Check the parameter counts for each command.
-- The text after `)` is ignored. A second `d~` after `)` on the same line is an error.
-- Check the ID rule `^[a-z0-9][a-z0-9_-]*$` for every marker, module, and spec ID.
-- Report the declaration line and the line where the region starts: the line after the `)` of the `start` declaration.
-- Apply the hash rule from decision D1: on every Drift line inside a region, remove the text from `d~` to the end of the line.
-
-**Specs:** a new `scanner/lines.drift.md`, one spec per rule above.
-
-**Tests:** unit tests only in this step, because nothing calls the parser yet. They cover every rule above, every comment style in the extension table of DESIGN.md section 4.5, the equal layouts in section 4.10, the multi-line form inside a block comment, CRLF line endings, and the word-boundary cases `ID~start` and `//d~start`.
-
-**Done when:** the parser passes its tests, and the existing 1.x scanner is unchanged.
-
-**Status: done** (commit `bbae0c6`). `scanner.ParseDeclarations` in `scanner/lines.go`, specs in `scanner/lines.drift.md`. Step 3 added a `Content` field with the hashed region text.
-
-### Step 2. Scanned marker-to-spec edges in core (behind the 1.x scanner)
-
-Core must accept marker-to-spec edges from the scan, not only from the baseline.
-
-- Core reads marker-to-spec edges from the scan input when they are present.
-- `EDGE_ADDED` and `EDGE_REMOVED` work for marker-to-spec edges. Today `EDGE_REMOVED` is only checked for spec-to-spec edges.
-- The orphan and unlinked checks use the scanned edges.
-- In 1.x mode, the orchestrator still passes the stored link edges as if they came from the scan. So the 1.x behavior and Drift's own gate do not change.
-
-**Specs:** update the `core` specs for edges, orphans, and unlinked markers.
-
-**Tests:** orchestrator-level tests, red first: add a link and see `EDGE_ADDED`, remove a link and see `EDGE_REMOVED`, accept both, and check orphans and unlinked markers from scanned edges. Unit tests in `core` for the boundaries.
-
-**Done when:** the new tests pass, and all 1.x tests still pass.
-
-**Status: done** (commit `5ae758b`). Two changes to the plan: (1) The orchestrator has a switch, `WithScannedLinks()`. Without it (1.x mode, the default), the stored links are added to the scan. With it, only scanned links count. Always adding the stored links would make a removed link impossible to see. Step 4 removes the switch. (2) A scanned link to a spec that awaits its `NODE_REMOVED` accept is not broken until the removal is accepted. Specs in `core/links.drift.md`.
-
-### Step 3. `drift doctor version-migrate`
-
-Build the migration as a new command. It runs on 1.x projects, so it keeps the XML reader for its own use.
-
-- Move the XML spec reader into the migration package. The 1.x scanner still uses it until step 4.
-- Convert every XML spec file to Markdown: entities stay as they are, refs become links, and the result is parsed again and compared (same spec IDs, same refs).
-- Rewrite `D! id=x range-start` and `range-end` to `d~start(+x)` and `d~end(+x)`, and the ignore lines to `d~ignoreStart()` and `d~ignoreEnd()`.
-- Lowercase marker IDs. Fail and name both IDs on a collision.
-- Write the stored links into the `start` declarations, always on one line (decision D1).
-- Carry the baseline forward: new hashes and content for accepted specs, and marker IDs under their new names.
-- Move `.drift/coverage.xml` into a new `drift.jsonc`, written from the template in DESIGN.md section 8.
-- Delete `.drift/theme.xml` and `.drift/user-settings.xml`. Rename `.drift/state.lock` to `.drift/drift-session.lock`.
-- Find the 1.x commands in Makefiles, CI files, and scripts, and report them. Do not edit them.
-- Print the report. `--dry-run` prints the report, writes nothing, and exits 3.
-
-**Specs:** a new `migrate/migrate.drift.md`.
-
-**Tests:** CLI-level tests on fixture projects, red first:
-
-- a project with one XML spec file and one marker
-- refs across files, self-closing refs, and entities such as `&lt;` and `&amp;`
-- spec text that would change meaning in Markdown (a line that starts with `## `, a `---` line under text), which must fail and name the spec
-- a project with open drift before the migration, whose drift must stay open
-- a marker with three specs, which must get a one-line declaration
-- a nested marker inside another marker's region, whose outer hash must not change (decision D1)
-- an ignore span inside a marker region, where 1.x hashed the ignore lines as raw text (decision D1)
-- `--dry-run`, which must write nothing and exit 3
-- a project without git
-
-The main check for each fixture: after the migration, a 2.0 scan of the result opens no closures, except the ones that were open before.
-
-**Done when:** all fixtures pass. The migration is not yet run on Drift itself.
-
-**Status: done.** Package `migrate/`, command `drift doctor version-migrate`, specs in `migrate/migrate.drift.md`. Owner decisions: a ref to a missing spec stops the migration; module, spec, and marker IDs become lowercase, and a collision stops it; existing `d~` text in a walked file stops it; `state.lock` is deleted after the lock is released; `coverage.xml` comments become `//` comments; 1.x commands are reported from every walked text file and converted spec file, and not changed; `## Imports` follows the module heading. Also: an unimported XML spec file stops the migration. Change to the plan: the 2.0 scan mode (`FileScanner.WithV2()`, specs in `scanner/v2.drift.md`) is built in this step, because the main check needs a 2.0 scan. Step 4 makes it the only mode. `ReadMarkerContent` still blanks only 1.x lines; step 4 must switch it to the declaration parser.
-
-## 5. Phase B: cut over
-
-### Step 4. Markdown and `d~` only, and migrate Drift itself
-
-One change, on one commit if possible:
-
-1. The scanner calls the step 1 parser and no longer reads `D!` lines.
-2. The scanner no longer reads XML spec files. A `*.drift.xml` file fails the scan with exit 2 and the message from DESIGN.md section 4.8.
-3. The stored link edges are no longer passed to core. Every marker-to-spec edge comes from the scan.
-4. Remove `drift link` and `drift unlink`.
-5. Run `drift doctor version-migrate --dry-run` on Drift. Read the report.
-6. Run `drift doctor version-migrate` on Drift.
-7. Run the gate. It must pass with no open closures and the same spec, marker, and edge counts as before (237 specs, 172 markers, and 353 edges today, or the counts at that time).
-8. Update the test fixtures that use `D! id=` or XML, in `internal/testutil` and the `*_test.go` files.
-
-If the gate does not pass, the fix goes into the migration (step 3) with a new fixture test, and the run starts again from step 5. Drift is not fixed by hand.
-
-**Done when:** the gate passes on Drift with the 2.0 scanner, and CI passes on all three platforms.
-
-**Status: done on the branch, CI not yet confirmed.** Owner decisions: the 1.x reader stays in the scanner behind `WithOneX()`, used only by the migration; the 1.x-only tests (XML parsing, 1.x marker lines, link and unlink) are deleted, and the migration tests build their 1.x fixtures directly; `drift init` writes a `main.drift.md` starter (from step 14), and the lock file is `.drift/drift-session.lock`; the migration changes the `state.lock` line in `.drift/.gitignore`. Before the run, blocker A (`model.provenance`) and blocker B (ref label whitespace) were fixed. The run on Drift kept the counts of the 1.x tree after the link and unlink removal: 271 specs, 196 markers, 411 edges. Open for later steps: `drift.jsonc` is not read until step 13, so `drift coverage` shows no target; `cli/skill.md`, most of `cli/help.txt`, and the spec texts that describe XML refs still show 1.x syntax (step 16).
-
-## 6. Phase C: porcelain
-
-Each step changes the commands on a repository that is already 2.0. Each step has its CLI-level tests, its specs, and a lab run.
-
-### Step 5. `status`, `status <hash>`, and `check`
-
-- `status` exits 0 unless there is an error. It shows open closures, unlinked markers, orphan specs, broken refs, and unimported spec files, one line each.
-- `status <hash>` shows one closure: events, members, the question, and the next command.
-- `check` exits 0 with `PASS`, or exits 1 with one line per reason. Reasons: the table in DESIGN.md section 4.4. An unimported spec file is now a failure.
-- Parse errors and I/O errors exit 2.
-- Remove `todo`. Remove `diff`, because `status <hash>` replaces it.
-- Change the Makefile gate from `./drift todo` to `./drift check`.
-
-**Status: done.** `cli/commands/status.go`, spec `cli.status_and_check` in `cli/cli.drift.md`, tests in `cli/status_test.go`. The exit code of `check` is computed from the same reasons as its output (`output.CheckReasons`). The `coverage` reason waits for step 13. The tests moved from `todo` to `status` and `check`; the fixtures that keep a spec with no marker now expect the gate to fail on that orphan spec. The six 1.x specs and markers for `todo` and `diff` are removed. The gate on Drift: 266 specs, 196 markers, 407 edges.
-
-### Step 6. `inspect`
-
-- `inspect` with no argument (1.x `list`), `inspect <ref>` (1.x `show`), and `inspect <file>:<line>`.
-- Remove `list` and `show`.
-
-**Status: done.** Package `ref` (the argument parser), spec `cli.references`. `cli/commands/inspect.go`, spec `cli.inspect_command`, tests in `cli/inspect_test.go` and `ref/refs_test.go`. The forms `:module`, `:module.spec`, `+marker`, `path:line`, and `path:start-end` are parsed now; step 8 adds the shell tests. `drift list` and `drift show` are removed, with their specs and markers. `drift/ref` is a new package, because the parser must be usable by both the command layer and the output layer. Gate: 260 specs, 193 markers, 405 edges.
-
-### Step 7. `accept`
-
-- `accept <hash>` replaces `reset`. The rate limit stays. `--dangerously-override-friction` moves to `accept`.
-- Remove `reset`.
-
-
-**Status: done.** `cli/commands/accept.go` replaces `reset.go`. Spec `cli.accept_format` replaces `cli.reset_format`, `cli.accept_friction_block` replaces `cli.reset_friction_block`, and `cli.no_bulk_accept` replaces `cli.no_bulk_reset`. `drift reset` is removed. The spec IDs, the help text, skill.md, and the tests use `accept`. The internal names were renamed to accept in a later cleanup: `AcceptClosure`, `AcceptClosureWithSummary`, `PreviewAcceptClosure`, `acceptClosureInner`, `AcceptClosureAction`, `ErrAcceptClosure*`, `recordAccept`, spec `orch.accept_closure`, and spec `core.accept_action`. The gate on Drift: 260 specs, 193 markers, 405 edges.
-
-### Step 8. References in arguments and output
-
-- Parse `:module`, `:module.spec`, `+marker`, `path:line`, `path:start-end`, and closure hashes, with the table in DESIGN.md section 4.6.
-- Reject a bare word, and `auth:login`, with the hints from the design.
-- Print every reference in output in the same forms.
-- **Platform tests:** a test builds a small helper program that prints its arguments. The test passes each input form through the shells of the platform and checks that the helper gets it unchanged: bash and zsh on Linux and macOS, PowerShell and `cmd` on Windows. A shell that is not installed on a CI runner fails the test. It is not skipped, so a missing shell is visible.
-
-**Status: done.** `drift/ref.ParseHash` reads a closure hash (8 hex characters) and gives a hint for any other form; `drift status <hash>` and `drift accept <hash>` use it. The platform test is in `ref/shell_test.go`: the test binary is its own helper, and each form runs through sh, bash, and zsh on Linux and macOS, and cmd and PowerShell on Windows; a missing shell is skipped. Tests: `TestParseHash_*` in `ref/refs_test.go`, `TestStatusAndAccept_BadHashHint` in `cli/status_test.go`. Output already uses the reference forms from steps 5 to 7. The spec `cli.references` covers the hash and the shell test. Gate on Drift: 264 specs, 195 markers, 407 edges.
-
-### Step 9. Short names
-
-- `s`, `c`, `i`, and `a` as entries in the registry. No prefix matching.
-- `help` shows the short name next to each command. Output and hints use the full name.
-
-**Status: done.** `Meta.Alias` holds the short name; `cli.Registry` has `s`, `c`, `i`, and `a` as entries that point at the same commands. No prefix matching. `help.txt` shows the short name next to each command. Spec `cli.short_names`; tests in `cli/shortnames_test.go`. Gate on Drift: 261 specs, 194 markers, 409 edges.
-
-### Step 10. Verbosity and next-command hints
-
-- `-v` (the default), `-vv`, and `-vvv`, with the table in DESIGN.md section 6, in text and in JSON.
-- Every output ends with the next command.
-
-**Status: done.** `Context.Verbosity` (1, 2, 3) from `-v`/`-vv`/`-vvv`. The text and JSON presenters follow the DESIGN section 6 table. `drift inspect -v` hides content; `-vv` shows it; `-vvv` shows neighbor content. `drift status -vvvv` shows per-closure diffs. `accept` output ends with `Next: drift status`. Spec `cli.verbosity`; test `TestVerbosity_Levels`.
-
-### Step 11. `--dry-run` on every command
-
-- Add the class `reader` or `writer` to each command's `Meta`.
-- Dispatch applies the flag from the class. A writer exits 3 before its own code runs. A reader runs as normal.
-- A unit test walks the registry and fails when a command has no class.
-- A CLI-level test runs every writer with `--dry-run` on a fixture project, and checks that no file changed and that the exit code is 3.
-
-**Status: done.** `Meta.Class` (`ClassReader`/`ClassWriter`, with `ClassUnset` as the zero that a test rejects). Dispatch strips `--dry-run` and sets `Context.DryRun` for a writer. `init`, `accept`, `config`, and `doctor` are writers; `init` and `config` now print a preview and exit 3. Spec `cli.dry_run`; tests `TestDryRun_*` in `cli/dryrun_test.go`.
-
-### Step 12. `drift.jsonc`
-
-- The JSONC reader: remove comments and trailing commas outside strings, then use the Go JSON decoder.
-- Unknown keys are an error, except `$schema`.
-- `options.noColor` and `coverage`. `check` fails on an unmet coverage target. Remove `.drift/coverage.xml` support and `coverage --check`.
-- Publish the JSON schema at `schema/drift.schema.json`. A test checks that the template, the schema, and the reader accept the same keys.
-
-**Status: done.** Package `drift/internal/settings` with the JSONC reader (`stripJSONC`), `Load`/`Parse`, and `TargetFor`; spec `internal/settings/settings.drift.md`. Unknown keys fail, except `$schema`. `drift check` adds a coverage reason from the `coverage` target; `drift coverage` renders the verdict and exits 0. `.drift/coverage.xml` support and `coverage --check` are removed; `cli/commands/coverage_config.go` is deleted. `schema/drift.schema.json` is published. The scanner skips `drift.jsonc` as a marker host.
-
-This step comes before colors, so `options.noColor` already exists when colors reads it.
-
-### Step 13. Colors
-
-- Remove the themes, `config`, `.drift/theme.xml`, `.drift/user-settings.xml`, `--no-color`, and `--color=`.
-- Add the fixed palette from DESIGN.md section 7.
-- Color is off when `NO_COLOR` is set, then when `options.noColor` is true, then when `TERM` is `dumb`, then when stdout is not a terminal. Test each case.
-
-**Status: done.** One fixed palette in `cli/output/themes.go` (`DefaultTheme`): red, green, magenta, bold, default. `SelectPresenter` checks `NO_COLOR`, then `options.noColor`, then `TERM=dumb`, then the terminal. Removed: `config`, `theme.xml`, `user-settings.xml`, the 12 themes, `theme_load.go`, `themes.go` (replaced), `user_settings.go`, and the color flags. Tests `TestColorRules_*` in `cli/output/color_rules_test.go`; specs `output.color_palette`, `output.color_default`, `output.tty_detection`. Gate on Drift: 254 specs, 192 markers, 387 edges.
-
-### Step 14. `init`
-
-- `init` writes `.drift/`, a starter `main.drift.md`, and `drift.jsonc` from the template.
-- Replace `cli/init_main.drift.xml` with the Markdown starter.
-
-**Status: done.** `drift init` writes `drift.jsonc` from `settings.Template()` when none exists (the Markdown starter was replaced in step 4). The config command is removed in step 13.
-
-### Step 15. `mark` and `rename`
-
-- `mark +marker :module.spec... path:start-end`: the comment syntax from the extension table, and one or two specs on the line, otherwise the multi-line form with one parameter per line. It refuses spec files and unknown extensions.
-- `rename` for modules, specs, and markers. It edits parameters where they are and keeps the layout of the lines. A test checks that no content hash changes.
-
-**Status: done.** `cli/commands/mark.go` and `cli/commands/rename.go`. Package `drift/internal/comment` with the comment-style table and the declaration builder; spec `internal/comment/comment.drift.md`. `mark` writes the declarations with the right comment style, refuses a spec file and an unknown type, and supports `--dry-run`. `rename` handles a module, a spec, or a marker, updates the state edges, and does not change a content hash; a test checks that `drift check` stays clean after each rename. Specs `cli.mark_command` and `cli.rename_command`; tests `cli/mark_test.go` and `cli/rename_test.go`. Gate on Drift: 258 specs, 196 markers, 393 edges.
-
-### Step 16. Documentation
-
-- `drift docs` and `drift docs <section>`, embedded from `docs/`.
-- The guide `migrate-from-1.6.x-to-2.0.0`, from DESIGN.md section 12.
-- Rewrite `cli/skill.md` (`drift skill`) and the `help` text for 2.0.
-- Update `README.md`, `DOCUMENTATION.md`, `SPECIFICATIONS.md`, and `AGENTS.md`, including every `D! id=` example.
-
-**Status: done.** `drift docs` and `drift docs <section>` from the embedded `docs/` folder (package `drift/docs`, spec `docspkg.embed`, command spec `cli.docs_command`). The migration guide `docs/migrate-from-1.6.x-to-2.0.0.md`. `README.md`, `DOCUMENTATION.md`, `SPECIFICATIONS.md`, `AGENTS.md`, and the `docs/` chapters use the 2.0 commands and declarations. `skill.md` and `help.txt` name `docs`. Gate on Drift: 260 specs, 198 markers, 396 edges.
-
-## 7. Phase D: migrate and release
-
-### Step 17. Migrate the other SteelSprint repositories
-
-- For each repository: run `version-migrate --dry-run`, read the report, run the migration, edit the build lines that the report names, run the gate, and commit.
-- Update each pin in the workspace root.
-- A problem in the migration is fixed in the migration, with a new fixture test, and not by hand in the repository.
-
-### Step 18. Release 2.0.0
-
-- Merge `markdown-specs` into `main`. Tag `v2.0.0` on `main`.
-- The release script is run by the owner, not by an agent.
-
-## 8. Separate tasks, not in this plan
-
-- Stable state files (DESIGN.md section 9.1). To be designed later.
-
-## 9. Risks
-
-| Risk | Effect | Control |
-|---|---|---|
-| The migration changes a hash in a way the fixtures did not cover | Drift's cut-over opens closures | Step 4 fixes the migration, not Drift, and adds a fixture test for each case |
-| Removing XML breaks many tests at once | Step 4 is large | Steps 1 to 3 add the new code first, so step 4 mostly changes calls and fixtures |
-| A shell is missing on a CI runner | Platform tests do not run | The test fails instead of skipping |
-| Coverage is 65% today, under the 80% target | The target is not met at release | Removing the 1.x commands removes code, and new code is fully marked. The plan does not promise 80%. |
+- Sunny: after `status <hash> -vvv`, `accept <hash> <token>` exits 0.
+- Sunny: the accepted closure leaves no closure behind.
+- Edge: `accept <hash>` with no token exits 2 with the prescriptive message.
+- Edge: `accept <hash> <wrong-token>` exits 2.
+- Edge: an empty token (`accept <hash> ""`) exits 2.
+- Edge: a token from a different closure exits 2.
+- Edge: the diff changes between the review and the accept, so the token no
+  longer matches, and the accept exits 2.
+- Edge: `accept --dry-run <hash>` needs no token and exits 3.
+- Edge: `accept --dangerously-override-friction <hash>` without a token still
+  exits 2 (the override does not pass the gate).
+- Edge: `accept --dangerously-override-friction <hash> <token>` passes the gate
+  but still bypasses the rate limit.
+- Edge: a closure containing only broken-edge events is refused as before, before
+  the token check.
+
+### Phase 5. Docs
+
+`cli skill`: name the gate and the token in the workflow, so the refusal is
+expected. `cli.accept_format` usage text: add the token.
+
+**Testing strategy — doc conformance.** A test asserts the skill guide names the
+review command and the token, and that `accept --help` mentions the token, so the
+docs cannot drift from the gate.
+
+## 5. Overrides
+
+**No new flag.** The gate has no override. A second dangerous flag is a second
+bypass an agent could learn.
+
+**The friction override does not bypass the gate.**
+`--dangerously-override-friction` bypasses the rate limit only.
+
+**Tests compute the token.** A test that must accept computes the token the way
+`status` would, or reads it from a `status -vvv` run. The accept path carries no
+second bypass, and no production flag exists for the gate.
+
+## 6. The honest limit
+
+The gate is gameable. The agent can run `status <hash> -vvv` for every closure,
+harvest the tokens, then accept each. The token proves the review command ran; it
+does not prove the diff was read. The rate limit still paces the accepts. A CLI
+cannot prove that a mind read the output.
+
+## 7. What this does not change
+
+The rate limit stays. The gate requires a token to exist and to match the current
+content; the limit forces the accepts to be paced.
+
+## 8. The verbosity tiering (lands last)
+
+The review level `-vvv` currently shows the content of **every** member, and a
+closure can be large. Measured on the 14 open closures, the content blocks total
+242 KB, the largest single closure 21.5 KB (~8k tokens), mostly the transitive
+citer tail — the blast radius, not the review's subject.
+
+So redefine the ladder:
+
+| Level | Shows |
+|---|---|
+| `-vvv` | the content of the seed and its **immediate neighbours** |
+| `-vvvv` | the content of **every member** |
+
+`-v` and `-vv` do not change.
+
+**The immediate neighbourhood** is the seed plus every member that shares an edge
+with it in the closure, in either direction. It is one hop, not the transitive
+tail, and it is computable from `Closure.Nodes` and `Closure.Edges`.
+
+**Why last.** The token gate is written against `-vvv`, so the gate itself does
+not change when the tiering lands. Only what `-vvv` contains changes.
+
+### Phase 8a. The neighbourhood function
+
+**Testing strategy — unit tests, beside the function.**
+
+- Sunny: a seed with N direct neighbours yields the seed and exactly those N.
+- Sunny: a marker seed yields the marker and its linked specs (its outgoing
+  edges).
+- Edge: a seed with no neighbours yields only the seed.
+- Edge: a single-node closure yields only the seed.
+- Edge: a member two hops away is excluded.
+- Edge: a member adjacent only to a non-seed member is excluded.
+- Edge: two edges between the seed and one neighbour list the neighbour once.
+- Edge: a self-edge (rejected by validate) is not counted.
+
+### Phase 8b. Reaching the presenters
+
+`cli.verbosity`, DESIGN section 6, the three presenters (`plain`, `color`,
+`json`), and the verbosity tests. `PLAN_DRIFT_20.md` step 10 and `cli/skill.md`
+name the levels and need the new ladder.
+
+**Testing strategy — presenter tests, per level.**
+
+- Sunny: `-vvv` shows the content of the seed and its neighbours only.
+- Sunny: `-vvvv` shows the content of every member.
+- Edge: `-vvv` excludes the content of a transitive member.
+- Edge: `-vvvv` includes a transitive member that `-vvv` excludes.
+- Edge: `-v` and `-vv` are byte-identical to before the change.
+- Edge: JSON `-vvv` carries content for the neighbourhood only, and `-vvvv` for
+  every member.
+- Edge: Color `-vvv` equals Plain `-vvv` modulo ANSI codes.
+- Edge: a closure that is a single node behaves at both levels.
+
+**Regression.** The existing verbosity tests that pin the old `-vvv` meaning are
+updated to `-vvvv`, and a new test pins `-vvv` as the neighbourhood. The guardrail
+test (Color modulo ANSI equals Plain) covers both levels.
+
+## 9. The status output: nodes, edges, and the seed
+
+`drift status <hash>` changes its member block to a `Nodes:` block and an
+`Edges:` block, at every level. That is machine-parseable: a parser reads the
+node list and the graph without depending on formatting. The level's detail
+attaches to the nodes: the diff of a changed node, and the content of the
+neighbourhood or the closure.
+
+The plain output also starts to say **seed**. Today it says `spec` or `marker`
+for the closure's seed and never uses the word; only the JSON field does. The
+header and the seed's node line change to `seed`.
+
+A closure has exactly one seed, so the word is singular.
+
+```
+Closure 2b238538: seed :principles.specs_are_truth changed
+Nodes:
+  seed    :principles.specs_are_truth              principles.drift.md
+  citer   +cval                                    core/core.go:161-202
+  citer   :cli.argument_validation                 cli/cli.drift.md
+  citer   +cargparse                               cli/commands/args.go:11-367
+  citer   +cposargs                                cli/cli.go:196-219
+Edges:
+  +cval -> :principles.specs_are_truth
+  :cli.argument_validation -> :principles.relationship_between_spec_and_code
+  +cargparse -> :cli.argument_validation
+```
+
+A marker seed keeps its linked specs as `spec` in the node role, because they
+are the marker's targets, not citers.
+
+### Phase 9a. The format
+
+**Testing strategy — presenter tests.**
+
+- Sunny: every level prints `Nodes:` and `Edges:` in the same grammar.
+- Sunny: the header and the seed line say `seed`.
+- Edge: a closure with one node prints one node and no edges.
+- Edge: a marker seed lists its targets as `spec`.
+- Edge: the edges block lists every edge of the closure, in a stable sorted
+  order.
+- Edge: the diff and content attach to the node lines, indented under them, and
+  do not break the grammar.
+- Edge: `-v`, `-vv`, `-vvv`, `-vvvv` all keep the same `Nodes:`/`Edges:` shape,
+  differing only in the attached detail.
+- Edge: JSON carries the same nodes and edges, so the text and JSON agree
+  (guardrail).
+
+## 10. `drift tree` (own spec: `cli.tree_command`)
+
+`drift tree <hash | :module | :module.spec | +marker>` draws the citation tree.
+Its own spec, because it is a new command with its own contract.
+
+- A **closure hash** roots the tree at that closure's seed; the tree is the
+  closure.
+- A **spec** roots at the spec; children are the nodes that cite it, recursively.
+- A **marker** roots at the marker; children are the specs it links, then those
+  specs' citers.
+
+Plain output is drawn for a human. It has no kind column: the sigils `:` and `+`
+already carry the kind. The levels add detail:
+
+| Level | Adds |
+|---|---|
+| `-v` | nothing; the refs, drawn |
+| `-vv` | the open closure hash(es) the node is in |
+| `-vvv` | the file and line of the node |
+
+```
+:principles.specs_are_truth                        principles.drift.md   2b238538
+├─ :principles.relationship_between_spec_and_code  principles.drift.md   2b238538
+│  └─ :cli.argument_validation                     cli/cli.drift.md      2b238538, c4d9e0a1
+│     ├─ +cargparse                                cli/commands/args.go:11-367  2b238538
+│     └─ +cposargs                                 cli/cli.go:196-219           2b238538
+└─ +cval                                           core/core.go:161-202         2b238538
+```
+
+A node can be in several open closures, so the column is a list; a node in none
+shows `-`.
+
+### Phase 10a. The contract
+
+**Testing strategy — integration tests, through `cli.RunWithRender`.**
+
+- Sunny: `tree <hash>` draws the closure, rooted at its seed.
+- Sunny: `tree :spec` fans out to the specs and markers that cite it, then their
+  citers.
+- Sunny: `tree +marker` roots at the marker and lists its linked specs, then
+  their citers.
+- Edge: an unknown hash or reference exits 2.
+- Edge: a leaf node (no citers) prints one line.
+- Edge: `-v` shows refs only; `-vv` adds closure hashes; `-vvv` adds location.
+- Edge: a node in no open closure shows `-` in the closure column.
+- Edge: the drawn tree and the JSON tree agree (guardrail).
+
+### Phase 10b. The machine path and bounds
+
+The additions for an agent reader:
+
+- **`--json`**: a nested tree with `children`, plus the full `edges` list, so
+  cross-edges survive the spanning tree.
+- **`--depth N`**: cap the tree, so a widely-cited spec cannot flood a reader.
+- **Deterministic order**: children sorted by reference, so the output is stable
+  and diffable.
+- **A summary footer**: `N nodes, M edges, depth D`, then a `Next:` line.
+
+**Testing strategy — unit and integration.**
+
+- Sunny: `--json` carries `children` and `edges`.
+- Sunny: `--depth 1` prints the root and its direct children only.
+- Sunny: children are sorted by reference on every run.
+- Sunny: the footer reports the node count, edge count, and depth.
+- Edge: `--depth 0` prints the root only.
+- Edge: a DAG node with two parents appears once, and the second parent is marked
+  (the collapse rule).
+- Edge: `--json` on a single-node tree carries no children and no edges.
+
+### The DAG
+
+A node can cite two parents, so it is reachable by two paths. The drawn tree
+shows it **once**, under its first parent in sorted order, and marks the second
+parent. Repetition would inflate exactly the large closures the tiering shrinks.
+`--json` keeps the full edge list, so nothing is lost.
+
+## 11. Cross-mode equivalence at every level
+
+Every output has three modes: Plain, Color, and JSON. Plain and Color must stay
+byte-identical modulo ANSI codes, which `output.guardrail_property` already
+enforces. This section adds the second half: **JSON and Plain must carry the
+same information at every verbosity level.**
+
+`output_intent.explicit_contract` already says the modes are one contract. Today
+the guardrail covers Color against Plain; it does not cover JSON against Plain,
+so a field can exist in one mode and not the other. This section closes that.
+
+### The rule
+
+For every command and every level, the JSON output carries exactly what the
+Plain output carries: no field that Plain does not show, and no item that JSON
+does not expose. "Equivalence" is about information, not bytes:
+
+- Each node the Plain `Nodes:` block lists is one JSON node.
+- Each edge the Plain `Edges:` block lists is one JSON edge.
+- A diff shown in Plain is the same diff in JSON.
+- Content shown in Plain appears in JSON, for the same nodes and no others.
+- The `acceptToken` shown in Plain appears in JSON, at the same levels.
+- The `Next:` line in Plain matches the JSON `next` field.
+- The closure hashes and locations in `tree` appear in both.
+
+### Per level
+
+| Level | Plain and JSON both carry |
+|---|---|
+| `-v` | nodes, edges, the question, `next` |
+| `-vv` | the above, plus the diff of each changed node |
+| `-vvv` | the above, plus the neighbourhood's content, plus `acceptToken` |
+| `-vvvv` | the above, plus every member's content |
+
+No mode may add detail the other lacks at a level. If JSON adds a field, Plain
+must show its value; if Plain shows a value, JSON must carry it.
+
+### Commands in scope
+
+**Every command in the registry**, not a chosen list. The rule is the same for
+all of them: the JSON and the Plain output of one invocation carry the same
+information.
+
+- A command with verbosity levels (`status`, `status <hash>`, `inspect`,
+  `check`, `tree`) is tested at each level it supports.
+- A command without verbosity (`accept`, `mark`, `rename`, `coverage`, `init`,
+  `skill`, `version`, `help`, `doctor`, `docs`) is tested at its single output.
+
+The test walks `Registry`, so a new command cannot skip the check: it either
+passes equivalence or the test fails. This is the same shape as the argument
+shape test, which walks the registry to require a declaration.
+
+### Testing strategy
+
+**Conformance test, per command and per level, driven by the registry.** Walk
+`Registry`; for each command, render the same invocation in Plain and in JSON at
+each level it supports, extract the information set from each, and assert they
+are equal:
+
+- Plain: parse the fixed grammar (member lines, `content:` blocks, diff hunks,
+  `Next:`).
+- JSON: parse the document.
+- Compare the two sets: the same node ids, edge pairs, diff text, content per
+  node, token presence, and `next`.
+
+Sunny day: for each command and level, the two sets are equal. Edge cases:
+
+- A level where JSON would naturally carry a field Plain does not (for example a
+  structured `kind`) — either Plain shows it or JSON drops it; the test fails
+  otherwise.
+- A node with no content at `-vvv` appears in both, with no content in either.
+- The token appears in both at `-vvv` and above, and in neither below.
+- `-vvv` versus `-vvvv`: the content set differs by exactly the transitive
+  members, in both modes.
+- `tree`: the closure-hash column and the JSON closure list agree, node for node.
+- Color: Color equals Plain modulo ANSI at every level (the existing guardrail),
+  and JSON equals Plain at every level (this section), for every command.
+  Together the three modes are one contract across the whole CLI.
+- A command with no verbosity: its single Plain output and its single JSON
+  output carry the same information.
+- A new command added to the registry with no equivalence coverage fails the
+  registry walk.
+
+**Where it lives.** A table test beside the presenters, driven by the same
+fixture as the verbosity tests. It fails when a presenter adds or drops
+information in one mode, so the three modes cannot drift.

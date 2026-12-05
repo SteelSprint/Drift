@@ -237,8 +237,11 @@ func TestCLI_DiffSeedLabel(t *testing.T) {
 		t.Fatalf("status <hash>: code=%d out=%s", code, out)
 	}
 	// The seed is the spec. The marker is a citer of the seed.
-	if !strings.Contains(out, "Closure "+hash+": spec :m.a changed") {
+	if !strings.Contains(out, "Closure "+hash+": seed :m.a changed") {
 		t.Fatalf("expected the spec as the seed:\n%s", out)
+	}
+	if !strings.Contains(out, "  seed    :m.a") {
+		t.Fatalf("expected the spec node to be labeled seed:\n%s", out)
 	}
 	if !strings.Contains(out, "  citer   +ca") {
 		t.Fatalf("expected marker +ca as a citer:\n%s", out)

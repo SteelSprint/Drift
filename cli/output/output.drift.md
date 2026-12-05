@@ -77,7 +77,7 @@ Code content displayed in drift inspect, drift status -vv, and drift inspect --v
 
 ## diff_seed_label
 
-In `drift status <hash>`, each member line of a closure names its role: the seed of the closure is `spec` or `marker`, and every node that was pulled in by propagation is `citer`. The rule is uniform in Plain, Color, and JSON (a member of the seed has no `citer` role). See [status and check](../cli.drift.md#status_and_check).
+In `drift status <hash>`, each node line of a closure names its role: a seed is `seed`, the specs that a marker seed links are `spec`, and every node that was pulled in by propagation is `citer`. The header names the seed, or `seeds` with the full list when the closure merged several. The rule is uniform in Plain and Color (a member of the seed has no `citer` role). JSON carries `seed` (the primary), `seeds` (the full list), `members`, and `edges`. See [status and check](../cli.drift.md#status_and_check).
 
 ## change_summary_format
 

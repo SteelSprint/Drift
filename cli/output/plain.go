@@ -582,24 +582,32 @@ func statusClosure(r StatusResult) string {
 	if c == nil {
 		return "Closure " + r.Hash + " not found\n"
 	}
-	seed := seedOf(c)
 	kind := eventWord(c.Events[0].Kind)
 	var b strings.Builder
-	fmt.Fprintf(&b, "Closure %s: %s %s %s\n", c.Hash, kindWord(seed), refOf(seed), kind)
+	seedRefs := make([]string, 0, len(c.Seeds))
 	seeds := map[string]bool{}
-	for _, id := range c.Seeds {
-		seeds[id] = true
-	}
 	linked := map[string]bool{}
-	if isMarkerID(seed) {
-		for _, id := range linkedSpecs(s, seed) {
-			linked[id] = true
+	for _, id := range c.Seeds {
+		seedRefs = append(seedRefs, refOf(id))
+		seeds[id] = true
+		if isMarkerID(id) {
+			for _, specID := range linkedSpecs(s, id) {
+				linked[specID] = true
+			}
 		}
 	}
+	seedLabel := "seed"
+	if len(seedRefs) > 1 {
+		seedLabel = "seeds"
+	}
+	fmt.Fprintf(&b, "Closure %s: %s %s %s\n", c.Hash, seedLabel, strings.Join(seedRefs, ", "), kind)
+	b.WriteString("Nodes:\n")
 	for _, n := range c.Nodes {
 		word, loc := "citer", ""
-		if seeds[n.ID] || linked[n.ID] {
-			word = kindWord(n.ID)
+		if seeds[n.ID] {
+			word = "seed"
+		} else if linked[n.ID] {
+			word = "spec"
 		}
 		if n.IsSpec {
 			loc = specLocation(s, n.ID)
@@ -607,6 +615,17 @@ func statusClosure(r StatusResult) string {
 			loc = markerLocation(s, n.ID)
 		}
 		fmt.Fprintf(&b, "  %-7s %-10s %s\n", word, refOf(n.ID), loc)
+	}
+	b.WriteString("Edges:\n")
+	edges := append([]core.Edge(nil), c.Edges...)
+	sort.Slice(edges, func(i, j int) bool {
+		if edges[i].From != edges[j].From {
+			return edges[i].From < edges[j].From
+		}
+		return edges[i].To < edges[j].To
+	})
+	for _, e := range edges {
+		fmt.Fprintf(&b, "  %s -> %s\n", refOf(e.From), refOf(e.To))
 	}
 	fmt.Fprintf(&b, "Question: %s\n", closureQuestion(s, c))
 	fmt.Fprintf(&b, "  yes → drift accept %s\n", c.Hash)

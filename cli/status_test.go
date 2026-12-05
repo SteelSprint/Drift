@@ -101,10 +101,14 @@ func TestStatus_ClosureShowsQuestion(t *testing.T) {
 		t.Fatalf("code=%d\n%s", code, out)
 	}
 	for _, want := range []string{
-		"Closure " + hash + ": marker +ca changed",
-		"  marker  +ca        code.go:2-3",
+		"Closure " + hash + ": seed +ca changed",
+		"Nodes:",
+		"  seed    +ca        code.go:2-3",
 		"  spec    :m.a       m.drift.md",
 		"  spec    :m.b       m.drift.md",
+		"Edges:",
+		"  +ca -> :m.a",
+		"  +ca -> :m.b",
 		"Question: does the code in +ca still do what :m.a and :m.b say?",
 		"  yes → drift accept " + hash,
 		"  no  → fix the code, then drift accept " + hash,
@@ -112,6 +116,12 @@ func TestStatus_ClosureShowsQuestion(t *testing.T) {
 	} {
 		if !strings.Contains(out, want) {
 			t.Fatalf("status <hash> misses %q:\n%s", want, out)
+		}
+	}
+	jsonOut, _ := cli.RunWithRender([]string{"status", hash, "--json"}, dir, output.JSONPresenter{})
+	for _, want := range []string{`"from":"ca"`, `"to":"m.a"`, `"to":"m.b"`} {
+		if !strings.Contains(jsonOut, want) {
+			t.Fatalf("status <hash> --json misses %q:\n%s", want, jsonOut)
 		}
 	}
 	out, code = runStatus(t, dir, "status", "ffffffff")
@@ -129,10 +139,44 @@ func TestStatus_SpecChangeQuestion(t *testing.T) {
 	out, _ := runStatus(t, dir, "status")
 	hash := closureHash(t, out)
 	out, _ = runStatus(t, dir, "status", hash)
-	for _, want := range []string{"Closure " + hash + ": spec :m.a changed", "Question: does :m.a still describe what +ca does?"} {
+	for _, want := range []string{"Closure " + hash + ": seed :m.a changed", "Question: does :m.a still describe what +ca does?"} {
 		if !strings.Contains(out, want) {
 			t.Fatalf("misses %q:\n%s", want, out)
 		}
+	}
+}
+
+// TestStatus_MergedSeeds pins the header and the node roles when a spec and
+// the marker that links it drift together. The two seeds produce the same
+// closure hash, so the closure merges them (model.provenance), and the header
+// says "seeds".
+func TestStatus_MergedSeeds(t *testing.T) {
+	dir := t.TempDir()
+	for name, content := range testutil.ModuleSpecFiles("m", [2]string{"a", "A."}) {
+		testutil.WriteSpecFile(t, dir, name, content)
+	}
+	testutil.WriteCodeFile(t, dir, "code.go", testutil.MarkerStart("ca", "m.a")+"\nfunc a() {}\n"+testutil.MarkerEnd("ca")+"\n")
+	runStatus(t, dir, "init")
+	out, _ := runStatus(t, dir, "status")
+	acceptLoop(t, func(args ...string) (string, int) { return runStatus(t, dir, args...) }, out)
+	// Change both the spec and the marker in one step.
+	testutil.WriteSpecFile(t, dir, "m.drift.md", "# m\n\n## a\n\nA changed.\n")
+	testutil.WriteCodeFile(t, dir, "code.go", testutil.MarkerStart("ca", "m.a")+"\nfunc a() { changed }\n"+testutil.MarkerEnd("ca")+"\n")
+	out, _ = runStatus(t, dir, "status")
+	hash := closureHash(t, out)
+	out, code := runStatus(t, dir, "status", hash)
+	if code != 0 {
+		t.Fatalf("code=%d\n%s", code, out)
+	}
+	if !strings.Contains(out, "Closure "+hash+": seeds ") {
+		t.Fatalf("a merged closure must say seeds:\n%s", out)
+	}
+	if strings.Count(out, "  seed    ") < 2 {
+		t.Fatalf("a merged closure must label both seeds:\n%s", out)
+	}
+	jsonOut, _ := cli.RunWithRender([]string{"status", hash, "--json"}, dir, output.JSONPresenter{})
+	if !strings.Contains(jsonOut, `"seeds":["+ca",":m.a"]`) {
+		t.Fatalf("JSON must carry both seeds sorted:\n%s", jsonOut)
 	}
 }
 

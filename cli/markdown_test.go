@@ -183,7 +183,7 @@ func TestCLI_MarkdownShowAndDiff(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("status <hash>: code=%d out=%s", code, out)
 	}
-	if !strings.Contains(out, "spec :m.a changed") {
+	if !strings.Contains(out, "seed :m.a changed") {
 		t.Fatalf("status <hash> must name the changed spec:\n%s", out)
 	}
 	out, code = run("check")

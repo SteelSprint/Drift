@@ -3,6 +3,7 @@ package output
 import (
 	"encoding/json"
 	"fmt"
+	"sort"
 	"strings"
 
 	"drift/core"
@@ -514,6 +515,10 @@ func (p JSONPresenter) Status(r StatusResult) string {
 		return marshal(jsonError{Ok: false, Error: "Closure " + r.Hash + " not found", Exit: 2})
 	}
 	seed := seedOf(c)
+	seeds := make([]string, 0, len(c.Seeds))
+	for _, id := range c.Seeds {
+		seeds = append(seeds, refOf(id))
+	}
 	members := make([]jsonMember, 0, len(c.Nodes))
 	for _, n := range c.Nodes {
 		loc := markerLocation(s, n.ID)
@@ -522,12 +527,24 @@ func (p JSONPresenter) Status(r StatusResult) string {
 		}
 		members = append(members, jsonMember{ID: n.ID, Ref: refOf(n.ID), Location: loc})
 	}
+	edges := make([]jsonClosureEdge, 0, len(c.Edges))
+	for _, e := range c.Edges {
+		edges = append(edges, jsonClosureEdge{From: e.From, To: e.To})
+	}
+	sort.Slice(edges, func(i, j int) bool {
+		if edges[i].From != edges[j].From {
+			return edges[i].From < edges[j].From
+		}
+		return edges[i].To < edges[j].To
+	})
 	var cc core.Closure = *c
 	return marshal(jsonClosureStatus{
 		Hash:     c.Hash,
 		Seed:     refOf(seed),
+		Seeds:    seeds,
 		Event:    eventWord(c.Events[0].Kind),
 		Members:  members,
+		Edges:    edges,
 		Question: closureQuestion(s, &cc),
 		Accept:   "drift accept " + c.Hash,
 		Next:     "drift status " + r.Hash + " -vv",
@@ -567,13 +584,15 @@ type jsonMember struct {
 }
 
 type jsonClosureStatus struct {
-	Hash     string       `json:"hash"`
-	Seed     string       `json:"seed"`
-	Event    string       `json:"event"`
-	Members  []jsonMember `json:"members"`
-	Question string       `json:"question"`
-	Accept   string       `json:"accept"`
-	Next     string       `json:"next"`
+	Hash     string            `json:"hash"`
+	Seed     string            `json:"seed"`
+	Seeds    []string          `json:"seeds"`
+	Event    string            `json:"event"`
+	Members  []jsonMember      `json:"members"`
+	Edges    []jsonClosureEdge `json:"edges"`
+	Question string            `json:"question"`
+	Accept   string            `json:"accept"`
+	Next     string            `json:"next"`
 }
 
 type jsonCheck struct {

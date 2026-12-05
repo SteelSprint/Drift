@@ -76,7 +76,10 @@ The plain output also starts to say **seed**. Today it says `spec` or `marker`
 for the closure's seed and never uses the word; only the JSON field does. The
 header and the seed's node line change to `seed`.
 
-A closure has exactly one seed, so the word is singular.
+A closure usually has one seed. It has several when tightly-coupled seeds — a
+spec and the markers that link it, changed together — produce the same closure
+hash and merge. The header then says `seeds` and lists them, and every seed node
+is labeled `seed`.
 
 ```
 Closure 2b238538: seed :principles.specs_are_truth changed
@@ -102,6 +105,7 @@ are the marker's targets, not citers.
 - Sunny: every level prints `Nodes:` and `Edges:` in the same grammar.
 - Sunny: the header and the seed line say `seed`.
 - Edge: a closure with one node prints one node and no edges.
+- Edge: a merged closure says `seeds` and labels every seed node `seed`.
 - Edge: a marker seed lists its targets as `spec`.
 - Edge: the edges block lists every edge of the closure, in a stable sorted
   order.

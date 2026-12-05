@@ -110,17 +110,27 @@ func TestEquivalence_StatusHash(t *testing.T) {
 			}
 		}
 
-		// Token: at -vvv and -vvvv both carry it, below neither does.
+		// Token: at -vvv and -vvvv both carry it, below neither does. Each
+		// invocation mints its own time prefix, so compare the content checksum.
 		if strings.Contains(plain, "drift accept "+hash+" ") != (j.AcceptToken != "") {
 			t.Fatalf("%s: token presence differs: Plain=%v JSON=%q", lvl, strings.Contains(plain, hash+" "), j.AcceptToken)
 		}
-		if j.AcceptToken != "" && !strings.Contains(plain, j.AcceptToken) {
-			t.Fatalf("%s: the JSON token %q is not in the Plain output", lvl, j.AcceptToken)
+		if j.AcceptToken != "" {
+			_, checksum, _ := strings.Cut(j.AcceptToken, "-")
+			if !strings.Contains(plain, checksum) {
+				t.Fatalf("%s: the JSON token checksum %q is not in the Plain output", lvl, checksum)
+			}
 		}
 
-		// Next: the Plain line names the JSON next command.
-		if !strings.Contains(plain, j.Next) {
-			t.Fatalf("%s: Plain does not name the JSON next %q", lvl, j.Next)
+		// Next: the Plain line names the JSON next command. The accept next
+		// embeds the minted token, which differs per invocation, so compare
+		// the command without the token.
+		next := j.Next
+		if j.AcceptToken != "" {
+			next = strings.TrimSpace(strings.Replace(next, j.AcceptToken, "", 1))
+		}
+		if !strings.Contains(plain, next) {
+			t.Fatalf("%s: Plain does not name the JSON next %q", lvl, next)
 		}
 	}
 }

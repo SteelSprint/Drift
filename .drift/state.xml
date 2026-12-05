@@ -13,8 +13,8 @@
     <spec id="ci.test_matrix" hash="f8be1656be929b07ff4bd1873a8b32228a4755a7" filepath=".github/ci.drift.md" line="0"></spec>
     <spec id="cli.accept_format" hash="c7602433ec98367e8d7075564a0e57273b2a5e1b" filepath="cli/cli.drift.md" line="0"></spec>
     <spec id="cli.accept_friction_block" hash="b1d2762fbea8555e7ef8803bbcca21a1d9c884cc" filepath="cli/cli.drift.md" line="0"></spec>
-    <spec id="cli.accept_review_gate" hash="4b0aa6b44f3d704f6a9ff60de961b066cbc9cdaa" filepath="cli/cli.drift.md" line="0"></spec>
-    <spec id="cli.argument_validation" hash="30e83cd5b6888d94e07d6356547c6e6500c0153b" filepath="cli/cli.drift.md" line="0"></spec>
+    <spec id="cli.accept_review_gate" hash="ee43cb7e5ffbc506e409e06e6dd5d2e5dfe202b8" filepath="cli/cli.drift.md" line="0"></spec>
+    <spec id="cli.argument_validation" hash="b93aa81ac55fd4116631bdbc3ba1821279e087e7" filepath="cli/cli.drift.md" line="0"></spec>
     <spec id="cli.command_flag_helpers" hash="67564649035b6d812bb860b8010f7db5a2fe5f9f" filepath="cli/cli.drift.md" line="0"></spec>
     <spec id="cli.command_meta" hash="2f4174285e57e634e7f7a70813b181b5965ab120" filepath="cli/cli.drift.md" line="0"></spec>
     <spec id="cli.complete_command" hash="6afd76cb895c288b8d8524ed937f114be439e92a" filepath="cli/cli.drift.md" line="0"></spec>
@@ -286,9 +286,9 @@
     <spec id="writing.specs_describe_current_state" hash="db6dd98b337447603b782f8927398c998d888633" filepath="writing/writing.drift.md" line="0"></spec>
   </specs>
   <markers>
-    <marker id="auth_login" hash="7de210fca1d1eb940233d8a64b3e5bfac218e56f" filepath="cli/skill.md" line="127" endline="137"></marker>
-    <marker id="cargparse" hash="58a7f92f451999ff824799bf2fb3a633e22e430b" filepath="cli/commands/args.go" line="10" endline="429"></marker>
-    <marker id="ccheck" hash="21f618aaaed2f76e99c65ee9c1adb68c2b8c973c" filepath="cli/commands/status.go" line="82" endline="152"></marker>
+    <marker id="auth_login" hash="7de210fca1d1eb940233d8a64b3e5bfac218e56f" filepath="cli/skill.md" line="129" endline="139"></marker>
+    <marker id="cargparse" hash="083fe4cb477aede5c506dd0c0b03c89015a91f82" filepath="cli/commands/args.go" line="10" endline="438"></marker>
+    <marker id="ccheck" hash="21f618aaaed2f76e99c65ee9c1adb68c2b8c973c" filepath="cli/commands/status.go" line="83" endline="153"></marker>
     <marker id="ccomp" hash="f81903e11a52aa13de8530b819d8ee40bee59c54" filepath="cli/commands/complete.go" line="7" endline="22"></marker>
     <marker id="ccompletion" hash="2e7e910865e984f79e72ff1860e40039aef5c44b" filepath="cli/commands/completion.go" line="12" endline="76"></marker>
     <marker id="ccopy" hash="f236cafb5e9c8b5aa5328669ad2c5cbe47ccbeec" filepath="core/core.go" line="936" endline="973"></marker>
@@ -303,7 +303,7 @@
     <marker id="ceval" hash="c36e578569268292f3692753a88b0c0a1d2942db" filepath="core/core.go" line="346" endline="361"></marker>
     <marker id="cflag" hash="cdb1207fac82035ff46673d2062cea4909bda6c5" filepath="cli/registry.go" line="60" endline="103"></marker>
     <marker id="cflagh" hash="d79863f642ca67a3a924791e73f183739961e97e" filepath="cli/commands/command.go" line="41" endline="64"></marker>
-    <marker id="cgate" hash="b02bd61b7bbdce27451bdfb6d076da4182b67c39" filepath="cli/commands/accept.go" line="80" endline="107"></marker>
+    <marker id="cgate" hash="57df59c6800d54590808efc86bc83a0b5869fc05" filepath="cli/commands/accept.go" line="81" endline="117"></marker>
     <marker id="cglobals" hash="29a570cfbe4ffe8d93c024e5d896e92ad5296cf7" filepath="cli/cli.go" line="316" endline="355"></marker>
     <marker id="chelp" hash="6fda30eecb669c2f568349c589b400ce3e8458ce" filepath="cli/registry.go" line="47" endline="58"></marker>
     <marker id="chelpcmd" hash="a114e0b34cccc4784ff1f2a90a12e9dab6c90e2c" filepath="cli/commands/help.go" line="5" endline="18"></marker>
@@ -318,19 +318,19 @@
     <marker id="clinks" hash="be7df39ffd70546a93be041a0c7799c6d3a495e3" filepath="core/core.go" line="458" endline="472"></marker>
     <marker id="cmark" hash="354c849e6cbcbfe6ac22af828a59d56c5730e5ef" filepath="cli/commands/mark.go" line="12" endline="86"></marker>
     <marker id="cnbr" hash="610f1888e96f354bc865a4505941f59cdb9b05d3" filepath="core/core.go" line="912" endline="934"></marker>
-    <marker id="cnobulk" hash="e194f811b454ebc2e265162d1b108f2bc6694a61" filepath="cli/commands/accept.go" line="34" endline="75"></marker>
+    <marker id="cnobulk" hash="e194f811b454ebc2e265162d1b108f2bc6694a61" filepath="cli/commands/accept.go" line="35" endline="76"></marker>
     <marker id="coreach" hash="31ebb341563d0b2d929ac031efb6ad26a93d05dd" filepath="core/core.go" line="391" endline="456"></marker>
     <marker id="cposargs" hash="15359e16305a2ae0e09f53dfc097e7c0ac36cd83" filepath="cli/cli.go" line="280" endline="310"></marker>
     <marker id="crefs" hash="fa371543a9b474427663866e90900c23bbb41586" filepath="ref/refs.go" line="9" endline="127"></marker>
     <marker id="crefs_hash" hash="0b29d31b05ab336421d3ae6d9affb955070ea75e" filepath="ref/refs.go" line="129" endline="149"></marker>
     <marker id="crename" hash="d6c88f6b3654d9ad233c0a125488f5aee7ed67ff" filepath="cli/commands/rename.go" line="17" endline="330"></marker>
-    <marker id="crfmt" hash="08b63481040325e9c4da762366371417e3635b56" filepath="cli/commands/accept.go" line="16" endline="78"></marker>
+    <marker id="crfmt" hash="08b63481040325e9c4da762366371417e3635b56" filepath="cli/commands/accept.go" line="17" endline="79"></marker>
     <marker id="crfv" hash="4b0e69aea3f710400086b92c76469daa384e5b31" filepath="core/core.go" line="204" endline="303"></marker>
     <marker id="crst" hash="67e288ffc9806fa1326a9df9d0e4b7a9d36a3e5d" filepath="core/core.go" line="474" endline="567"></marker>
     <marker id="crun" hash="c13771e06d87706b58e0015f1837272d0adb0b76" filepath="cli/cli.go" line="31" endline="54"></marker>
     <marker id="cscn" hash="028acbeeae2b06a6508ecc3a008d023e538917f7" filepath="core/core.go" line="305" endline="344"></marker>
     <marker id="cskill" hash="a34b51e2e98f148a9afee76ec71a3688ae5e9dc2" filepath="cli/commands/skill.go" line="11" endline="16"></marker>
-    <marker id="cstatus" hash="066e708d0d465ed49d1e8e14916fd6b8e2a6e284" filepath="cli/commands/status.go" line="14" endline="67"></marker>
+    <marker id="cstatus" hash="05ef679db69a5e027c5524117fab62847fe02107" filepath="cli/commands/status.go" line="15" endline="68"></marker>
     <marker id="cstrip" hash="209620aad4fd4c799bd45690329af275863fb591" filepath="cli/cli.go" line="312" endline="368"></marker>
     <marker id="ctodo" hash="40acdf1f1759f3c23962f56610c98b610227d417" filepath="core/core.go" line="363" endline="389"></marker>
     <marker id="ctree" hash="b59f942299c44bf0ec34ee730c98d1f26744095e" filepath="cli/commands/tree.go" line="10" endline="50"></marker>
@@ -447,7 +447,7 @@
     <marker id="oreg" hash="2e9371eb960b488513f982800f4ea3caa9a5fe55" filepath="cli/registry.go" line="10" endline="45"></marker>
     <marker id="ores" hash="aabbce46879f62061c1c269d9ef5b05587194705" filepath="cli/output/result.go" line="30" endline="199"></marker>
     <marker id="orest" hash="6c0c2897425581ee46a6af5cffcfd6e4c5c41190" filepath="orchestrator/orchestrator.go" line="179" endline="300"></marker>
-    <marker id="orevtoken" hash="b192d35e12ae6fc753613ac4e6a89534d45cb998" filepath="orchestrator/review_token.go" line="12" endline="73"></marker>
+    <marker id="orevtoken" hash="9bb88d3e6c573b3de411eab8fa3aef0ea4e181be" filepath="orchestrator/review_token.go" line="15" endline="108"></marker>
     <marker id="ormrk" hash="4aa8f1554cd437a920354391cd321d0b08285b28" filepath="orchestrator/orchestrator.go" line="468" endline="516"></marker>
     <marker id="orspc" hash="8fbb5e0c1eb8c59f3cd0f53148a5493b71ca378f" filepath="orchestrator/orchestrator.go" line="416" endline="466"></marker>
     <marker id="oscan" hash="65bdef0374ba7435c0665db92a0761549050defa" filepath="orchestrator/orchestrator.go" line="739" endline="782"></marker>
@@ -480,9 +480,9 @@
     <marker id="signorf" hash="f534fb12b58fb71523e8c8c791da7094281187fe" filepath="scanner/scanner.go" line="790" endline="853"></marker>
     <marker id="simpl" hash="1a3c36d4b4eea2d337f2e7f8c94236c860bdd58c" filepath="scanner/scanner.go" line="364" endline="513"></marker>
     <marker id="sint" hash="5bdc53c594f80e7cc67c1f6a71d75d3bd8180d64" filepath="scanner/scanner.go" line="110" endline="154"></marker>
-    <marker id="skillaudit" hash="6a2915f95688a69147f35af718efd9245bea018b" filepath="cli/skill.md" line="546" endline="652"></marker>
-    <marker id="skilldt" hash="442afa678b85c4fff5af59fe8814dc46e786e561" filepath="cli/skill.md" line="347" endline="369"></marker>
-    <marker id="skillmp" hash="6d6b8fa00831a8443dd01b6cc0886acc81ff7f3c" filepath="cli/skill.md" line="182" endline="199"></marker>
+    <marker id="skillaudit" hash="6a2915f95688a69147f35af718efd9245bea018b" filepath="cli/skill.md" line="548" endline="654"></marker>
+    <marker id="skilldt" hash="442afa678b85c4fff5af59fe8814dc46e786e561" filepath="cli/skill.md" line="349" endline="371"></marker>
+    <marker id="skillmp" hash="6d6b8fa00831a8443dd01b6cc0886acc81ff7f3c" filepath="cli/skill.md" line="184" endline="201"></marker>
     <marker id="smark" hash="b915d335fb0f30f7a4594df03212109728b2b5d6" filepath="scanner/scanner.go" line="515" endline="624"></marker>
     <marker id="smdload" hash="67109eb09513580a8e3e4570fba264024d6de746" filepath="scanner/scanner.go" line="266" endline="362"></marker>
     <marker id="smdparse" hash="e91e2d331fc95f3a0be2d94ce4e1567d7f4f11c5" filepath="scanner/markdown.go" line="22" endline="644"></marker>
@@ -494,13 +494,13 @@
     <marker id="sspec" hash="ce1ab0d2fe00d488d3e6d1c7d2e82a83a7f12992" filepath="scanner/scanner.go" line="212" endline="264"></marker>
     <marker id="swrap" hash="055aa3fc0b87dd4f830837ba6e17c10e9162bf13" filepath="scanner/scanner.go" line="417" endline="421"></marker>
     <marker id="sxmld" hash="f049fd082ed1aca4f6a2b2452108f50b619c0a55" filepath="scanner/scanner.go" line="190" endline="210"></marker>
-    <marker id="tassert" hash="0ed5b9fa840ac839c864f379531f75ec4b13b6fe" filepath="internal/testutil/testutil.go" line="47" endline="167"></marker>
-    <marker id="tassert2" hash="4856b1ed744f43fa5b7071e2a31e2d9b82e7fea0" filepath="internal/testutil/testutil.go" line="289" endline="336"></marker>
-    <marker id="tcon" hash="13a849fc29d2a94034f0edd5cc3c2ddad1585eb5" filepath="internal/testutil/testutil.go" line="16" endline="45"></marker>
-    <marker id="tfind" hash="c0a4c8291f3eded3e887f1b08fb5454001bc7d48" filepath="internal/testutil/testutil.go" line="178" endline="198"></marker>
-    <marker id="tfind2" hash="f209aa4a0fbc38841dc3b5788b7b3355e59cc01a" filepath="internal/testutil/testutil.go" line="228" endline="287"></marker>
-    <marker id="tfix" hash="71be837796b8b16bfc29213ff7c0ede4a3244bfd" filepath="internal/testutil/testutil.go" line="200" endline="226"></marker>
-    <marker id="tsha" hash="60bfea33b15176275d3fcf9d9330a99ae6e3fb2b" filepath="internal/testutil/testutil.go" line="169" endline="176"></marker>
+    <marker id="tassert" hash="277e36ee0562c00baa6bb941ff486cb5246af925" filepath="internal/testutil/testutil.go" line="49" endline="180"></marker>
+    <marker id="tassert2" hash="4856b1ed744f43fa5b7071e2a31e2d9b82e7fea0" filepath="internal/testutil/testutil.go" line="302" endline="349"></marker>
+    <marker id="tcon" hash="13a849fc29d2a94034f0edd5cc3c2ddad1585eb5" filepath="internal/testutil/testutil.go" line="18" endline="47"></marker>
+    <marker id="tfind" hash="c0a4c8291f3eded3e887f1b08fb5454001bc7d48" filepath="internal/testutil/testutil.go" line="191" endline="211"></marker>
+    <marker id="tfind2" hash="f209aa4a0fbc38841dc3b5788b7b3355e59cc01a" filepath="internal/testutil/testutil.go" line="241" endline="300"></marker>
+    <marker id="tfix" hash="71be837796b8b16bfc29213ff7c0ede4a3244bfd" filepath="internal/testutil/testutil.go" line="213" endline="239"></marker>
+    <marker id="tsha" hash="60bfea33b15176275d3fcf9d9330a99ae6e3fb2b" filepath="internal/testutil/testutil.go" line="182" endline="189"></marker>
   </markers>
   <edges>
     <edge from="auth_login" to="cli.marker_example"></edge>

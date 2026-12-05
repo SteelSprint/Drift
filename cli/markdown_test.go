@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"drift/cli"
 	"drift/cli/output"
@@ -141,7 +142,9 @@ func reviewToken(t *testing.T, run func(...string) (string, int), hash string) s
 	if len(f) == 0 {
 		t.Fatalf("empty review token for %s:\n%s", hash, out)
 	}
-	return f[0]
+	// Age the token past the minimum review delay, so the test does not sleep
+	// (cli.accept_review_gate, MinReviewElapsed).
+	return testutil.AgeToken(f[0], 2*time.Second)
 }
 
 // acceptReviewed accepts one closure after a review, with its token.

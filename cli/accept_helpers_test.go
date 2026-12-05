@@ -3,6 +3,9 @@ package cli
 import (
 	"strings"
 	"testing"
+	"time"
+
+	"drift/internal/testutil"
 )
 
 // reviewToken runs `status <hash> -vvv` and returns the review token printed in
@@ -23,7 +26,9 @@ func reviewToken(t *testing.T, run func(...string) (string, int), hash string) s
 	if len(f) == 0 {
 		t.Fatalf("empty review token for %s:\n%s", hash, out)
 	}
-	return f[0]
+	// Age the token past the minimum review delay, so the test does not sleep
+	// (cli.accept_review_gate, MinReviewElapsed).
+	return testutil.AgeToken(f[0], 2*time.Second)
 }
 
 // acceptOverride accepts one closure with the friction override and the review

@@ -55,7 +55,9 @@ for ($i=0; $i -lt 8; $i++) {
 A rate limit blocks the 4th accept in a 30-second window. The limit exists
 because agents try the loop above. If you hit the limit, stop and review.
 The review gate is separate: it proves the review command ran, not that you
-read the diff, and the friction override does not bypass it.
+read the diff, and the friction override does not bypass it. The gate also
+refuses an accept that comes less than 500ms after its review, so a collapsed
+review-and-accept does not pass; wait a moment and accept the same token again.
 
 **Review your own closures.** A closure from your own edit in this session
 still needs a review of the diff before the accept. The question is not "did

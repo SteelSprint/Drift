@@ -411,10 +411,19 @@ func kindName(k ArgumentKind) string {
 	}
 }
 
-// isToken reports whether s is a review token: 12 lowercase hex characters,
-// the length ReviewToken returns (cli.accept_review_gate).
+// isToken reports whether s is a minted review token: a 12-hex millisecond
+// mint-time prefix, a '-', then the 12-hex content checksum (cli.accept_review_gate).
 func isToken(s string) bool {
-	if len(s) != 12 {
+	prefix, checksum, found := strings.Cut(s, "-")
+	if !found || len(prefix) != 12 || len(checksum) != 12 {
+		return false
+	}
+	return isLowerHex(prefix) && isLowerHex(checksum)
+}
+
+// isLowerHex reports whether every byte of s is a lowercase hex digit.
+func isLowerHex(s string) bool {
+	if s == "" {
 		return false
 	}
 	for i := 0; i < len(s); i++ {

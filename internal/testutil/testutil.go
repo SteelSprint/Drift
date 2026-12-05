@@ -7,7 +7,9 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strings"
 	"testing"
+	"time"
 
 	"drift/core"
 	"drift/statestore"
@@ -45,6 +47,17 @@ func NewRef(fromSpec, toSpec string) core.Edge {
 // d~end(+tcon)
 
 // d~start(+tassert, :testutil.assertions)
+
+// AgeToken returns a review token whose mint-time prefix is moved back by d,
+// so a test can accept a review without waiting. The content checksum is
+// unchanged. See cli.accept_review_gate (MinReviewElapsed).
+func AgeToken(tok string, d time.Duration) string {
+	_, checksum, ok := strings.Cut(tok, "-")
+	if !ok {
+		return tok
+	}
+	return fmt.Sprintf("%012x-%s", time.Now().Add(-d).UnixMilli(), checksum)
+}
 
 func AssertNoError(t *testing.T, err error) {
 	t.Helper()

@@ -2,6 +2,7 @@ package orchestrator_test
 
 import (
 	"testing"
+	"time"
 
 	"drift/core"
 	"drift/orchestrator"
@@ -67,5 +68,41 @@ func TestReviewToken(t *testing.T) {
 	}
 	if got := orchestrator.ReviewToken(shuffled, diffs("A changed.")); got != base {
 		t.Fatalf("token must not depend on slice order: %s != %s", got, base)
+	}
+}
+
+// TestMintReviewToken pins the minted token of cli.accept_review_gate: a
+// millisecond mint-time prefix, then the content checksum. SplitReviewToken
+// recovers the mint time and the checksum.
+func TestMintReviewToken(t *testing.T) {
+	closure := core.Closure{Hash: "be89d414", Seeds: []string{"m.a"}, Nodes: []core.NodeRef{{ID: "m.a", IsSpec: true}}}
+	at := time.UnixMilli(1733400000123)
+	tok := orchestrator.MintReviewToken(closure, nil, at)
+
+	got, checksum, ok := orchestrator.SplitReviewToken(tok)
+	if !ok {
+		t.Fatalf("SplitReviewToken(%q) reported not minted", tok)
+	}
+	if !got.Equal(at) {
+		t.Fatalf("mint time = %v, want %v", got, at)
+	}
+	if want := orchestrator.ReviewToken(closure, nil); checksum != want {
+		t.Fatalf("checksum = %q, want %q", checksum, want)
+	}
+
+	// The mint time changes the token; the content checksum does not.
+	other := orchestrator.MintReviewToken(closure, nil, at.Add(time.Second))
+	if _, gotChecksum, _ := orchestrator.SplitReviewToken(other); gotChecksum != checksum {
+		t.Fatal("the mint time must not change the content checksum")
+	}
+	if other == tok {
+		t.Fatal("a different mint time must change the token")
+	}
+
+	// A malformed token is reported as not minted.
+	for _, bad := range []string{"", "abc", "zzzzzzzzzzzz-0123456789ab", "0123456789ab"} {
+		if _, _, ok := orchestrator.SplitReviewToken(bad); ok {
+			t.Fatalf("SplitReviewToken(%q) must report not minted", bad)
+		}
 	}
 }

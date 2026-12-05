@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 
 	"drift/cli/output"
 	"drift/internal/settings"
@@ -47,7 +48,7 @@ func (c StatusCommand) Run(ctx Context) (output.Result, int) {
 	if ctx.Verbosity >= 3 {
 		for i := range state.Closures {
 			if state.Closures[i].Hash == hash {
-				res.AcceptToken = orchestrator.ReviewToken(state.Closures[i], diffs)
+				res.AcceptToken = orchestrator.MintReviewToken(state.Closures[i], diffs, time.Now())
 				break
 			}
 		}

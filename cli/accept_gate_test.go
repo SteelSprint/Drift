@@ -3,6 +3,7 @@ package cli_test
 import (
 	"strings"
 	"testing"
+	"time"
 
 	"drift/internal/testutil"
 )
@@ -44,6 +45,30 @@ func TestAcceptReviewGate(t *testing.T) {
 	token := reviewToken(t, run, hash)
 	if out, code := run("accept", "--dangerously-override-friction", hash, token); code != 0 {
 		t.Fatalf("a reviewed accept must proceed: code=%d\n%s", code, out)
+	}
+}
+
+// TestAcceptReviewGate_MinElapsed pins the speed bump: a token accepted in the
+// same instant as its review is refused, and the same token passes after the
+// minimum delay (cli.accept_review_gate).
+func TestAcceptReviewGate_MinElapsed(t *testing.T) {
+	_, run, hash := gateProject(t)
+	out, code := run("status", hash, "-vvv")
+	if code != 0 {
+		t.Fatalf("status: code=%d\n%s", code, out)
+	}
+	p := "drift accept " + hash + " "
+	i := strings.Index(out, p)
+	if i < 0 {
+		t.Fatalf("no token in:\n%s", out)
+	}
+	fresh := strings.Fields(out[i+len(p):])[0]
+	if out, code := run("accept", "--dangerously-override-friction", hash, fresh); code != 2 || !strings.Contains(out, "just now") {
+		t.Fatalf("a fresh review must not be accepted at once: code=%d\n%s", code, out)
+	}
+	aged := testutil.AgeToken(fresh, 2*time.Second)
+	if out, code := run("accept", "--dangerously-override-friction", hash, aged); code != 0 {
+		t.Fatalf("the same review after the delay must be accepted: code=%d\n%s", code, out)
 	}
 }
 

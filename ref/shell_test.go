@@ -1,8 +1,10 @@
 package ref
 
 import (
+	"io"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"runtime"
 	"strings"
 	"testing"
@@ -64,7 +66,7 @@ func TestShellPassesReferences(t *testing.T) {
 			continue
 		}
 		for _, form := range forms {
-			cmdline := quoteFor(helper, sh.name) + " " + quoteFor(form, sh.name)
+			cmdline := commandLine(helper, form, sh.name)
 			args := append(append([]string{}, sh.args...), cmdline)
 			cmd := exec.Command(sh.prog, args...)
 			cmd.Env = append(os.Environ(), "DRIFT_SHELL_HELPER=1")
@@ -79,6 +81,19 @@ func TestShellPassesReferences(t *testing.T) {
 			}
 		}
 	}
+}
+
+// commandLine builds the shell command that runs helper with one form.
+// PowerShell treats a quoted first word as an expression unless the call
+// operator & comes first. Use & only when the helper itself was quoted, so a
+// path with no space stays the plain form that Windows CI already proved.
+func commandLine(helper, form, shell string) string {
+	h := quoteFor(helper, shell)
+	line := h + " " + quoteFor(form, shell)
+	if shell == "powershell" && h != helper {
+		return "& " + line
+	}
+	return line
 }
 
 // quoteFor quotes s for the given shell when it contains a character the
@@ -144,5 +159,66 @@ func TestQuoteFor(t *testing.T) {
 		if got := quoteFor(c.in, c.shell); got != c.want {
 			t.Errorf("quoteFor(%q, %q) = %q, want %q", c.in, c.shell, got, c.want)
 		}
+	}
+	helper := `C:\Users\a b\ref.test.exe`
+	if got, want := commandLine(helper, ":auth", "powershell"), "& \""+helper+"\" :auth"; got != want {
+		t.Errorf("powershell spaced helper: got %q want %q", got, want)
+	}
+	if got, want := commandLine(helper, ":auth", "cmd"), `"`+helper+`" :auth`; got != want {
+		t.Errorf("cmd spaced helper: got %q want %q", got, want)
+	}
+	if got, want := commandLine(`C:\no\space.exe`, ":auth", "powershell"), `C:\no\space.exe :auth`; got != want {
+		t.Errorf("powershell plain helper: got %q want %q", got, want)
+	}
+}
+
+// TestShellPassesReferenceFromSpacedPath runs one form through each Windows
+// shell from a helper path that contains a space. The normal shell test uses
+// the Go cache path, which has no space, so it cannot see this case.
+func TestShellPassesReferenceFromSpacedPath(t *testing.T) {
+	if runtime.GOOS != "windows" {
+		t.Skip("a spaced helper path is a Windows shell case")
+	}
+	dir := filepath.Join(t.TempDir(), "has space")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	helper := filepath.Join(dir, filepath.Base(os.Args[0]))
+	copyFile(t, os.Args[0], helper)
+	for _, sh := range shells() {
+		if _, err := exec.LookPath(sh.prog); err != nil {
+			t.Fatalf("%s not found: %v", sh.name, err)
+		}
+		cmdline := commandLine(helper, ":auth", sh.name)
+		args := append(append([]string{}, sh.args...), cmdline)
+		cmd := exec.Command(sh.prog, args...)
+		cmd.Env = append(os.Environ(), "DRIFT_SHELL_HELPER=1")
+		out, err := cmd.Output()
+		if err != nil {
+			t.Fatalf("%s %q: %v", sh.name, cmdline, err)
+		}
+		if got := strings.TrimRight(string(out), "\r\n"); got != ":auth" {
+			t.Fatalf("%s: form reached the program as %q", sh.name, got)
+		}
+	}
+}
+
+func copyFile(t *testing.T, src, dst string) {
+	t.Helper()
+	in, err := os.Open(src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer in.Close()
+	out, err := os.OpenFile(dst, os.O_CREATE|os.O_WRONLY, 0o755)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := io.Copy(out, in); err != nil {
+		out.Close()
+		t.Fatal(err)
+	}
+	if err := out.Close(); err != nil {
+		t.Fatal(err)
 	}
 }

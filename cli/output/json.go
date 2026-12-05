@@ -812,3 +812,19 @@ func treeNodeToJSON(n *TreeNode, verbosity int) jsonTreeNode {
 }
 
 // d~end(+ojsontree)
+
+// d~start(+ojsoncomp, :cli.complete_command)
+// Complete renders `drift complete` in JSON: the candidate list.
+func (p JSONPresenter) Complete(r CompleteResult) string {
+	list := r.Candidates
+	if list == nil {
+		list = []string{}
+	}
+	return marshal(jsonComplete{Candidates: list})
+}
+
+type jsonComplete struct {
+	Candidates []string `json:"candidates"`
+}
+
+// d~end(+ojsoncomp)

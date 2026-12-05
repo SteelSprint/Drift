@@ -128,6 +128,16 @@ Exit code 0 when the project is read. Exit 2 for a reference that is not well fo
 
 Markers cannot be cited, so the closure of a marker stops at the markers it links (see [model.provenance](../model.drift.md#provenance)). `drift inspect` replaces `drift list` and `drift show`. `drift list` is `drift inspect` with no argument. `drift show <id>` is `drift inspect :module.spec` or `drift inspect +marker`. The verbosity levels (`-v`, `-vv`, `-vvv`) come in step 10 of `PLAN.md`.
 
+## complete_command
+
+`drift complete -- <words...>` reads the words of a command line before the cursor and prints the tokens that fit the last position, one per line, sorted. It is the candidate source for shell completion: the shell calls it on Tab and inserts the chosen token, so a human types a prefix and the shell supplies the exact token. The command is hidden (it is not in the [help](#help) table), read-only, and takes no lock, because it runs on every Tab.
+
+The last word is the partial to filter by; the words before it decide the position. The position maps to a kind, from the target command's [argument shape](#argument_validation): a closure `Hash` after `status` or `accept`; a `:module`, `:module.spec`, or `+marker` after `inspect` or `tree`; a `:module.spec` or `+marker` after `mark`. The candidates are the open closure hashes, the spec IDs, the marker IDs, and the module names. A partial filters the candidates by prefix, and an empty partial lists them all. The command never guesses and never errors on a partial: an unknown command, a position with no candidates, or a partial that matches nothing prints nothing and exits 0, so the shell shows no noise.
+
+## completion_command
+
+`drift completion <shell>` prints the registration script for one shell: `bash`, `zsh`, `fish`, or `powershell`. The script registers one function that calls the candidate helper with the words on the line and writes the result into the shell's candidate variable. `drift completion` with no shell, or an unknown shell, is an error with exit 2 that lists the shells. `cmd.exe` has no completion, so it is not offered. The tool's own arguments stay exact: the shell fills in the full token, so a script and an agent never see a pattern.
+
 ## tree_command
 
 `drift tree <hash | :module | :module.spec | +marker>` draws the citation tree of one node, so a reader sees the shape of a closure instead of a flat member list. The direction is toward the [citer](../model.drift.md#provenance), so the tree shows the blast radius of the seed. A closure hash roots the tree at the closure's seed, and the tree is the closure. A spec roots at the spec, and its children are the nodes that cite it, recursively. A marker roots at the marker, and its children are the specs it links, then those specs' citers. A node reachable by more than one path is drawn once, under its first parent in sorted child order, and a later occurrence is a leaf `...`, which marks that its branch is printed at the node's first position, so the tree stays finite and small.

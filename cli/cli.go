@@ -89,6 +89,13 @@ func RunWithRender(args []string, dir string, presenter output.Presenter) (strin
 		return presenter.Text(output.TextResult{Text: help}), 0
 	}
 
+	// `drift complete -- <words>` passes the shell's words verbatim: skip the
+	// flag check and the argument parse, and hand the words to the command. See
+	// cli.complete_command.
+	if args[0] == "complete" {
+		return runComplete(args, dir, presenter)
+	}
+
 	if msg, bad := rejectUnknownFlags(args); bad {
 		return presenter.Error(output.ErrorResult{Message: msg, Exit: 2}), 2
 	}
@@ -188,6 +195,37 @@ func RunWithRender(args []string, dir string, presenter output.Presenter) (strin
 
 	result, code := cmd.Run(ctx)
 	return output.Render(presenter, result), code
+}
+
+// context after the word `--`. It is the raw words the shell passed, for
+// completion.
+func completeWords(args []string) []string {
+	for i, a := range args {
+		if a == "--" {
+			return args[i+1:]
+		}
+	}
+	return nil
+}
+
+// runComplete runs `drift complete` directly: it opens the session, reads the
+// state, and renders the candidates. It never errors, so the shell shows no
+// noise (cli.complete_command).
+func runComplete(args []string, dir string, presenter output.Presenter) (string, int) {
+	stateStore := statestore.NewFileStateStore(dir)
+	scn := scanner.NewFileScanner(dir)
+	orch := orchestrator.NewOrchestrator(stateStore, scn, statestore.NewBaselineStore())
+	sess, err := fileio.Begin(dir)
+	if err != nil {
+		return output.Render(presenter, output.CompleteResult{}), 0
+	}
+	defer sess.Close()
+	state, err := orch.Todo(sess)
+	if err != nil {
+		return output.Render(presenter, output.CompleteResult{}), 0
+	}
+	cands := output.CompleteCandidates(state, completeWords(args))
+	return output.Render(presenter, output.CompleteResult{Candidates: cands}), 0
 }
 
 // d~end(+cdisp)

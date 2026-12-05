@@ -34,6 +34,8 @@ type Context struct {
 	DryRun bool // --dry-run was given; a writer must write nothing and exit 3
 	// Verbosity is 1 by default, 2 for -vv, 3 for -vvv, and 4 for -vvvv.
 	Verbosity int
+	// CompleteWords is the raw command line after `--`, for `drift complete`.
+	CompleteWords []string
 }
 
 // d~start(+cflagh, :cli.command_flag_helpers)
@@ -111,6 +113,9 @@ type Meta struct {
 	// Args is the positional-argument contract, enforced by the dispatcher
 	// before Run.
 	Args InputSpec
+	// Hidden keeps the command out of the help table and the short-name list,
+	// for a command that exists for a tool rather than a human.
+	Hidden bool
 }
 
 // Version is the build version string, set by main.go via ldflags before any

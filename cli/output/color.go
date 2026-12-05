@@ -418,3 +418,12 @@ func (p ColorPresenter) Tree(r TreeResult) string {
 }
 
 // d~end(+ocoltree)
+
+// d~start(+ocolcompp, :cli.complete_command)
+// Complete renders `drift complete`. The layout is the Plain layout; the shell
+// reads the raw tokens, so no color is added.
+func (p ColorPresenter) Complete(r CompleteResult) string {
+	return PlainPresenter{}.Complete(r)
+}
+
+// d~end(+ocolcompp)

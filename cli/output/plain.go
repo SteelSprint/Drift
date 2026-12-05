@@ -1273,3 +1273,16 @@ func treeLine(r TreeResult, n *TreeNode) string {
 }
 
 // d~end(+otree)
+
+// d~start(+ocompp, :cli.complete_command)
+// Complete renders `drift complete`: one candidate per line. An empty list
+// renders nothing, so a shell shows no noise.
+func (p PlainPresenter) Complete(r CompleteResult) string {
+	var b strings.Builder
+	for _, c := range r.Candidates {
+		b.WriteString(c + "\n")
+	}
+	return b.String()
+}
+
+// d~end(+ocompp)

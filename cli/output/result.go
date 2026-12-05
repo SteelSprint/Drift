@@ -111,7 +111,14 @@ type TreeResult struct {
 func (StatusResult) isResult()  {}
 func (CheckResult) isResult()   {}
 func (InspectResult) isResult() {}
+// CompleteResult carries the candidate tokens of `drift complete`. The
+// presenter prints one per line.
+type CompleteResult struct {
+	Candidates []string
+}
+
 func (TreeResult) isResult()    {}
+func (CompleteResult) isResult() {}
 
 // ChangeSummaryResult carries a ChangeSummary for dry-run preview or
 // post-apply printing. When Preview is true, presenters render a

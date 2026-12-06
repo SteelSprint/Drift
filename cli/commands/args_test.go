@@ -162,6 +162,31 @@ func TestSubcommands(t *testing.T) {
 	}
 }
 
+// TestTuple_WrongKindRejected pins that a slot rejects an argument of the
+// wrong kind (a hash slot must not take a spec reference).
+func TestTuple_WrongKindRejected(t *testing.T) {
+	for _, spec := range []InputSpec{
+		{Args: Tuple{Slots: []Slot{{Kind: KindHash}}}},
+		{Args: Tuple{Slots: []Slot{{Kind: KindSpec}}}},
+		{Args: Tuple{Slots: []Slot{{Kind: KindModule}}}},
+	} {
+		if _, err := spec.Parse([]string{"not-valid-for-any-of-them"}); err == nil {
+			t.Errorf("a bare word must not fill kind %v", spec.Args.(Tuple).Slots[0].Kind)
+		}
+	}
+}
+
+// TestSubcommands_ExtraArgRejected pins that a subcommand with a fixed shape
+// rejects an extra argument.
+func TestSubcommands_ExtraArgRejected(t *testing.T) {
+	subs := InputSpec{Args: Subcommands{
+		{Name: "version-migrate", Args: InputSpec{Args: Tuple{}}},
+	}}
+	if _, err := subs.Parse([]string{"version-migrate", "extra"}); err == nil {
+		t.Error("version-migrate must reject an extra argument")
+	}
+}
+
 func TestParsed_GettersAreBoundsSafe(t *testing.T) {
 	p := &Parsed{}
 	if p.Len() != 0 {

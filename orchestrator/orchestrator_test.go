@@ -351,6 +351,68 @@ func edgePresent(edges []core.Edge, from, to string) bool {
 	return false
 }
 
+// specPresent reports whether a spec with the given ID exists.
+func specPresent(specs []core.Spec, id string) bool {
+	for _, s := range specs {
+		if s.ID == id {
+			return true
+		}
+	}
+	return false
+}
+
+// markerPresent reports whether a marker with the given ID exists.
+func markerPresent(markers []core.Marker, id string) bool {
+	for _, m := range markers {
+		if m.ID == id {
+			return true
+		}
+	}
+	return false
+}
+
+// findSpecHash returns the baseline hash of a spec, or "" when it is absent.
+func findSpecHash(specs []core.Spec, id string) string {
+	for _, s := range specs {
+		if s.ID == id {
+			return s.Hash
+		}
+	}
+	return ""
+}
+
+// findMarkerHash returns the baseline hash of a marker, or "" when absent.
+func findMarkerHash(markers []core.Marker, id string) string {
+	for _, m := range markers {
+		if m.ID == id {
+			return m.Hash
+		}
+	}
+	return ""
+}
+
+// assertNoEmptySpecHashes fails when a baseline spec carries the empty-hash
+// sentinel. That sentinel means "seen in the scan, not accepted"; it must
+// never be written to the record. See orch.accept_closure.
+func assertNoEmptySpecHashes(t *testing.T, specs []core.Spec) {
+	t.Helper()
+	for _, s := range specs {
+		if s.Hash == "" {
+			t.Fatalf("baseline holds spec %q with an empty hash (an unaccepted node was written to the record): %+v", s.ID, specs)
+		}
+	}
+}
+
+// assertNoEmptyMarkerHashes is assertNoEmptySpecHashes for markers.
+func assertNoEmptyMarkerHashes(t *testing.T, markers []core.Marker) {
+	t.Helper()
+	for _, m := range markers {
+		if m.Hash == "" {
+			t.Fatalf("baseline holds marker %q with an empty hash (an unaccepted node was written to the record): %+v", m.ID, markers)
+		}
+	}
+}
+
 // TestOrchestrator_Todo_NewSpecAdded: spec appears in scan only → closure with NODE_ADDED event.
 func TestOrchestrator_Todo_NewSpecAdded(t *testing.T) {
 	store := &fakeStateStore{state: statestore.State{}} // empty baseline
@@ -385,6 +447,253 @@ func TestOrchestrator_AcceptClosure_NewSpecAdded(t *testing.T) {
 
 	if len(store.state.Specs) != 1 || store.state.Specs[0].Hash != "hash-a" {
 		t.Fatalf("baseline not established: %+v", store.state.Specs)
+	}
+}
+
+// TestOrchestrator_AcceptClosure_PreservesPendingNodeAdded: resetting closure
+// A must not write a never-reviewed NEW node from closure B into the baseline.
+// The baseline is the accepted set. If a NODE_ADDED node enters it early, then
+// abandoning the addition yields a phantom NODE_REMOVED closure.
+// See orch.accept_closure (one closure per accept).
+func TestOrchestrator_AcceptClosure_PreservesPendingNodeAdded(t *testing.T) {
+	s1 := testutil.NewSpec("m.s1", "old1")
+	s2 := testutil.NewSpec("m.s2", "s2")
+	s3 := testutil.NewSpec("m.s3", "s3")
+	store := &fakeStateStore{state: statestore.State{
+		Specs: []core.Spec{s1, s2, s3},
+	}}
+	scanS1 := testutil.NewSpec("m.s1", "new1") // closure A: NODE_CHANGED
+	newSpec := testutil.NewSpec("m.s4", "s4")  // closure B: NODE_ADDED
+	sc := &fakeScanner{result: scanner.ScanResult{
+		Specs: []core.Spec{scanS1, s2, s3, newSpec},
+	}}
+	orch := orchestrator.NewOrchestrator(store, sc, nil)
+
+	state, err := orch.Todo(nil)
+	testutil.AssertNoError(t, err)
+	aClosure := testutil.FindClosureContainingNode(t, state, "m.s1")
+	bClosure := testutil.FindClosureContainingNode(t, state, "m.s4")
+	if aClosure.Hash == bClosure.Hash {
+		t.Fatal("closures A and B should be distinct")
+	}
+
+	if _, err := orch.AcceptClosure(nil, aClosure.Hash); err != nil {
+		t.Fatalf("AcceptClosure(A): %v", err)
+	}
+
+	if specPresent(store.state.Specs, "m.s4") {
+		t.Fatalf("reset(A) wrote pending NODE_ADDED m.s4 into the baseline: %+v", store.state.Specs)
+	}
+	assertNoEmptySpecHashes(t, store.state.Specs)
+
+	// Abandon the addition: a later scan without m.s4 must be clean.
+	sc.result = scanner.ScanResult{Specs: []core.Spec{scanS1, s2, s3}}
+	state2, err := orch.Todo(nil)
+	testutil.AssertNoError(t, err)
+	testutil.AssertClosureCount(t, state2, 0)
+}
+
+// TestOrchestrator_AcceptClosure_PreservesPendingMarkerAdded: the marker
+// counterpart. Resetting A must not write a never-reviewed new marker from
+// closure B into the baseline.
+func TestOrchestrator_AcceptClosure_PreservesPendingMarkerAdded(t *testing.T) {
+	s1 := testutil.NewSpec("m.s1", "old1")
+	s2 := testutil.NewSpec("m.s2", "s2")
+	m1 := testutil.NewMarker("c1", "1")
+	link1 := testutil.NewLink("m.s1", "c1")
+	store := &fakeStateStore{state: statestore.State{
+		Specs:   []core.Spec{s1, s2},
+		Markers: []core.Marker{m1},
+		Edges:   []core.Edge{link1},
+	}}
+	scanS1 := testutil.NewSpec("m.s1", "new1") // closure A: NODE_CHANGED
+	m2 := testutil.NewMarker("c2", "2")        // closure B: NODE_ADDED marker
+	link2 := testutil.NewLink("m.s2", "c2")
+	sc := &fakeScanner{result: scanner.ScanResult{
+		Specs:   []core.Spec{scanS1, s2},
+		Markers: []core.Marker{m1, m2},
+		Edges:   []core.Edge{link1, link2},
+	}}
+	orch := orchestrator.NewOrchestrator(store, sc, nil)
+
+	state, err := orch.Todo(nil)
+	testutil.AssertNoError(t, err)
+	aClosure := testutil.FindClosureContainingNode(t, state, "m.s1")
+
+	if _, err := orch.AcceptClosure(nil, aClosure.Hash); err != nil {
+		t.Fatalf("AcceptClosure(A): %v", err)
+	}
+	if markerPresent(store.state.Markers, "c2") {
+		t.Fatalf("reset(A) wrote pending NODE_ADDED marker c2 into the baseline: %+v", store.state.Markers)
+	}
+	assertNoEmptyMarkerHashes(t, store.state.Markers)
+}
+
+// TestOrchestrator_AcceptClosure_DoesNotSyncOtherNodeHashes: accepting closure
+// A leaves closure B's node hash at its baseline value, never the scan value.
+func TestOrchestrator_AcceptClosure_DoesNotSyncOtherNodeHashes(t *testing.T) {
+	s1 := testutil.NewSpec("m.s1", "old1")
+	s2 := testutil.NewSpec("m.s2", "old2")
+	store := &fakeStateStore{state: statestore.State{Specs: []core.Spec{s1, s2}}}
+	scanS1 := testutil.NewSpec("m.s1", "new1")
+	scanS2 := testutil.NewSpec("m.s2", "new2") // closure B: NODE_CHANGED
+	sc := &fakeScanner{result: scanner.ScanResult{Specs: []core.Spec{scanS1, scanS2}}}
+	orch := orchestrator.NewOrchestrator(store, sc, nil)
+
+	state, err := orch.Todo(nil)
+	testutil.AssertNoError(t, err)
+	aClosure := testutil.FindClosureContainingNode(t, state, "m.s1")
+
+	if _, err := orch.AcceptClosure(nil, aClosure.Hash); err != nil {
+		t.Fatalf("AcceptClosure(A): %v", err)
+	}
+	if h := findSpecHash(store.state.Specs, "m.s2"); h != "old2" {
+		t.Fatalf("reset(A) synced closure B's node hash: m.s2 = %q, want old2", h)
+	}
+}
+
+// TestOrchestrator_AcceptClosure_MarkerAdded: accepting a NODE_ADDED marker
+// closure establishes the marker's baseline hash, so the next todo is clean.
+func TestOrchestrator_AcceptClosure_MarkerAdded(t *testing.T) {
+	s1 := testutil.NewSpec("m.s1", "s1")
+	store := &fakeStateStore{state: statestore.State{Specs: []core.Spec{s1}}}
+	m1 := testutil.NewMarker("c1", "1")
+	link := testutil.NewLink("m.s1", "c1")
+	sc := &fakeScanner{result: scanner.ScanResult{
+		Specs:   []core.Spec{s1},
+		Markers: []core.Marker{m1},
+		Edges:   []core.Edge{link},
+	}}
+	orch := orchestrator.NewOrchestrator(store, sc, nil)
+
+	state, err := orch.Todo(nil)
+	testutil.AssertNoError(t, err)
+	closure := testutil.FindClosureContainingNode(t, state, "c1")
+	if _, err := orch.AcceptClosure(nil, closure.Hash); err != nil {
+		t.Fatalf("AcceptClosure: %v", err)
+	}
+	if h := findMarkerHash(store.state.Markers, "c1"); h != "1" {
+		t.Fatalf("marker baseline not established: c1 = %q, want 1", h)
+	}
+	assertNoEmptyMarkerHashes(t, store.state.Markers)
+}
+
+// TestOrchestrator_AcceptClosure_PreservesPendingNodeRemoved: resetting
+// closure A must not resolve closure B's pending NODE_REMOVED. The node stays
+// in the baseline with its hash, and its removal closure survives.
+func TestOrchestrator_AcceptClosure_PreservesPendingNodeRemoved(t *testing.T) {
+	s1 := testutil.NewSpec("m.s1", "old1")
+	s2 := testutil.NewSpec("m.s2", "s2")
+	store := &fakeStateStore{state: statestore.State{Specs: []core.Spec{s1, s2}}}
+	scanS1 := testutil.NewSpec("m.s1", "new1") // closure A: NODE_CHANGED
+	sc := &fakeScanner{result: scanner.ScanResult{Specs: []core.Spec{scanS1}}}
+	orch := orchestrator.NewOrchestrator(store, sc, nil)
+
+	state, err := orch.Todo(nil)
+	testutil.AssertNoError(t, err)
+	aClosure := testutil.FindClosureContainingNode(t, state, "m.s1")
+	if _, err := orch.AcceptClosure(nil, aClosure.Hash); err != nil {
+		t.Fatalf("AcceptClosure(A): %v", err)
+	}
+	if !specPresent(store.state.Specs, "m.s2") {
+		t.Fatalf("reset(A) dropped pending NODE_REMOVED m.s2 from the baseline: %+v", store.state.Specs)
+	}
+	if h := findSpecHash(store.state.Specs, "m.s2"); h != "s2" {
+		t.Fatalf("m.s2 baseline hash = %q, want s2", h)
+	}
+
+	state2, err := orch.Todo(nil)
+	testutil.AssertNoError(t, err)
+	bClosure := testutil.FindClosureContainingNode(t, state2, "m.s2")
+	if bClosure.Events[0].Kind != core.EventNodeRemoved {
+		t.Fatalf("pending removal closure did not survive: %+v", bClosure.Events)
+	}
+}
+
+// TestOrchestrator_AcceptClosure_EdgeAddedToPendingNode: accepting a closure
+// that adds an edge to a node whose own NODE_ADDED is still pending must leave
+// a valid baseline (every edge resolves). This bounds the Finding 4 fix: a
+// pending node that is the target of an accepted edge must stay as a
+// placeholder, so "no empty hash ever" is too strong a rule.
+func TestOrchestrator_AcceptClosure_EdgeAddedToPendingNode(t *testing.T) {
+	s1 := testutil.NewSpec("m.s1", "s1")
+	store := &fakeStateStore{state: statestore.State{Specs: []core.Spec{s1}}}
+	s2 := testutil.NewSpec("m.s2", "s2")
+	s3 := testutil.NewSpec("m.s3", "s3")
+	sc := &fakeScanner{result: scanner.ScanResult{
+		Specs: []core.Spec{s1, s2, s3},
+		Edges: []core.Edge{testutil.NewRef("m.s2", "m.s3")},
+	}}
+	orch := orchestrator.NewOrchestrator(store, sc, nil)
+
+	state, err := orch.Todo(nil)
+	testutil.AssertNoError(t, err)
+	// Select the closure SEEDED at m.s2 (the edge's citer). m.s2 also appears
+	// as a citer inside m.s3's closure, so "contains m.s2" is not enough.
+	var aClosure core.Closure
+	for _, c := range state.Closures {
+		if len(c.Seeds) == 1 && c.Seeds[0] == "m.s2" {
+			aClosure = c
+			break
+		}
+	}
+	if aClosure.Hash == "" {
+		t.Fatalf("no closure seeded at m.s2: %+v", state.Closures)
+	}
+	if _, err := orch.AcceptClosure(nil, aClosure.Hash); err != nil {
+		t.Fatalf("AcceptClosure: %v", err)
+	}
+
+	// The accepted edge m.s2->m.s3 must resolve. Its target m.s3 is still a
+	// pending NODE_ADDED, so it must be present in the baseline as a placeholder.
+	testutil.AssertEdgesResolve(t, store.state)
+	if !specPresent(store.state.Specs, "m.s3") {
+		t.Fatalf("accepted edge m.s2->m.s3 left its target out of the baseline: %+v", store.state)
+	}
+
+	// The placeholder must NOT resolve m.s3's own NODE_ADDED: its closure has
+	// to survive, so it still gets its own review.
+	state2, err := orch.Todo(nil)
+	testutil.AssertNoError(t, err)
+	var bClosure core.Closure
+	for _, c := range state2.Closures {
+		if len(c.Seeds) == 1 && c.Seeds[0] == "m.s3" {
+			bClosure = c
+			break
+		}
+	}
+	if bClosure.Hash == "" {
+		t.Fatalf("placeholder resolved the target's NODE_ADDED; its closure is gone: %+v", state2.Closures)
+	}
+	if bClosure.Events[0].Kind != core.EventNodeAdded {
+		t.Fatalf("want NODE_ADDED for m.s3, got %v", bClosure.Events[0].Kind)
+	}
+}
+
+// TestOrchestrator_AcceptClosure_EdgeRemoved: accepting an EDGE_REMOVED closure
+// removes the edge from the baseline. (The edge tests so far cover survival of
+// a pending removal, not the application of one.)
+func TestOrchestrator_AcceptClosure_EdgeRemoved(t *testing.T) {
+	s1 := testutil.NewSpec("m.s1", "s1")
+	s2 := testutil.NewSpec("m.s2", "s2")
+	store := &fakeStateStore{state: statestore.State{
+		Specs: []core.Spec{s1, s2},
+		Edges: []core.Edge{testutil.NewRef("m.s1", "m.s2")},
+	}}
+	sc := &fakeScanner{result: scanner.ScanResult{Specs: []core.Spec{s1, s2}}} // edge gone
+	orch := orchestrator.NewOrchestrator(store, sc, nil)
+
+	state, err := orch.Todo(nil)
+	testutil.AssertNoError(t, err)
+	closure := testutil.FindClosureContainingNode(t, state, "m.s1")
+	if closure.Events[0].Kind != core.EventEdgeRemoved {
+		t.Fatalf("want EDGE_REMOVED, got %v", closure.Events[0].Kind)
+	}
+	if _, err := orch.AcceptClosure(nil, closure.Hash); err != nil {
+		t.Fatalf("AcceptClosure: %v", err)
+	}
+	if edgePresent(store.state.Edges, "m.s1", "m.s2") {
+		t.Fatalf("accepting EDGE_REMOVED left the edge in the baseline: %+v", store.state.Edges)
 	}
 }
 

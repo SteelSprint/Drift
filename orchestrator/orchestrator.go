@@ -201,6 +201,34 @@ func (o *Orchestrator) PreviewAcceptClosure(sess *fileio.Session, hash string) (
 	return summary, err
 }
 
+// acceptedNodeIDs returns the node IDs that belong in the baseline after one
+// closure is accepted: the nodes already in the baseline, the nodes the
+// closure's events add, and the endpoints of the edges its events add. An edge
+// endpoint that is still a pending addition stays as a placeholder so the
+// accepted edge resolves; every other scan-only node is excluded, so an
+// unreviewed addition never enters the record. See orch.accept_closure.
+func acceptedNodeIDs(before statestore.State, events []core.DriftEvent) map[string]bool {
+	keep := make(map[string]bool, len(before.Specs)+len(before.Markers))
+	for _, s := range before.Specs {
+		keep[s.ID] = true
+	}
+	for _, m := range before.Markers {
+		keep[m.ID] = true
+	}
+	for _, ev := range events {
+		switch ev.Kind {
+		case core.EventNodeAdded:
+			keep[ev.NodeID] = true
+		case core.EventEdgeAdded:
+			if ev.Edge != nil {
+				keep[ev.Edge.From] = true
+				keep[ev.Edge.To] = true
+			}
+		}
+	}
+	return keep
+}
+
 func (o *Orchestrator) acceptClosureInner(sess *fileio.Session, hash string, save bool) (core.EvaluatedState, ChangeSummary, error) {
 	beforeState, err := o.stateStore.Load(sess)
 	if err != nil {
@@ -243,19 +271,33 @@ func (o *Orchestrator) acceptClosureInner(sess *fileio.Session, hash string, sav
 	}
 	evaluated.UnimportedSpecFiles = scanResult.UnimportedSpecFiles
 
-	// The saved Edges are exactly the event-synced set the core returned:
-	// baseline edges plus only the target closure's own EDGE_ADDED /
-	// EDGE_REMOVED / NODE_REMOVED effects. The core guarantees every edge
-	// endpoint resolves (EDGE_ADDED requires the To spec in scan;
-	// NODE_REMOVED filters edges touching the removed node), so no scan-edge
-	// merge is needed — and none is permitted: accepting one closure must
-	// never baseline or drop another closure's pending edge events. See
-	// model.provenance closure properties, orch.accept_closure,
+	// The saved state is the accepted set, never the reconciled union. The
+	// core returns the union (its engine working set); narrow it to the
+	// baseline nodes plus only what this closure changes, so accepting one
+	// closure never writes another closure's unreviewed nodes into the record.
+	// A still-pending edge endpoint stays as a placeholder so the accepted edge
+	// resolves. The saved Edges are already event-synced by the core: baseline
+	// edges plus only this closure's EDGE_ADDED/EDGE_REMOVED/NODE_REMOVED
+	// effects. See model.provenance closure properties, orch.accept_closure,
 	// principles.friction.
-	afterState := statestore.State{
-		Specs:   evaluated.Specs,
-		Markers: evaluated.Markers,
-		Edges:   evaluated.Edges,
+	var acceptedEvents []core.DriftEvent
+	for _, c := range evaluated.Closures {
+		if c.Hash == hash {
+			acceptedEvents = c.Events
+			break
+		}
+	}
+	keep := acceptedNodeIDs(beforeState, acceptedEvents)
+	afterState := statestore.State{Edges: evaluated.Edges}
+	for _, s := range evaluated.Specs {
+		if keep[s.ID] {
+			afterState.Specs = append(afterState.Specs, s)
+		}
+	}
+	for _, m := range evaluated.Markers {
+		if keep[m.ID] {
+			afterState.Markers = append(afterState.Markers, m)
+		}
 	}
 
 	// Cycle guard: the post-accept baseline graph MUST stay acyclic. Writing

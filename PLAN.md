@@ -21,14 +21,19 @@ implementation plan; it is historical.
 
 - **Repo:** `Drift` (module `drift`, Go). Trunk is `main`. Version is `dev` on
   a plain build; releases are tags.
-- **Uncommitted working-tree changes at handoff:** the **red tests** described
-  in section 8 (`orchestrator/orchestrator_test.go` modified,
-  `cli/accept_baseline_test.go` new). They are red on purpose: they encode the
-  required behavior, which the current code violates. Do not delete them.
-- **The one-line problem:** when you accept one closure, drift writes
-  **unreviewed nodes** from other closures into `.drift/state.xml`, which
-  later produces **phantom removal** closures. Underneath it is a missing
-  definition of what a closure is and how closures order one another.
+- **Done:** Finding 4 in `accept` is fixed. `acceptClosureInner` saves the
+  **accepted set** (baseline nodes + the closure's added nodes + accepted-edge
+  endpoints), not the reconciled union; the spec `orch.accept_closure` states
+  the rule. The former red tests are green and committed. See section 7,
+  "Already done".
+- **Still broken:** `rename` has the same defect (section 3 and Phase C).
+- **Still ahead:** the display findings (section 4) and the closure-DAG
+  redesign that removes the placeholder (sections 5–6, Phases A/D/E/F).
+- **The one-line problem (fixed in `accept`):** when you accepted one closure,
+  drift wrote **unreviewed nodes** from other closures into
+  `.drift/state.xml`, which later produced **phantom removal** closures.
+  Underneath it is a missing definition of what a closure is and how closures
+  order one another.
 
 ---
 
@@ -188,6 +193,15 @@ grep -E 'id="m.d"|id="cd"' .drift/state.xml   # both present with hash=""
 `--dangerously-override-friction` and the `sleep` in the repro are only there
 to avoid the rate limit and the 500ms review delay; they do not affect the bug.
 
+### Status
+
+The `accept` half is **fixed**: `acceptClosureInner` narrows the saved state to
+the accepted set (new helper `acceptedNodeIDs`). The `rename` half is **not**
+(Phase C). The fix is deliberately **bounded**: it keeps the placeholder for a
+still-pending accepted-edge endpoint, because the closure-DAG decision
+(sections 5–6) has not landed yet. When the DAG lands, that placeholder
+disappears and `acceptedNodeIDs` simplifies to "baseline + NODE_ADDED".
+
 ---
 
 ## 4. The other findings (display, lower priority)
@@ -339,6 +353,19 @@ integration level (`cli.RunWithRender` or the orchestrator), then the fix, then
 unit tests for boundaries. Keep `drift check` green at each commit (which means
 resolving the drift closures the changes create).
 
+### Already done — the `accept` save set (the core of Finding 4)
+
+`acceptClosureInner` now saves the **accepted set** instead of the reconciled
+union: the baseline nodes, plus the closure's `NODE_ADDED` nodes, plus the
+endpoints of its `EDGE_ADDED` edges (a still-pending far end stays as a
+placeholder so the edge resolves). New helper `acceptedNodeIDs`. The spec
+`orch.accept_closure` states the rule. The three former red tests are green.
+
+This is a **bounded** fix: it keeps the placeholder for the accepted-edge
+endpoint case, because the closure-DAG decision has not landed yet. Phase F
+below replaces that placeholder with a refusal; `acceptedNodeIDs` then
+simplifies to "baseline + NODE_ADDED".
+
 ### Phase A — Specs (no code yet)
 
 - **Closure definition.** Add a semantic definition to `core.provenance_closure`
@@ -356,17 +383,11 @@ resolving the drift closures the changes create).
   `cli.status_and_check` that structure comes from the scan.
 - Update the "independently acceptable" text in `core/core.drift.md`.
 
-### Phase B — Fix `accept` (Finding 4)
+### Phase B — Fix `accept` (Finding 4) — DONE
 
-- Change `acceptClosureInner` to build `afterState` from the **baseline** plus
-  the accepted closure's events (start from `beforeState`, apply events; look
-  up scan hashes for `NODE_ADDED`). Do **not** persist scan-only nodes that no
-  event adds.
-- Add the precedence check: before applying, refuse if an accepted
-  `EDGE_ADDED` points at a node that is neither in the baseline nor added by
-  this closure. Message names the prerequisite closure.
-- Turn the red tests green (section 8). Keep the boundary test passing under
-  its new expectation (refusal, not placeholder).
+Implemented as in "Already done" above. The one sub-item that remains is the
+**precedence refusal** (an accepted `EDGE_ADDED` whose far end is a pending
+addition), which belongs to the closure-DAG work (Phase F).
 
 ### Phase C — Fix `rename`
 
@@ -404,7 +425,9 @@ resolving the drift closures the changes create).
 
 ## 8. The tests (current state)
 
-The red tests are already written and **uncommitted**. Do not delete them.
+These tests are **green and committed** with the `accept` save-set fix. The
+`EdgeAddedToPendingNode` test is the boundary: it pins the placeholder behavior
+that Phase F will replace with a refusal.
 
 ### `orchestrator/orchestrator_test.go`
 
@@ -413,8 +436,8 @@ Helpers added: `specPresent`, `markerPresent`, `findSpecHash`,
 
 | Test | Today | Assertion |
 |---|---|---|
-| `TestOrchestrator_AcceptClosure_PreservesPendingNodeAdded` | **RED** | accepting A must not baseline B's new spec (`m.s4`) |
-| `TestOrchestrator_AcceptClosure_PreservesPendingMarkerAdded` | **RED** | same, for a marker (`c2`) |
+| `TestOrchestrator_AcceptClosure_PreservesPendingNodeAdded` | green | accepting A must not baseline B's new spec (`m.s4`) |
+| `TestOrchestrator_AcceptClosure_PreservesPendingMarkerAdded` | green | same, for a marker (`c2`) |
 | `TestOrchestrator_AcceptClosure_EdgeAddedToPendingNode` | green now | **boundary.** Accepting an edge `m.s2 → m.s3` while `m.s3` is pending: under today's code `m.s3` stays as a placeholder and the edge resolves; **under the DAG decision this becomes a refusal** — update the expectation accordingly |
 | `TestOrchestrator_AcceptClosure_PreservesPendingNodeRemoved` | green | accepting A must not resolve B's pending removal |
 | `TestOrchestrator_AcceptClosure_DoesNotSyncOtherNodeHashes` | green | accepting A leaves B's hash at its baseline value |
@@ -425,7 +448,7 @@ Helpers added: `specPresent`, `markerPresent`, `findSpecHash`,
 
 | Test | Today | Assertion |
 |---|---|---|
-| `TestAccept_DoesNotBaselineOtherClosuresNodes` | **RED** | after accepting `:m.a`, `.drift/state.xml` must not contain the unaccepted `:m.d`/`+cd`; the summary must not name them; abandoning them must leave `drift check` clean |
+| `TestAccept_DoesNotBaselineOtherClosuresNodes` | green | after accepting `:m.a`, `.drift/state.xml` must not contain the unaccepted `:m.d`/`+cd`; the summary must not name them; abandoning them must leave `drift check` clean |
 
 **Note on a real trap:** a closure that *contains* a node is not the closure
 *seeded* at it. An edge `X → Y` makes `X` a citer, so `X` also appears inside
@@ -542,9 +565,9 @@ so the recorded Drift commit matches.
 
 ## 12. Appendix — the shortest version
 
-- **Bug:** `accept` and `rename` save the reconciled union, so unreviewed nodes
-  enter `.drift/state.xml` (`hash=""`); abandoning them yields phantom
-  removals. Fix: save the accepted set.
+- **Bug:** `accept` and `rename` saved the reconciled union, so unreviewed
+  nodes entered `.drift/state.xml` (`hash=""`); abandoning them yielded
+  phantom removals. **Fixed in `accept`;** `rename` still needs it (Phase C).
 - **Model:** the scan is reality; the baseline is memory; open items are
   reality; every command shows reality; the baseline appears only in diffs.
 - **Design:** closures form a DAG; accept foundations before citers; a link to
@@ -552,5 +575,6 @@ so the recorded Drift commit matches.
 - **Also:** `inspect`, `tree :ref`, and `status <hash>` currently show the
   baseline, contradicting their own documented contracts ("every edge", "the
   nodes that cite it").
-- **Start here:** read the red tests in section 8, confirm they fail, then
-  Phase A (specs) and Phase B (fix `accept`).
+- **Start here:** the `accept` fix has landed and its tests are green. Next is
+  Phase C (fix `rename`), then Phase D (make `inspect`/`tree`/`status` show the
+  scan), then the closure-DAG work (Phases A/E/F).

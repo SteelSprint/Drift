@@ -228,10 +228,25 @@ The single-closure `Edges:` block keeps only edges whose **both ends are
 members**. An `EDGE_ADDED` to a *cited* node (not a citer) is filtered out, so
 the review can omit the very edge the accept writes. The event is visible only
 in `drift status -vv` (all closures).
+*Engineering note (LLM should check):* widening `Closure.Edges` itself to
+include non-member endpoints may change 8-char closure hashes (`closureHash`
+hashes `Closure.Edges`), pull non-members into `core.Neighbourhood` (`-vvv`),
+and diverge from `tree <hash>`. Check whether the cleaner path is to keep
+`Closure.Edges` scoped to closure members and have `status <hash>` render the
+closure's `Events` (added/removed/broken edges and node changes) in Plain,
+Color, and JSON.
 
-**Finding 5 — small display bugs.** `inspect` prints an empty module `:` for a
-module with no specs; a deleted marker and a new marker can print the same
-source line.
+**Finding 5 — small display bugs.** `inspect` prints an empty module `:` when a
+deleted spec is present, and a deleted marker prints `[unlinked] [deleted]`
+while a new marker can share its old line numbers.
+*Engineering note (LLM should check):* the empty `:` module may come from
+`statestore/pin_file.go` (`FileStateStore.Load`), which does not store or
+populate `Spec.Module`, leaving `Module == ""` on baseline-only (`Deleted`)
+specs in `reconcileSpecs` (which would also hide deleted specs from
+`inspect :module` and `tree :module`). And `[unlinked]` on deleted markers in
+Plain may just be a missing `&& !m.Deleted` check in `cli/output/plain.go`
+(compare `cli/output/json.go`, which already checks `!m.Deleted`). Verify both
+in code before fixing.
 
 **The contracts already say "reality".** `drift help inspect` says "List
 **every** module, spec, marker, and edge"; the menu says "List everything";
@@ -308,14 +323,32 @@ Analysis:
   closure of a foundation already pulls in its citers.
 - It is a **partial order**, not a total order: closures not connected by a
   pending link stay independent.
-- **Merged closures caveat:** the node→closure map is not injective when
-  closures merge (same hash). A quotient of a DAG can cycle in principle.
-  Verify before relying on it; expect it collapses to a self-dependency.
-- **Removals** (`NODE_REMOVED` / `EDGE_REMOVED`) were not fully analyzed. A
-  removal may need its own precedence rule.
+- **Merged closures caveat (important — LLM must verify):** the node→closure
+  map is not injective when closures merge (same hash). A quotient of a DAG
+  can cycle, and a quick check on the standard 2-spec fixture (`:m.a` cites
+  `:m.b`, marker `+ca` links both `:m.a` and `:m.b`, all newly added) suggests
+  it **does** deadlock under naive merging: `:m.b` and `+ca` share the 3-node
+  review set `{:m.b, :m.a, +ca}` and merge into one closure (carrying
+  `+ca → :m.a`), while `:m.a` stays in a second closure (carrying
+  `:m.a → :m.b`), so each closure waits on the other's node. In plain terms,
+  merging glued the bottom rung (`:m.b`) to the top rung (`+ca`) across the
+  unmerged middle rung (`:m.a`). Suggested paths for the LLM to check:
+  (a) restrict marker-into-spec merging so a marker seed only merges with a
+  spec seed when nothing unmerged sits between them (e.g. every spec the marker
+  links to is either in the baseline or a seed of that same closure — keeping
+  the 1-spec + 1-marker single-accept case `TestStatus_MergedSeeds` working);
+  or (b) merge mutually-dependent closures into one combined closure. Verify
+  both against existing tests and specs before choosing.
+- **Removals** (`NODE_REMOVED` / `EDGE_REMOVED`): check whether removals need
+  any precedence rule at all. Accepting `NODE_REMOVED` already deletes the
+  node and drops touching baseline edges without placeholders (see
+  `TestOrchestrator_AcceptClosure_SpecRemoved_DropsInboundEdges`), and any
+  live link left behind surfaces as `EDGE_BROKEN`. Verify whether precedence
+  only needs to apply to `EDGE_ADDED`.
 - **Markers:** a marker's link edge makes `closure(marker)` depend on
-  `closure(spec)` — spec accepted before marker. Likely correct (intent before
-  implementation), but should be stated.
+  `closure(spec)` — spec accepted before marker (when not merged into one
+  1-spec + 1-marker closure). Likely correct (intent before implementation),
+  but should be stated.
 
 ### The tradeoff
 
@@ -353,6 +386,14 @@ Do the phases in order. Each behavior change starts with a failing test at the
 integration level (`cli.RunWithRender` or the orchestrator), then the fix, then
 unit tests for boundaries. Keep `drift check` green at each commit (which means
 resolving the drift closures the changes create).
+
+*Engineering note on phase order (LLM should check):* `AGENTS.md` ("One change,
+one unit") and `writing.specs_describe_current_state` require specs to match the
+code in the same commit. Rather than landing all of Phase A's specs ahead of the
+code (which would temporarily describe unbuilt behavior), consider folding each
+spec update into the commit that implements its behavior — e.g. land Phase D
+(with its spec updates) as one self-contained unit, then land the Closure-DAG
+specs + code + UX (Phases A, E, F) together so every commit stays truthful.
 
 ### Already done — the `accept` save set (the core of Finding 4)
 
@@ -397,18 +438,39 @@ now takes a `statestore.State` (the baseline), not the evaluated union. Spec
 `cli.rename_command` states the rule. New test
 `TestRename_DoesNotBaselineOtherClosuresNodes` (was red).
 
-### Phase D — Display shows reality (Findings 1–3)
+*Follow-up note (LLM should check):* `planSpec` and `planModule` in
+`cli/commands/rename.go` iterate over `state.Specs` / `state.Markers` and call
+`os.ReadFile` without checking `Deleted`, which might fail with `ENOENT` if an
+unrelated file was removed on disk; `rename` may also lack a check against
+renaming onto an existing ID (which would write duplicate IDs into
+`state.xml`). Check whether small regression tests and guards belong here.
 
-- Make the structure views read the scan. The smallest core change:
-  `evaluateTodoAction` returns the **scan edges** as `Edges` (the engine keeps
-  using the baseline internally for closures). Then `inspect`, ref-rooted
-  `tree`, and counts become live automatically.
-- Decide the broken-ref display (recommend: show scan edges whose endpoints
-  exist; broken refs stay reported by `status`).
-- `status <hash>`: show every edge of the closure, including one whose other
-  end is a cited node (not just members).
-- `rename` must explicitly read the baseline (Phase C), since `Edges` now
-  means the scan.
+### Phase D — Display shows reality (Findings 1–3, 5)
+
+- Make the structure views read the scan. Suggested path (LLM should check all
+  callers of `.Edges`): have `evaluateTodoAction` populate `Edges` from the
+  scan rather than `ctx.Edges` (the engine keeps using `ctx.Edges` internally
+  for closures). Then `inspect`, ref-rooted `tree`, and counts become live.
+- Decide and verify broken-ref handling in `Edges` (engineering traps to check):
+  - Raw `Scan.Edges` includes broken refs (e.g. `:m.b → :m.nope` or bare
+    unimported targets with no dot). Leaving broken targets in
+    `EvaluatedState.Edges` might cause `tree +marker` to draw nonexistent
+    nodes, `inspect` to list typos under `Cites:`, or `refOf` in `plain.go` to
+    render a dotless broken spec target with a `+` marker sigil. Filtering
+    `EvaluatedState.Edges` to edges whose endpoints exist as known nodes may
+    avoid this while `status`/`check` still report `EventEdgeBroken`.
+  - However, check `EvaluatedState.LinkEdges`: today `LinkEdges` comes from
+    unfiltered `Scan.Edges`, so a marker with a typo link is reported only as
+    `broken ref` and not also as `unlinked marker`. Verify that filtering
+    `Edges` does not accidentally double-report typo markers as unlinked.
+  - Check `Orchestrator.DiffAll` (`orchestrator/orchestrator.go`), which builds
+    its own `EvaluatedState` by hand (`Edges: state.Edges`) instead of calling
+    `Todo`.
+- `status <hash>`: show everything the accept applies (see Finding 3 note:
+  check rendering `Closure.Events` vs changing `Closure.Edges`).
+- Check and fix the Finding 5 display issues (`Spec.Module` on deleted specs,
+  `!m.Deleted` on `[unlinked]` in Plain `inspect`).
+- `rename` already reads the baseline explicitly (Phase C).
 
 ### Phase E — Present the order and teach it
 
@@ -460,21 +522,32 @@ test selects by seed.)
 
 ---
 
-## 9. Open questions / risks
+## 9. Open questions / risks (LLM should verify)
 
-1. **Merged closures.** Prove the precedence graph stays acyclic when closures
-   merge (node→closure is not injective).
-2. **Removals.** Define the precedence (if any) for `NODE_REMOVED` and
-   `EDGE_REMOVED`, and how a pending removal interacts with accepted links to
-   the removed node.
-3. **Marker ordering.** Confirm spec-before-marker is the intended order.
-4. **Refusal UX.** What the message says, and how `status` shows ready vs
-   blocked.
-5. **Broken-ref display.** Show scan edges to missing nodes, or filter and let
-   `status` own broken refs.
-6. **`rename` direction.** It reads the record; the plan should state that as
-   the rule, not an exception.
-7. **Coverage side effect.** Marking docs (`+cskilldoc`) already moved the
+1. **Merged closures & deadlock (critical):** As noted in §5, merging `:m.b`
+   and `+ca` across an unmerged `:m.a` (`:m.a → :m.b`, `+ca → :m.a, :m.b`)
+   appears to create a 2-closure cycle on `statusProject` right after `init`.
+   Verify this case first and test the chosen merge/DAG rule against it.
+2. **Removals:** Verify that `NODE_REMOVED` and `EDGE_REMOVED` need no
+   precedence restrictions (since `NODE_REMOVED` drops touching baseline edges
+   cleanly; see `TestOrchestrator_AcceptClosure_SpecRemoved_DropsInboundEdges`).
+3. **Marker ordering:** Confirm spec-before-marker is the intended order when
+   they do not merge into a single 1-spec + 1-marker closure.
+4. **Refusal UX & framing:** Decide what the refusal message says and how
+   `status` shows ready vs blocked — keeping `principles.state_the_goal` in
+   mind when updating `skill.md` (frame foundation-first review as the natural
+   way to read intent before dependents, not as a guard to game).
+5. **Broken-ref display & `LinkEdges`:** Verify the Phase D edge-filtering
+   traps (`tree +marker`, dotless `refOf`, `unlinked` vs `broken ref`).
+6. **`Finding 3` representation:** Verify whether `status <hash>` should render
+   `Closure.Events` rather than adding non-member nodes' edges to
+   `Closure.Edges` (protecting `closureHash` and `Neighbourhood`).
+7. **Placeholder summary & empty-hash invariant:** Note that while the
+   temporary placeholder still exists (pre-Phase F), `computeChangeSummary` may
+   still list a placeholder node as `added <id> →` with an empty hash; once
+   Phase F removes placeholders, check that no `hash=""` can be written to
+   `state.xml`.
+8. **Coverage side effect:** Marking docs (`+cskilldoc`) already moved the
    measured coverage number on prose; be aware when touching coverage.
 
 ---
@@ -485,7 +558,9 @@ test selects by seed.)
 
 - `orchestrator/orchestrator.go`
   - `Todo` — builds reconciled specs/markers + scan, calls `core.EvaluateState`.
-  - `acceptClosureInner` — **the save-set bug** (see section 3).
+  - `DiffAll` — builds its own `EvaluatedState` manually (`Edges: state.Edges`);
+    check in Phase D.
+  - `acceptClosureInner` / `acceptedNodeIDs` — narrowed save set (Phase B).
   - `reconcileSpecs` / `reconcileMarkers` — build the reconciled union
     (`Hash=""` for scan-only, `Deleted=true` for baseline-only).
   - `buildScan`, `scanEdges` — the live scan (`Scan.Edges` is the scan edges).
@@ -504,7 +579,8 @@ test selects by seed.)
 **CLI**
 
 - `cli/commands/accept.go` — `AcceptCommand.Run`, `checkReviewToken`.
-- `cli/commands/rename.go` — `RenameCommand.Run`, `renameState` (leaks too).
+- `cli/commands/rename.go` — `RenameCommand.Run`, `renameState` (fixed in
+  Phase C; check `Deleted` / collision edge cases).
 - `cli/commands/inspect.go`, `status.go`, `tree.go`.
 - `cli/output/build.go` — `BuildInspectResult`, tree builder (ref-rooted uses
   `state.Edges`).

@@ -106,22 +106,45 @@ func TestCLI_XMLEntryRejected(t *testing.T) {
 // the reset rate limit; production keeps it.
 // acceptLoop resolves every closure in the status output out, one review at a
 // time. Tests bypass the reset rate limit; production keeps it.
+// acceptLoop accepts the open closures until the tree is clean. With the
+// closure-DAG build an accept can be refused until its prerequisite is
+// accepted, so it tries each closure and retries after each success.
 func acceptLoop(t *testing.T, run func(...string) (string, int), out string) {
 	t.Helper()
-	for i := 0; i < 20; i++ {
-		hash := firstClosureHashOrEmpty(out)
-		if hash == "" {
+	for i := 0; i < 40; i++ {
+		hashes := closureHashes(out)
+		if len(hashes) == 0 {
 			return
 		}
-		var code int
-		if out, code = run("accept", "--dangerously-override-friction", hash, reviewToken(t, run, hash)); code != 0 {
-			t.Fatalf("reset %s: code=%d out=%s", hash, code, out)
+		progressed := false
+		var last string
+		for _, h := range hashes {
+			res, code := run("accept", "--dangerously-override-friction", h, reviewToken(t, run, h))
+			if code == 0 {
+				progressed = true
+				out, _ = run("status")
+				break
+			}
+			last = res
 		}
-		if out, _ = run("status"); firstClosureHashOrEmpty(out) == "" {
-			return
+		if !progressed {
+			t.Fatalf("no closure could be accepted (missing order or deadlock):\n%s\nlast refusal:\n%s", out, last)
 		}
 	}
 	t.Fatalf("closures did not converge:\n%s", out)
+}
+
+// closureHashes returns every 8-hex closure hash named in `out`. It accepts
+// both a `status` listing and a `check` reason line (hashes comma-separated).
+func closureHashes(out string) []string {
+	var hs []string
+	for _, w := range strings.Fields(out) {
+		w = strings.TrimSuffix(w, ",")
+		if len(w) == 8 && isHex(w) && !strings.HasPrefix(w, "0000") {
+			hs = append(hs, w)
+		}
+	}
+	return hs
 }
 
 // reviewToken runs `status <hash> -vvv` and returns the review token printed in

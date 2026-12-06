@@ -73,13 +73,13 @@ func TestStatus_OneLinePerItem(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("status must exit 0 with open drift: code=%d\n%s", code, out)
 	}
-	if !strings.HasPrefix(out, "3 open closures, 1 orphan spec\n") {
+	if !strings.HasPrefix(out, "2 open closures, 1 orphan spec\n") {
 		t.Fatalf("summary line:\n%s", out)
 	}
 	if !strings.Contains(out, "orphan spec      :m.c") {
 		t.Fatalf("orphan line:\n%s", out)
 	}
-	if !strings.Contains(out, "spec added       :m.a") {
+	if !strings.Contains(out, "marker added") || !strings.Contains(out, "+ca") {
 		t.Fatalf("closure lines:\n%s", out)
 	}
 	if !strings.HasSuffix(out, "Next: drift status\n") {
@@ -250,7 +250,7 @@ func TestStatus_JSON(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("code=%d\n%s", code, out)
 	}
-	for _, want := range []string{`"open_closures":3`, `"unlinked_markers":0`, `"orphan_specs":1`, `"closures":`, `"orphans":["m.c"]`, `"m.c"`} {
+	for _, want := range []string{`"open_closures":2`, `"unlinked_markers":0`, `"orphan_specs":1`, `"closures":`, `"orphans":["m.c"]`, `"m.c"`} {
 		if !strings.Contains(out, want) {
 			t.Fatalf("JSON misses %q:\n%s", want, out)
 		}
@@ -266,7 +266,7 @@ func TestStatus_JSON(t *testing.T) {
 	var got struct {
 		OpenClosures int `json:"open_closures"`
 	}
-	if err := json.Unmarshal([]byte(out), &got); err != nil || got.OpenClosures != 3 {
+	if err := json.Unmarshal([]byte(out), &got); err != nil || got.OpenClosures != 2 {
 		t.Fatalf("json: %v %+v\n%s", err, got, out)
 	}
 }

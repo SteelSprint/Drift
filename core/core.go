@@ -577,8 +577,9 @@ func (algorithm *CoreAlgorithm) evaluateAcceptClosureAction(ctx CoreAlgorithmCon
 //  4. SORT by hash for deterministic display.
 //
 // Closure membership is per-seed. Two seeds with overlapping citer chains
-// produce two closures that share non-seed citers — that's intentional and
-// the closures remain independently acceptable.
+// produce two closures that share non-seed citers. Closures that wait on each
+// other through an added link to a pending node merge into one; the rest
+// remain independently acceptable. See core.acceptance_order.
 func DeriveClosures(specs []Spec, markers []Marker, baselineEdges []Edge, scan Scan) []Closure {
 	specsByID := copySpecsToMutableMap(specs)
 	markersByID := copyMarkersToMutableMap(markers)
@@ -810,6 +811,8 @@ func DeriveClosures(specs []Spec, markers []Marker, baselineEdges []Edge, scan S
 		}
 	}
 
+	mergeDependentClosures(closuresByHash, eventsBySeed)
+
 	out := make([]Closure, 0, len(closuresByHash))
 	for _, c := range closuresByHash {
 		// Deterministic ordering within a closure: events and seeds are
@@ -826,6 +829,161 @@ func DeriveClosures(specs []Spec, markers []Marker, baselineEdges []Edge, scan S
 		return out[i].Hash < out[j].Hash
 	})
 	return out
+}
+
+// mergeDependentClosures merges closures that wait on each other through an
+// added link to a pending node. The precedence relation is
+// closure(From) depends-on closure(To) for an added link From -> To whose To
+// is a pending addition. That relation follows the citation edges (already a
+// DAG), but grouping the events into closures can still make two closures wait
+// on each other, so each strongly-connected component is merged into one
+// review unit. Without this, such a pair can never be accepted. See
+// core.acceptance_order.
+func mergeDependentClosures(byHash map[string]*Closure, eventsBySeed map[string][]DriftEvent) {
+	seedHash := map[string]string{}
+	for h, c := range byHash {
+		for _, s := range c.Seeds {
+			seedHash[s] = h
+		}
+	}
+	adj := map[string][]string{}
+	for h, c := range byHash {
+		for _, ev := range c.Events {
+			if ev.Kind != EventEdgeAdded || ev.Edge == nil {
+				continue
+			}
+			if !hasNodeAdded(eventsBySeed[ev.Edge.To]) {
+				continue // the far end is accepted already; no dependency
+			}
+			if dep := seedHash[ev.Edge.To]; dep != "" && dep != h {
+				adj[h] = append(adj[h], dep)
+			}
+		}
+	}
+	for _, comp := range tarjanSCC(adj) {
+		if len(comp) < 2 {
+			continue
+		}
+		merged := mergeClosures(comp, byHash)
+		for _, h := range comp {
+			delete(byHash, h)
+		}
+		byHash[merged.Hash] = merged
+	}
+}
+
+func hasNodeAdded(events []DriftEvent) bool {
+	for _, ev := range events {
+		if ev.Kind == EventNodeAdded {
+			return true
+		}
+	}
+	return false
+}
+
+// tarjanSCC returns the strongly-connected components of adj.
+func tarjanSCC(adj map[string][]string) [][]string {
+	index := 0
+	idx := map[string]int{}
+	low := map[string]int{}
+	onStack := map[string]bool{}
+	var stack []string
+	var comps [][]string
+	var strongconnect func(v string)
+	strongconnect = func(v string) {
+		idx[v] = index
+		low[v] = index
+		index++
+		stack = append(stack, v)
+		onStack[v] = true
+		for _, w := range adj[v] {
+			if _, ok := idx[w]; !ok {
+				strongconnect(w)
+				if low[w] < low[v] {
+					low[v] = low[w]
+				}
+			} else if onStack[w] && idx[w] < low[v] {
+				low[v] = idx[w]
+			}
+		}
+		if low[v] == idx[v] {
+			var comp []string
+			for {
+				w := stack[len(stack)-1]
+				stack = stack[:len(stack)-1]
+				onStack[w] = false
+				comp = append(comp, w)
+				if w == v {
+					break
+				}
+			}
+			comps = append(comps, comp)
+		}
+	}
+	nodes := make([]string, 0, len(adj))
+	for n := range adj {
+		nodes = append(nodes, n)
+	}
+	sort.Strings(nodes)
+	for _, v := range nodes {
+		if _, ok := idx[v]; !ok {
+			strongconnect(v)
+		}
+	}
+	return comps
+}
+
+// mergeClosures unions the members and events of a set of closures and
+// recomputes the hash from the merged membership.
+func mergeClosures(comp []string, byHash map[string]*Closure) *Closure {
+	nodeSet := map[string]NodeRef{}
+	edgeSet := map[string]Edge{}
+	var events []DriftEvent
+	seedSeen := map[string]bool{}
+	var seeds []string
+	for _, h := range comp {
+		c := byHash[h]
+		for _, n := range c.Nodes {
+			nodeSet[n.ID] = n
+		}
+		for _, e := range c.Edges {
+			edgeSet[canonicalEdgeKey(e.From, e.To)] = e
+		}
+		events = append(events, c.Events...)
+		for _, s := range c.Seeds {
+			if !seedSeen[s] {
+				seedSeen[s] = true
+				seeds = append(seeds, s)
+			}
+		}
+	}
+	nodeIDs := make([]string, 0, len(nodeSet))
+	for id := range nodeSet {
+		nodeIDs = append(nodeIDs, id)
+	}
+	sort.Strings(nodeIDs)
+	edgeKeys := make([]string, 0, len(edgeSet))
+	for k := range edgeSet {
+		edgeKeys = append(edgeKeys, k)
+	}
+	sort.Strings(edgeKeys)
+	nodeRefs := make([]NodeRef, 0, len(nodeIDs))
+	for _, id := range nodeIDs {
+		nodeRefs = append(nodeRefs, nodeSet[id])
+	}
+	edges := make([]Edge, 0, len(edgeKeys))
+	for _, k := range edgeKeys {
+		edges = append(edges, edgeSet[k])
+	}
+	sort.Slice(events, func(i, j int) bool { return eventLess(events[i], events[j]) })
+	sort.Strings(seeds)
+	return &Closure{
+		Hash:   closureHash(nodeIDs, edgeKeys),
+		Nodes:  nodeRefs,
+		Edges:  edges,
+		Events: events,
+		Seeds:  seeds,
+	}
 }
 
 // eventLess defines a deterministic total order over DriftEvent values:

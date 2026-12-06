@@ -202,11 +202,12 @@ func (o *Orchestrator) PreviewAcceptClosure(sess *fileio.Session, hash string) (
 }
 
 // acceptedNodeIDs returns the node IDs that belong in the baseline after one
-// closure is accepted: the nodes already in the baseline, the nodes the
-// closure's events add, and the endpoints of the edges its events add. An edge
-// endpoint that is still a pending addition stays as a placeholder so the
-// accepted edge resolves; every other scan-only node is excluded, so an
-// unreviewed addition never enters the record. See orch.accept_closure.
+// closure is accepted: the nodes already in the baseline, plus the nodes the
+// closure's NODE_ADDED events add. Every other scan-only node is excluded, so
+// an unreviewed addition never enters the record. The acceptance order
+// (checkAcceptOrder) guarantees every accepted edge's endpoints are recorded
+// already, so the baseline never holds a dangling link or a placeholder. See
+// orch.accept_closure.
 func acceptedNodeIDs(before statestore.State, events []core.DriftEvent) map[string]bool {
 	keep := make(map[string]bool, len(before.Specs)+len(before.Markers))
 	for _, s := range before.Specs {
@@ -216,17 +217,54 @@ func acceptedNodeIDs(before statestore.State, events []core.DriftEvent) map[stri
 		keep[m.ID] = true
 	}
 	for _, ev := range events {
-		switch ev.Kind {
-		case core.EventNodeAdded:
+		if ev.Kind == core.EventNodeAdded {
 			keep[ev.NodeID] = true
-		case core.EventEdgeAdded:
-			if ev.Edge != nil {
-				keep[ev.Edge.From] = true
-				keep[ev.Edge.To] = true
-			}
 		}
 	}
 	return keep
+}
+
+// checkAcceptOrder enforces the foundation-first acceptance order. Accepting a
+// closure that adds a link From -> To where To is neither in the baseline nor
+// added by this closure would write a dangling baseline edge, so it is refused
+// and the closure that adds To is named. See core.acceptance_order.
+func checkAcceptOrder(before statestore.State, events []core.DriftEvent, closures []core.Closure) error {
+	inBaseline := make(map[string]bool, len(before.Specs)+len(before.Markers))
+	for _, s := range before.Specs {
+		inBaseline[s.ID] = true
+	}
+	for _, m := range before.Markers {
+		inBaseline[m.ID] = true
+	}
+	added := map[string]bool{}
+	for _, ev := range events {
+		if ev.Kind == core.EventNodeAdded {
+			added[ev.NodeID] = true
+		}
+	}
+	for _, ev := range events {
+		if ev.Kind != core.EventEdgeAdded || ev.Edge == nil {
+			continue
+		}
+		to := ev.Edge.To
+		if inBaseline[to] || added[to] {
+			continue
+		}
+		prereq := ""
+		for _, c := range closures {
+			for _, s := range c.Seeds {
+				if s == to {
+					prereq = c.Hash
+					break
+				}
+			}
+			if prereq != "" {
+				break
+			}
+		}
+		return fmt.Errorf("accept refused: this closure adds a link %s → %s, but %s is not accepted yet. Accept closure %s first (it adds %s).", ev.Edge.From, to, to, prereq, to)
+	}
+	return nil
 }
 
 func (o *Orchestrator) acceptClosureInner(sess *fileio.Session, hash string, save bool) (core.EvaluatedState, ChangeSummary, error) {
@@ -275,8 +313,7 @@ func (o *Orchestrator) acceptClosureInner(sess *fileio.Session, hash string, sav
 	// core returns the union (its engine working set); narrow it to the
 	// baseline nodes plus only what this closure changes, so accepting one
 	// closure never writes another closure's unreviewed nodes into the record.
-	// A still-pending edge endpoint stays as a placeholder so the accepted edge
-	// resolves. The saved Edges are already event-synced by the core: baseline
+	// The saved Edges are already event-synced by the core: baseline
 	// edges plus only this closure's EDGE_ADDED/EDGE_REMOVED/NODE_REMOVED
 	// effects. See model.provenance closure properties, orch.accept_closure,
 	// principles.friction.
@@ -286,6 +323,9 @@ func (o *Orchestrator) acceptClosureInner(sess *fileio.Session, hash string, sav
 			acceptedEvents = c.Events
 			break
 		}
+	}
+	if err := checkAcceptOrder(beforeState, acceptedEvents, evaluated.Closures); err != nil {
+		return core.EvaluatedState{}, ChangeSummary{}, err
 	}
 	keep := acceptedNodeIDs(beforeState, acceptedEvents)
 	afterState := statestore.State{Edges: evaluated.Edges}

@@ -32,13 +32,19 @@ func TestJourney_FullLoop(t *testing.T) {
 	acceptNext := func() {
 		t.Helper()
 		out, _ := run("status")
-		h := firstClosureHashOrEmpty(out)
-		if h == "" {
+		hs := closureHashes(out)
+		if len(hs) == 0 {
 			t.Fatalf("no closure to accept:\n%s", out)
 		}
-		if out, code := acceptOverride(t, run, h); code != 0 {
-			t.Fatalf("accept %s: code=%d\n%s", h, code, out)
+		var last string
+		for _, h := range hs {
+			res, code := acceptOverride(t, run, h)
+			if code == 0 {
+				return
+			}
+			last = res
 		}
+		t.Fatalf("no closure could be accepted (order):\n%s\nlast:\n%s", out, last)
 	}
 
 	// Step 1: init. A fresh project is clean.

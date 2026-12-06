@@ -2,6 +2,7 @@ package orchestrator_test
 
 import (
 	"errors"
+	"strings"
 	"testing"
 
 	"drift/core"
@@ -611,10 +612,10 @@ func TestOrchestrator_AcceptClosure_PreservesPendingNodeRemoved(t *testing.T) {
 }
 
 // TestOrchestrator_AcceptClosure_EdgeAddedToPendingNode: accepting a closure
-// that adds an edge to a node whose own NODE_ADDED is still pending must leave
-// a valid baseline (every edge resolves). This bounds the Finding 4 fix: a
-// pending node that is the target of an accepted edge must stay as a
-// placeholder, so "no empty hash ever" is too strong a rule.
+// that adds an edge to a node whose own NODE_ADDED is still pending must be
+// REFUSED, naming the prerequisite closure. The foundation-first order means
+// the edge is accepted only after its target exists, so the baseline never
+// holds a dangling link or a placeholder. See core.acceptance_order.
 func TestOrchestrator_AcceptClosure_EdgeAddedToPendingNode(t *testing.T) {
 	s1 := testutil.NewSpec("m.s1", "s1")
 	store := &fakeStateStore{state: statestore.State{Specs: []core.Spec{s1}}}
@@ -640,34 +641,43 @@ func TestOrchestrator_AcceptClosure_EdgeAddedToPendingNode(t *testing.T) {
 	if aClosure.Hash == "" {
 		t.Fatalf("no closure seeded at m.s2: %+v", state.Closures)
 	}
-	if _, err := orch.AcceptClosure(nil, aClosure.Hash); err != nil {
-		t.Fatalf("AcceptClosure: %v", err)
+	if _, err := orch.AcceptClosure(nil, aClosure.Hash); err == nil {
+		t.Fatal("accept of a link to a not-yet-accepted node must be refused")
+	} else if !strings.Contains(err.Error(), "m.s3") || !strings.Contains(err.Error(), "not accepted") {
+		t.Fatalf("refusal must name the far end and the order: %v", err)
 	}
 
-	// The accepted edge m.s2->m.s3 must resolve. Its target m.s3 is still a
-	// pending NODE_ADDED, so it must be present in the baseline as a placeholder.
-	testutil.AssertEdgesResolve(t, store.state)
-	if !specPresent(store.state.Specs, "m.s3") {
-		t.Fatalf("accepted edge m.s2->m.s3 left its target out of the baseline: %+v", store.state)
-	}
-
-	// The placeholder must NOT resolve m.s3's own NODE_ADDED: its closure has
-	// to survive, so it still gets its own review.
-	state2, err := orch.Todo(nil)
-	testutil.AssertNoError(t, err)
+	// The prerequisite is the closure that adds m.s3. Accept it first, then
+	// re-derive and accept the edge closure.
 	var bClosure core.Closure
-	for _, c := range state2.Closures {
+	for _, c := range state.Closures {
 		if len(c.Seeds) == 1 && c.Seeds[0] == "m.s3" {
 			bClosure = c
 			break
 		}
 	}
 	if bClosure.Hash == "" {
-		t.Fatalf("placeholder resolved the target's NODE_ADDED; its closure is gone: %+v", state2.Closures)
+		t.Fatalf("no closure seeded at m.s3: %+v", state.Closures)
 	}
-	if bClosure.Events[0].Kind != core.EventNodeAdded {
-		t.Fatalf("want NODE_ADDED for m.s3, got %v", bClosure.Events[0].Kind)
+	if _, err := orch.AcceptClosure(nil, bClosure.Hash); err != nil {
+		t.Fatalf("accept prerequisite: %v", err)
 	}
+	state2, err := orch.Todo(nil)
+	testutil.AssertNoError(t, err)
+	var a2 core.Closure
+	for _, c := range state2.Closures {
+		if len(c.Seeds) == 1 && c.Seeds[0] == "m.s2" {
+			a2 = c
+			break
+		}
+	}
+	if a2.Hash == "" {
+		t.Fatalf("edge closure gone after its prerequisite: %+v", state2.Closures)
+	}
+	if _, err := orch.AcceptClosure(nil, a2.Hash); err != nil {
+		t.Fatalf("accept edge after its prerequisite: %v", err)
+	}
+	testutil.AssertEdgesResolve(t, store.state)
 }
 
 // TestOrchestrator_AcceptClosure_EdgeRemoved: accepting an EDGE_REMOVED closure
@@ -694,6 +704,44 @@ func TestOrchestrator_AcceptClosure_EdgeRemoved(t *testing.T) {
 	}
 	if edgePresent(store.state.Edges, "m.s1", "m.s2") {
 		t.Fatalf("accepting EDGE_REMOVED left the edge in the baseline: %+v", store.state.Edges)
+	}
+}
+
+// TestOrchestrator_Todo_MergesWaitsOnEachOther: when an all-new fixture makes
+// two closures wait on each other (a marker links a spec and the spec that
+// spec cites), DeriveClosures merges them into one closure so a foundation-
+// first accept cannot deadlock. Accepting the merged closure yields a valid,
+// clean baseline. See core.acceptance_order.
+func TestOrchestrator_Todo_MergesWaitsOnEachOther(t *testing.T) {
+	a := testutil.NewSpec("m.a", "a")
+	b := testutil.NewSpec("m.b", "b")
+	ca := testutil.NewMarker("ca", "ca")
+	store := &fakeStateStore{state: statestore.State{}}
+	sc := &fakeScanner{result: scanner.ScanResult{
+		Specs:   []core.Spec{a, b},
+		Markers: []core.Marker{ca},
+		Edges: []core.Edge{
+			testutil.NewRef("m.a", "m.b"), // a cites b
+			testutil.NewLink("m.a", "ca"), // ca links a
+			testutil.NewLink("m.b", "ca"), // ca links b
+		},
+	}}
+	orch := orchestrator.NewOrchestrator(store, sc, nil)
+
+	state, err := orch.Todo(nil)
+	testutil.AssertNoError(t, err)
+	if len(state.Closures) != 1 {
+		t.Fatalf("want 1 merged closure, got %d: %+v", len(state.Closures), state.Closures)
+	}
+
+	if _, err := orch.AcceptClosure(nil, state.Closures[0].Hash); err != nil {
+		t.Fatalf("accept merged closure: %v", err)
+	}
+	testutil.AssertEdgesResolve(t, store.state)
+	state2, err := orch.Todo(nil)
+	testutil.AssertNoError(t, err)
+	if len(state2.Closures) != 0 {
+		t.Fatalf("not clean after accepting the merged closure: %+v", state2.Closures)
 	}
 }
 

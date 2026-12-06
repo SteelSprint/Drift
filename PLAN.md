@@ -21,12 +21,12 @@ implementation plan; it is historical.
 
 - **Repo:** `Drift` (module `drift`, Go). Trunk is `main`. Version is `dev` on
   a plain build; releases are tags.
-- **Done:** Finding 4 in `accept` is fixed. `acceptClosureInner` saves the
-  **accepted set** (baseline nodes + the closure's added nodes + accepted-edge
-  endpoints), not the reconciled union; the spec `orch.accept_closure` states
-  the rule. The former red tests are green and committed. See section 7,
-  "Already done".
-- **Still broken:** `rename` has the same defect (section 3 and Phase C).
+- **Done:** Finding 4 is fixed in `accept` and `rename`. `acceptClosureInner`
+  saves the **accepted set** (baseline nodes + the closure's added nodes +
+  accepted-edge endpoints), not the reconciled union; and `rename` saves the
+  baseline, not the union. Specs `orch.accept_closure` and
+  `cli.rename_command` state the rules. All tests are green and committed. See
+  section 7.
 - **Still ahead:** the display findings (section 4) and the closure-DAG
   redesign that removes the placeholder (sections 5–6, Phases A/D/E/F).
 - **The one-line problem (fixed in `accept`):** when you accepted one closure,
@@ -195,12 +195,13 @@ to avoid the rate limit and the 500ms review delay; they do not affect the bug.
 
 ### Status
 
-The `accept` half is **fixed**: `acceptClosureInner` narrows the saved state to
-the accepted set (new helper `acceptedNodeIDs`). The `rename` half is **not**
-(Phase C). The fix is deliberately **bounded**: it keeps the placeholder for a
-still-pending accepted-edge endpoint, because the closure-DAG decision
-(sections 5–6) has not landed yet. When the DAG lands, that placeholder
-disappears and `acceptedNodeIDs` simplifies to "baseline + NODE_ADDED".
+Both halves are **fixed**: `acceptClosureInner` narrows the saved state to the
+accepted set (new helper `acceptedNodeIDs`), and `rename` saves the baseline
+instead of the union. The fixes are deliberately **bounded**: the `accept` one
+keeps the placeholder for a still-pending accepted-edge endpoint, because the
+closure-DAG decision (sections 5–6) has not landed yet. When the DAG lands,
+that placeholder disappears and `acceptedNodeIDs` simplifies to
+"baseline + NODE_ADDED".
 
 ---
 
@@ -389,11 +390,12 @@ Implemented as in "Already done" above. The one sub-item that remains is the
 **precedence refusal** (an accepted `EDGE_ADDED` whose far end is a pending
 addition), which belongs to the closure-DAG work (Phase F).
 
-### Phase C — Fix `rename`
+### Phase C — Fix `rename` — DONE
 
-- `renameState` must build the saved state from the **baseline**, not the
-  evaluated union. Add a test: with an unaccepted addition present, `rename`
-  must not write it to `state.xml`.
+`RenameCommand.Run` loads the baseline and passes it to `renameState`, which
+now takes a `statestore.State` (the baseline), not the evaluated union. Spec
+`cli.rename_command` states the rule. New test
+`TestRename_DoesNotBaselineOtherClosuresNodes` (was red).
 
 ### Phase D — Display shows reality (Findings 1–3)
 
@@ -567,7 +569,8 @@ so the recorded Drift commit matches.
 
 - **Bug:** `accept` and `rename` saved the reconciled union, so unreviewed
   nodes entered `.drift/state.xml` (`hash=""`); abandoning them yielded
-  phantom removals. **Fixed in `accept`;** `rename` still needs it (Phase C).
+  phantom removals. **Fixed in both** (Phase B for `accept`, Phase C for
+  `rename`).
 - **Model:** the scan is reality; the baseline is memory; open items are
   reality; every command shows reality; the baseline appears only in diffs.
 - **Design:** closures form a DAG; accept foundations before citers; a link to
@@ -575,6 +578,6 @@ so the recorded Drift commit matches.
 - **Also:** `inspect`, `tree :ref`, and `status <hash>` currently show the
   baseline, contradicting their own documented contracts ("every edge", "the
   nodes that cite it").
-- **Start here:** the `accept` fix has landed and its tests are green. Next is
-  Phase C (fix `rename`), then Phase D (make `inspect`/`tree`/`status` show the
-  scan), then the closure-DAG work (Phases A/E/F).
+- **Start here:** the `accept` and `rename` save-set fixes have landed and
+  their tests are green. Next is Phase D (make `inspect`/`tree`/`status` show
+  the scan), then the closure-DAG work (Phases A/E/F).

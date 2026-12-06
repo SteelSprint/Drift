@@ -1,6 +1,8 @@
 package cli_test
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -108,6 +110,37 @@ func TestRename_Errors(t *testing.T) {
 	}
 	if out, code := run("rename", ":m.a", "+x"); code != 2 {
 		t.Fatalf("mixed kinds: code=%d\n%s", code, out)
+	}
+}
+
+// TestRename_DoesNotBaselineOtherClosuresNodes: rename must save the baseline,
+// not the reconciled union. A never-reviewed new spec or marker must not enter
+// state.xml. See cli.rename_command and PLAN.md Phase C.
+func TestRename_DoesNotBaselineOtherClosuresNodes(t *testing.T) {
+	dir := renameProject(t)
+	run := func(args ...string) (string, int) {
+		return cli.RunWithRender(args, dir, output.PlainPresenter{})
+	}
+
+	// An unaccepted new spec m.d with marker +cd.
+	writeFile(t, dir, "m.drift.md", "# m\n\n## a\n\nA cites [b](#b).\n\n## b\n\nB.\n\n## d\n\nD.\n")
+	writeFile(t, dir, "code.go", "// d~start(+ca, :m.a, :m.b)\nfunc a() {}\n// d~end(+ca)\n\n// d~start(+cd, :m.d)\nfunc d() {}\n// d~end(+cd)\n")
+	if out, _ := run("status"); strings.Contains(out, "Clean") {
+		t.Fatalf("expected an open addition closure:\n%s", out)
+	}
+
+	// Rename an unrelated, accepted spec.
+	if out, code := run("rename", ":m.b", ":m.bee"); code != 0 {
+		t.Fatalf("rename: code=%d\n%s", code, out)
+	}
+
+	// The unaccepted addition must not be written to the baseline.
+	state, err := os.ReadFile(filepath.Join(dir, ".drift", "state.xml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(state), `id="m.d"`) || strings.Contains(string(state), `id="cd"`) {
+		t.Fatalf("rename wrote an unaccepted node into state.xml:\n%s", state)
 	}
 }
 

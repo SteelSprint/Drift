@@ -47,8 +47,17 @@ func (c RenameCommand) Run(ctx Context) (output.Result, int) {
 	if ctx.DryRun {
 		return output.OkResult{Command: "rename", Message: "Preview — no changes written\nWould edit:\n  " + strings.Join(files, "\n  ")}, 3
 	}
-	newState := renameState(state, oldRef, newRef)
-	if err := statestore.NewFileStateStore(ctx.Dir).Save(ctx.Sess, newState); err != nil {
+	// A rename edits the accepted record, so it saves the baseline, not the
+	// evaluated union: an unaccepted addition must not be absorbed into
+	// state.xml. The scan (state) above is used only to find the files to
+	// edit. See cli.rename_command.
+	store := statestore.NewFileStateStore(ctx.Dir)
+	baseline, err := store.Load(ctx.Sess)
+	if err != nil {
+		return output.ErrorResult{Command: "rename", Message: err.Error(), Exit: 2}, 2
+	}
+	newState := renameState(baseline, oldRef, newRef)
+	if err := store.Save(ctx.Sess, newState); err != nil {
 		return output.ErrorResult{Command: "rename", Message: err.Error(), Exit: 2}, 2
 	}
 	return output.OkResult{Command: "rename", Message: "Renamed " + ctx.Input.Raw(0) + " to " + ctx.Input.Raw(1) + ".\nNext: drift status"}, 0
@@ -187,7 +196,7 @@ func (c RenameCommand) planModule(ctx Context, state core.EvaluatedState, old, n
 
 // renameState returns a copy of the state with the renamed IDs and the edges
 // that name them updated.
-func renameState(state core.EvaluatedState, oldRef, newRef ref.Ref) statestore.State {
+func renameState(state statestore.State, oldRef, newRef ref.Ref) statestore.State {
 	renameID := func(id string) string {
 		switch oldRef.Kind {
 		case ref.Marker:

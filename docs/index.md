@@ -44,6 +44,10 @@ First time? Start with [Why drift exists](01-why-drift-exists.md).
    changes open closures that wait on each other. `drift status` marks each
    one ready or blocked, and you accept the foundation first.
 
+10. **[How to architect good specs](10-how-to-architect-good-specs.md)**:
+    layer specs from intent to implementation, split prose from requirements,
+    keep the graph acyclic, and use exact terms and descriptive IDs.
+
 ## Guides in the CLI
 
 - **`drift skill`**: the full agent guide (what your LLM reads)

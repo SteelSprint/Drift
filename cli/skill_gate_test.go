@@ -45,3 +45,29 @@ func TestSkill_NamesCompletion(t *testing.T) {
 		}
 	}
 }
+
+// TestSkill_ArchitectGoodSpecs pins that the skill guide teaches how to
+// architect good specs (layering, prose vs requirements, consistency, current
+// state) and that the matching docs chapter is embedded.
+func TestSkill_ArchitectGoodSpecs(t *testing.T) {
+	dir := t.TempDir()
+	out, code := cli.RunWithRender([]string{"skill"}, dir, output.PlainPresenter{})
+	if code != 0 {
+		t.Fatalf("skill: code=%d\n%s", code, out)
+	}
+	for _, want := range []string{
+		"## Architect good specs",
+		"intent",
+		"implementation",
+		"current state",
+		"one term",
+	} {
+		if !strings.Contains(strings.ToLower(out), strings.ToLower(want)) {
+			t.Errorf("skill must cover %q", want)
+		}
+	}
+	doc, code := cli.RunWithRender([]string{"docs", "how-to-architect-good-specs"}, dir, output.PlainPresenter{})
+	if code != 0 || !strings.Contains(doc, "How to architect good specs") {
+		t.Fatalf("docs how-to-architect-good-specs: code=%d\n%s", code, doc)
+	}
+}

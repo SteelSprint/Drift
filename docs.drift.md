@@ -443,6 +443,35 @@ Content requirements:
   - include a hands-on exercise (marker: docrdo_ex) where the reader accepts
     a two-closure change in order
 
+## chapter_10_architect_specs
+
+Overview: The reader learns how to architect good specs so a project's spec
+layer stays rigorous, readable, and acyclic as it grows: layering from intent
+to implementation, splitting prose from requirements, keeping specs consistent
+without duplication, describing current state, and using exact terms.
+
+Learning objectives: after reading docs/10-how-to-architect-good-specs.md,
+the reader can:
+  - design a layered spec hierarchy from intent to implementation
+  - structure a single spec with prose for why and requirements for precision
+  - resolve a back-reference structurally instead of duplicating or cycling
+  - evaluate a spec for current-state wording, exact terms, and clear labels
+
+Prerequisites:
+  - [spec concept](#concept_spec)
+  - [edge concept](#concept_edge)
+  - [chapter 9](#chapter_09_review_order)
+
+Content requirements:
+  - explain layering from intent to implementation and why links point upward
+  - show the inside-a-spec shape: opening prose, defined terms, requirements
+  - explain the three structural fixes for a back-reference (extract, merge, move)
+  - explain current-state wording (active voice, present tense, no history)
+  - explain one-term-one-concept glossary discipline, descriptive namespaced
+    IDs for specs and markers, and predictive labels
+  - include a hands-on exercise (marker: docs_chapter_10_exercise) where the
+    reader layers two specs and verifies the graph is acyclic and clean
+
 ## index
 
 Overview: docs/index.md is the table of contents for the documentation. It

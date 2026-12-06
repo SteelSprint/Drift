@@ -84,6 +84,7 @@
     <spec id="docs.chapter_07_change_spec" hash="baadc6ac580d10d5fe1892868bbdf51dafdaf114" filepath="docs.drift.md" line="0"></spec>
     <spec id="docs.chapter_08_remove_feature" hash="40642ff68160b3a65716cb9e0fae1c778204d392" filepath="docs.drift.md" line="0"></spec>
     <spec id="docs.chapter_09_review_order" hash="62327d46da77858d53473d163a31a429df91fe9b" filepath="docs.drift.md" line="0"></spec>
+    <spec id="docs.chapter_10_architect_specs" hash="716c6349dbb0935b66adb33af5fe04289db0d0ab" filepath="docs.drift.md" line="0"></spec>
     <spec id="docs.concept_baseline" hash="e3930c75c8eb363826090a20dda4e516ffbd4eaa" filepath="docs.drift.md" line="0"></spec>
     <spec id="docs.concept_citer_chain" hash="5d9c3101b14e9b0a0d39265f63463909dcc5494f" filepath="docs.drift.md" line="0"></spec>
     <spec id="docs.concept_closure" hash="6fbd43129a22f7bb8e9816e32730007f1019bcba" filepath="docs.drift.md" line="0"></spec>
@@ -293,7 +294,7 @@
     <spec id="writing.specs_describe_current_state" hash="db6dd98b337447603b782f8927398c998d888633" filepath="writing/writing.drift.md" line="0"></spec>
   </specs>
   <markers>
-    <marker id="auth_login" hash="7de210fca1d1eb940233d8a64b3e5bfac218e56f" filepath="cli/skill.md" line="137" endline="147"></marker>
+    <marker id="auth_login" hash="7de210fca1d1eb940233d8a64b3e5bfac218e56f" filepath="cli/skill.md" line="183" endline="193"></marker>
     <marker id="cargparse" hash="083fe4cb477aede5c506dd0c0b03c89015a91f82" filepath="cli/commands/args.go" line="10" endline="438"></marker>
     <marker id="ccheck" hash="d84fa5c410c981541890fbdb106e2fe0eac92d9a" filepath="cli/commands/status.go" line="83" endline="166"></marker>
     <marker id="ccomp" hash="45966b48a94c5edbfdd13eac14c995a5a635fa75" filepath="cli/commands/complete.go" line="7" endline="35"></marker>
@@ -342,7 +343,7 @@
     <marker id="crun" hash="c13771e06d87706b58e0015f1837272d0adb0b76" filepath="cli/cli.go" line="31" endline="54"></marker>
     <marker id="cscn" hash="028acbeeae2b06a6508ecc3a008d023e538917f7" filepath="core/core.go" line="306" endline="345"></marker>
     <marker id="cskill" hash="dd249f40a6c747ed68c214d551f26036d7667f49" filepath="cli/commands/skill.go" line="11" endline="26"></marker>
-    <marker id="cskilldoc" hash="fb23601e8cd3ac1e8cce49f86240532d39a937ae" filepath="cli/skill.md" line="1" endline="709"></marker>
+    <marker id="cskilldoc" hash="4bb3d1142397a8bdbd083d6971c459e89d868962" filepath="cli/skill.md" line="1" endline="755"></marker>
     <marker id="cstatus" hash="920b5083c341ba6dacf2587d199e057de0b758b3" filepath="cli/commands/status.go" line="15" endline="81"></marker>
     <marker id="cstrip" hash="209620aad4fd4c799bd45690329af275863fb591" filepath="cli/cli.go" line="312" endline="368"></marker>
     <marker id="ctodo" hash="1ae3d0b8f7c17452a237edf6d03aca3e61bc6965" filepath="core/core.go" line="364" endline="413"></marker>
@@ -358,7 +359,7 @@
     <marker id="docfeat_ex" hash="697be3724eaffe12527aeefa4adb476684affc9c" filepath="docs/04-how-to-add-a-feature.md" line="82" endline="91"></marker>
     <marker id="docfix" hash="07ad0875fddc937cf26a53162ac322da5cda971e" filepath="docs/05-how-to-fix-a-bug.md" line="1" endline="143"></marker>
     <marker id="docfix_ex" hash="3d78e3846f4e0c35a52ee3682a27a815551f14c9" filepath="docs/05-how-to-fix-a-bug.md" line="122" endline="134"></marker>
-    <marker id="docindex" hash="5208d09b11f4ed16e7a43927316957bc2635df0f" filepath="docs/index.md" line="1" endline="58"></marker>
+    <marker id="docindex" hash="5f46c705d5eb806cd83dc09528af12721906d321" filepath="docs/index.md" line="1" endline="62"></marker>
     <marker id="docmigrate" hash="2a0399b247e3e1c18c7c96e804799f6fef95842c" filepath="docs/migrate-from-1.6.x-to-2.0.0.md" line="1" endline="80"></marker>
     <marker id="docnav1" hash="2c18f2c15eed3f8c60de1f7289d0f8f0a06af9ef" filepath="docs/01-why-drift-exists.md" line="87" endline="89"></marker>
     <marker id="docnav2" hash="a01e6b0896410cc1ad7d3df0e4ccfbe80482e742" filepath="docs/02-getting-started.md" line="105" endline="107"></marker>
@@ -368,14 +369,17 @@
     <marker id="docnav6" hash="feb3a1de3ee1986f4237d312615d85d392ad8d01" filepath="docs/06-how-to-refactor-a-module.md" line="103" endline="105"></marker>
     <marker id="docnav7" hash="fcf3e926d3ccd8eb1a7693a88e8cdcbf73fb8a9b" filepath="docs/07-how-to-change-a-spec.md" line="108" endline="110"></marker>
     <marker id="docnav8" hash="c6b2a3b04a43d9cf452306140532899917edc147" filepath="docs/08-how-to-remove-a-feature.md" line="90" endline="92"></marker>
-    <marker id="docnav9" hash="8625921121a2b4fd45df1c044469d59e8edd6c17" filepath="docs/09-how-the-review-is-ordered.md" line="76" endline="78"></marker>
-    <marker id="docnavs" hash="19a8deb569d14a8b6ebcb97b915792006471648f" filepath="docs/index.md" line="55" endline="57"></marker>
-    <marker id="docrdo" hash="bc8be2893875e640ec69f46c9d270b3024a682c7" filepath="docs/09-how-the-review-is-ordered.md" line="1" endline="81"></marker>
+    <marker id="docnav9" hash="d8fbc0332495be77dd8d4e465482328a6ea6a70b" filepath="docs/09-how-the-review-is-ordered.md" line="76" endline="78"></marker>
+    <marker id="docnavs" hash="19a8deb569d14a8b6ebcb97b915792006471648f" filepath="docs/index.md" line="59" endline="61"></marker>
+    <marker id="docrdo" hash="f07336dede8449e5d3609cd35a166c8c1bbdfab9" filepath="docs/09-how-the-review-is-ordered.md" line="1" endline="81"></marker>
     <marker id="docrdo_ex" hash="260e1619fb612882faf447a492d55fbf17f45058" filepath="docs/09-how-the-review-is-ordered.md" line="63" endline="72"></marker>
     <marker id="docrefac" hash="8b7e6ff30dc9b43eddd52a4665dd5856e4e05a26" filepath="docs/06-how-to-refactor-a-module.md" line="1" endline="108"></marker>
     <marker id="docrefac_ex" hash="de2deb60980d2feb47e6754a409dbb2918881c5a" filepath="docs/06-how-to-refactor-a-module.md" line="89" endline="99"></marker>
     <marker id="docrem" hash="1db153412a89fb490c891ef3ab6a7145f7c31f5b" filepath="docs/08-how-to-remove-a-feature.md" line="1" endline="95"></marker>
     <marker id="docrem_ex" hash="a320d77b1baef22463b8eefabd4365b3791573fa" filepath="docs/08-how-to-remove-a-feature.md" line="78" endline="86"></marker>
+    <marker id="docs_chapter_10_architect_specs" hash="6d7f1cb57664f9552a990a25b02cbceda3e79a62" filepath="docs/10-how-to-architect-good-specs.md" line="1" endline="88"></marker>
+    <marker id="docs_chapter_10_exercise" hash="879f2c31a9f15e129878ded4df191ab790e2297b" filepath="docs/10-how-to-architect-good-specs.md" line="69" endline="80"></marker>
+    <marker id="docs_nav_10" hash="3afef97d184c6d51b42ef44c92241c38e12b99c7" filepath="docs/10-how-to-architect-good-specs.md" line="84" endline="86"></marker>
     <marker id="docstart" hash="2f3e9aaba1bdff20097f17fe4d84e0ace955ecf6" filepath="docs/02-getting-started.md" line="1" endline="110"></marker>
     <marker id="docstart_ex" hash="1e90646661be92e9aa847ceceae368fab97ce747" filepath="docs/02-getting-started.md" line="91" endline="101"></marker>
     <marker id="docsteer" hash="aeba44e9680534ba1de3e6b0a848e7a04f679bdf" filepath="docs/07-how-to-change-a-spec.md" line="1" endline="113"></marker>
@@ -499,9 +503,10 @@
     <marker id="signorf" hash="f534fb12b58fb71523e8c8c791da7094281187fe" filepath="scanner/scanner.go" line="811" endline="874"></marker>
     <marker id="simpl" hash="1a3c36d4b4eea2d337f2e7f8c94236c860bdd58c" filepath="scanner/scanner.go" line="364" endline="513"></marker>
     <marker id="sint" hash="5bdc53c594f80e7cc67c1f6a71d75d3bd8180d64" filepath="scanner/scanner.go" line="110" endline="154"></marker>
-    <marker id="skillaudit" hash="6a2915f95688a69147f35af718efd9245bea018b" filepath="cli/skill.md" line="543" endline="649"></marker>
-    <marker id="skilldt" hash="442afa678b85c4fff5af59fe8814dc46e786e561" filepath="cli/skill.md" line="353" endline="375"></marker>
-    <marker id="skillmp" hash="6d6b8fa00831a8443dd01b6cc0886acc81ff7f3c" filepath="cli/skill.md" line="192" endline="209"></marker>
+    <marker id="skill_architect_specs" hash="8f5b7da8c426df5b21d7729860ce8386afdbad8d" filepath="cli/skill.md" line="138" endline="176"></marker>
+    <marker id="skillaudit" hash="6a2915f95688a69147f35af718efd9245bea018b" filepath="cli/skill.md" line="589" endline="695"></marker>
+    <marker id="skilldt" hash="442afa678b85c4fff5af59fe8814dc46e786e561" filepath="cli/skill.md" line="399" endline="421"></marker>
+    <marker id="skillmp" hash="6d6b8fa00831a8443dd01b6cc0886acc81ff7f3c" filepath="cli/skill.md" line="238" endline="255"></marker>
     <marker id="smark" hash="207df7b527e2a6ea5b6dd7b130d5d787b2f76ee9" filepath="scanner/scanner.go" line="515" endline="645"></marker>
     <marker id="smdload" hash="67109eb09513580a8e3e4570fba264024d6de746" filepath="scanner/scanner.go" line="266" endline="362"></marker>
     <marker id="smdparse" hash="e91e2d331fc95f3a0be2d94ce4e1567d7f4f11c5" filepath="scanner/markdown.go" line="22" endline="644"></marker>
@@ -730,6 +735,9 @@
     <edge from="docs.chapter_08_remove_feature" to="docs.concept_edge"></edge>
     <edge from="docs.chapter_09_review_order" to="docs.chapter_04_add_feature"></edge>
     <edge from="docs.chapter_09_review_order" to="docs.concept_closure"></edge>
+    <edge from="docs.chapter_10_architect_specs" to="docs.chapter_09_review_order"></edge>
+    <edge from="docs.chapter_10_architect_specs" to="docs.concept_edge"></edge>
+    <edge from="docs.chapter_10_architect_specs" to="docs.concept_spec"></edge>
     <edge from="docs.concept_baseline" to="glossary.baseline"></edge>
     <edge from="docs.concept_citer_chain" to="glossary.citer"></edge>
     <edge from="docs.concept_closure" to="core.provenance_closure"></edge>
@@ -743,6 +751,9 @@
     <edge from="docs.migrate_guide" to="migrate.command"></edge>
     <edge from="docs.pedagogy" to="glossary.ref"></edge>
     <edge from="docs.pedagogy" to="glossary.spec"></edge>
+    <edge from="docs_chapter_10_architect_specs" to="docs.chapter_10_architect_specs"></edge>
+    <edge from="docs_chapter_10_exercise" to="docs.chapter_10_architect_specs"></edge>
+    <edge from="docs_nav_10" to="docs.page_navigation"></edge>
     <edge from="docstart" to="docs.chapter_02_getting_started"></edge>
     <edge from="docstart_ex" to="docs.chapter_02_getting_started"></edge>
     <edge from="docsteer" to="docs.chapter_07_change_spec"></edge>
@@ -984,6 +995,12 @@
     <edge from="sint" to="scan2.one_x"></edge>
     <edge from="sint" to="scan2.spec_files"></edge>
     <edge from="sint" to="scanner.scanner_interface"></edge>
+    <edge from="skill_architect_specs" to="writing.glossary_convention"></edge>
+    <edge from="skill_architect_specs" to="writing.labels_describe_content"></edge>
+    <edge from="skill_architect_specs" to="writing.spec_writing"></edge>
+    <edge from="skill_architect_specs" to="writing.spec_writing_style"></edge>
+    <edge from="skill_architect_specs" to="writing.specs_are_consistent"></edge>
+    <edge from="skill_architect_specs" to="writing.specs_describe_current_state"></edge>
     <edge from="skillaudit" to="cli.spec_audit_pattern"></edge>
     <edge from="skilldt" to="cli.skill_decision_tree"></edge>
     <edge from="skillmp" to="cli.skill_marker_placement"></edge>

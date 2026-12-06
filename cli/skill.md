@@ -129,6 +129,52 @@ Rules:
   does not hold the specs of the new file. After the import, review and
   accept the `NODE_ADDED` closures.
 
+<!-- d~start(+skill_architect_specs,
+     d~      :writing.spec_writing,
+     d~      :writing.spec_writing_style,
+     d~      :writing.specs_are_consistent,
+     d~      :writing.specs_describe_current_state,
+     d~      :writing.glossary_convention,
+     d~      :writing.labels_describe_content) -->
+## Architect good specs
+
+A good spec holds rigor and readability together. Pouring every rule into one
+flat document is precise and unreadable at the same time.
+
+**Layer from intent to implementation.** Organize specs in layers — goals and
+principles at the top, domain concepts and contracts in the middle, module
+behavior and implementation details at the bottom. Each layer is complete at
+its own level of abstraction, so a reader stops at the layer that answers
+their question and descends only for detail. Links point upward (implementation
+cites contract, contract cites intent), forming a DAG.
+
+**Split prose from requirements.** Inside one spec, open with prose that
+states the problem, the chosen design, and the rejected alternative. Then
+define any terms the reader needs. Then state the requirements exhaustively,
+one checkable clause at a time. Prose carries the *why*; requirements carry
+the *precision*.
+
+**Keep specs consistent and acyclic.** Two specs that touch the same behavior
+must say the same thing, and adjacent specs must have crisp boundaries so a
+reader knows which one governs. Never repeat a rule across layers — cite the
+authoritative spec in prose instead. If a back-reference seems necessary, the
+model is wrong; fix the structure by extracting the shared rule into a higher
+spec both cite, merging the two specs, or moving the rule upward.
+
+**Describe the current state.** Write in the active voice and present tense.
+A spec describes the system as it stands, not its history — do not write
+"previously", "until now", or "used to". State the problem a rule solves as a
+present property of the design.
+
+**Use exact terms, descriptive IDs, and predictive labels.** One term names
+one concept, defined once in the project's glossary or on first use. Replace
+vague words ("a short while", "fast") with figures. Give specs and markers
+descriptive, namespaced IDs (for example `+auth_login_handler` instead of
+`+alh`, `:auth.session_expiry` instead of `:auth.exp`) — terse abbreviations
+save a few characters and cost clarity on every review. Every heading and
+lead-in must name the content it introduces, not an activity or a time.
+<!-- d~end(+skill_architect_specs) -->
+
 ## Place markers
 
 A marker wraps the code that implements a spec:

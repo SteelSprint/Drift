@@ -2,7 +2,7 @@
 
 # How the review is ordered
 
-[&larr; How to remove a feature](08-how-to-remove-a-feature.md) | [Index](index.md)
+[&larr; How to remove a feature](08-how-to-remove-a-feature.md) | [Index](index.md) | [How to architect good specs &rarr;](10-how-to-architect-good-specs.md)
 
 Some changes open more than one closure. The closures wait on each other.
 A closure that adds a link into a spec that another closure adds must wait.
@@ -74,7 +74,7 @@ the prerequisite. The agent accepts the prerequisite first. A final
 ---
 
 <!-- d~start(+docnav9, :docs.page_navigation) -->
-[&larr; How to remove a feature](08-how-to-remove-a-feature.md) | [Index](index.md)
+[&larr; How to remove a feature](08-how-to-remove-a-feature.md) | [Index](index.md) | [How to architect good specs &rarr;](10-how-to-architect-good-specs.md)
 <!-- d~end(+docnav9) -->
 
 

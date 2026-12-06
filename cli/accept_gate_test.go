@@ -63,7 +63,7 @@ func TestAcceptReviewGate_MinElapsed(t *testing.T) {
 		t.Fatalf("no token in:\n%s", out)
 	}
 	fresh := strings.Fields(out[i+len(p):])[0]
-	if out, code := run("accept", "--dangerously-override-friction", hash, fresh); code != 2 || !strings.Contains(out, "just now") {
+	if out, code := run("accept", "--dangerously-override-friction", hash, fresh); code != 2 || !strings.Contains(out, "too fast") {
 		t.Fatalf("a fresh review must not be accepted at once: code=%d\n%s", code, out)
 	}
 	aged := testutil.AgeToken(fresh, 2*time.Second)

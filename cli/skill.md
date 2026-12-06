@@ -24,40 +24,42 @@ Drift moves along the citer chain (cited → citer) to a fixed point. A marker
 cannot be cited, so drift through a marker stops there. This is the one
 difference between specs and markers.
 
-## The workflow (always follow it)
+## The review is the work
 
-1. **`drift status`** — see which closures drifted, one line each. Each
-   closure has an 8-character hash.
-2. **`drift status <hash> -vvv`** — review one closure: the members, the
-   diff, the content of the seed and its neighbours, and the review token.
-3. **For each closure:** decide whether the *code* is wrong (fix the code),
-   the *spec* is wrong (change the spec), or the *link* is wrong (fix the
-   link target).
-4. **`drift accept <hash> <token>`** — accept ONE closure at a time, only
-   after the review. The token is the checksum of the closure you just read,
-   so a mutating accept without it is refused.
+Drift exists so a human and an AI agree that the code still does what the spec
+says. The unit of that agreement is the closure: a place where the code, the
+spec, or the link between them moved. You review the closure, and only then do
+you accept it.
 
-**Never batch-accept. The rule is one closure per review, not one command
-per closure.** There is no `drift accept --all`, and there is no scripted
-way to accept. Do not loop, script, or pipe `drift accept`. Do not collect
-the hashes first and accept them in a row. Review each closure (read the
-diff) before you accept it. A wrong example:
+1. **`drift status`** — list the open closures. Each one is a place where
+   something moved, and each has an 8-character hash. A clean tree prints
+   `Clean.`
+2. **`drift status <hash> -vvv`** — read the closure: the diff, the seed, the
+   content of the seed and its neighbours, and the question. Decide which side
+   is wrong:
+   - the *code* is wrong → fix the code
+   - the *spec* is wrong → change the spec
+   - the *link* is wrong → fix the link target
+3. **`drift accept <hash> <token>`** — when the two sides agree, accept the
+   closure. The token comes from the review, so the accept records that the
+   closure was reviewed.
+
+The review token is the record of the review. `drift status <hash> -vvv` prints it,
+and `drift accept <hash> <token>` requires it. Drift trusts you to have read
+the diff before you accept, and the whole value of the tool rests on that
+trust: a closure accepted without a review hides the drift it was meant to
+catch.
+
+**Review one closure, then accept it, then the next.** Do not accept a
+closure you have not read. Do not script a loop of accepts. A wrong example:
 
 ```powershell
-# WRONG — each call accepts one closure, no --all exists,
-# and no closure was reviewed:
+# WRONG — no closure was reviewed:
 for ($i=0; $i -lt 8; $i++) {
   $h = (drift status | Select-String 'Closure (\w{8})').Matches.Groups[1].Value
   drift accept $h
 }
 ```
-
-A rate limit blocks the 4th accept in a 30-second window. The limit exists
-because agents try the loop above. If you hit the limit, stop and review.
-The review gate is separate: it proves the review command ran, not that you
-read the diff, and the friction override does not bypass it. The gate also
-refuses an accept that comes less than 500ms after its review, so a collapsed
-review-and-accept does not pass; wait a moment and accept the same token again.
 
 **Review your own closures.** A closure from your own edit in this session
 still needs a review of the diff before the accept. The question is not "did
@@ -305,7 +307,6 @@ when they share non-seed citers.
 | `drift mark file:start-end +marker :spec...` | Write the marker lines, with their links, around a range. The comment style comes from the file extension. |
 | `drift rename <old> <new>` | Rename a module, a spec, or a marker. No content hash changes. |
 | `drift accept <hash>` | Mark a closure as reviewed (the 1.x `reset`). |
-| `drift accept --dangerously-override-friction <hash>` | Accept a closure and bypass the rate limit (see cli.accept_friction_block). For tests and CI. |
 | `drift skill` | Print this guide. |
 | `drift docs [section]` | Print the user documentation, by section. `drift skill` is this guide; `drift docs` has more depth. |
 | `drift help [command]` | Print the command reference, or one command. |
@@ -444,9 +445,6 @@ and no color flags.
   `drift check` enforces. Commit it to git.
 - `drift-session.lock` — the runtime lock for one CLI call. Do NOT commit it
   (gitignored).
-- `friction.json` — the rate-limit telemetry: Unix-second timestamps of the
-  recent good accepts, used to block a rapid batch. Do NOT commit it
-  (gitignored).
 
 ## Ignore files
 
@@ -470,19 +468,13 @@ Pin the marker-bearing source files in the same way, by the rule of your
 language. This matters most on a mixed team. A tool that a developer writes
 on Linux and a second developer uses on Windows will churn without the pin.
 
-## Why no bulk accept?
+## One closure per review
 
 `drift accept <hash>` accepts exactly one closure per call. There is no
-`--all`, no glob, and no multi-argument form. This friction is on purpose. A
-bulk accept would let an LLM mark everything as reviewed without a review.
-The workflow is `drift status` → `drift status <hash>` → `drift accept
-<hash>`, one closure at a time.
-
-A rate-limit layer also blocks the 4th accept in a 30-second window. The
-block adds a review pace on top of the one-at-a-time rule.
-`--dangerously-override-friction` bypasses the block (it prints a warning on
-stderr and adds a `warning` field to the JSON output). The flag is for tests
-and CI, and it is not in the block error message.
+`--all`, no glob, and no multi-argument form. This is on purpose. The review
+is the value of the tool, and a bulk accept would let an LLM mark everything
+as reviewed without a review. The workflow is `drift status` → `drift status
+<hash> -vvv` → `drift accept <hash> <token>`, one closure at a time.
 
 ## Edge cases
 
@@ -506,8 +498,8 @@ and CI, and it is not in the block error message.
   the baseline. On success it prints "Closure HASH resolved."
 - **Exit codes**: `drift status` exits 0 when it can read the project, and 2
   on an error. `drift check` exits 0 when clean, 1 with one line per reason,
-  and 2 on an error. `drift accept` exits 0 on success, 2 on a friction
-  block, and 3 on a dry-run preview. Exit 1 is for `drift check` only. Every
+  and 2 on an error. `drift accept` exits 0 on success, 2 on a refused
+  accept, and 3 on a dry-run preview. Exit 1 is for `drift check` only. Every
   usage or argument error is exit 2.
 
 ## Examples

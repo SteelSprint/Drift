@@ -40,7 +40,7 @@ func TestSkill_ContainsMarkerPlacement(t *testing.T) {
 // from field feedback: directed cycles (LLMs create them by default), the
 // line-endings pinning note (content-addressed hashing + CRLF/LF churn), the
 // 2.0 link form (a parameter of the start declaration), and the
-// review-terms batch-reset rule (no loops/scripts/pipes).
+// review-terms one-closure-per-review rule (no loops/scripts/pipes).
 func TestSkill_ContainsReportedClarifications(t *testing.T) {
 	for _, want := range []string{
 		"## No directed cycles",
@@ -48,7 +48,8 @@ func TestSkill_ContainsReportedClarifications(t *testing.T) {
 		"## Line endings",
 		".gitattributes",
 		"A link is a parameter of the `start` declaration",
-		"one closure per review",
+		"One closure per review",
+		"Do not script a loop of accepts",
 		"Review your own closures",
 	} {
 		if !strings.Contains(cli.SkillContent, want) {

@@ -2,7 +2,7 @@ package commands
 
 import "drift/cli/output"
 
-// d~start(+cvers, :output.version_in_dispatch)
+// d~start(+cvers, :output.version_in_dispatch, :cli.command_meta)
 
 // VersionCommand implements `drift version`. The version string is read from
 // the package-level Version var, which main.go sets from ldflags before any
@@ -13,7 +13,6 @@ func (c VersionCommand) Run(ctx Context) (output.Result, int) {
 	return output.VersionResult{Version: Version}, 0
 }
 
-// d~end(+cvers)
 
 func (c VersionCommand) Meta() Meta {
 	return Meta{
@@ -25,3 +24,4 @@ func (c VersionCommand) Meta() Meta {
 		Args:  InputSpec{Args: Tuple{}},
 	}
 }
+// d~end(+cvers)

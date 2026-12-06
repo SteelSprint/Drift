@@ -12,7 +12,7 @@ import (
 // (always 0 on success); drift status is `drift status`'s job.
 type CoverageCommand struct{}
 
-// d~start(+ccov, :cli.coverage_command)
+// d~start(+ccov, :cli.coverage_command, :cli.command_meta)
 func (c CoverageCommand) Run(ctx Context) (output.Result, int) {
 	report, err := ctx.Orch.Coverage(ctx.Sess)
 	if err != nil {
@@ -57,7 +57,6 @@ func coverageFailures(cfg settings.Config, report orchestrator.CoverageReport) [
 	return out
 }
 
-// d~end(+ccov)
 
 func (c CoverageCommand) Meta() Meta {
 	return Meta{
@@ -70,3 +69,4 @@ func (c CoverageCommand) Meta() Meta {
 		Usage: "Usage: drift coverage\n\nRead-only report of how many lines marker ranges cover.\nFiles with markers are listed individually; marker-free subtrees are\ncollapsed to one row. Totals split code vs markdown, plus the size of\nthe spec layer itself. Informational runs always exit 0.\n\nCoverage policy: when drift.jsonc sets a coverage target, a verdict line\nshows the target and pass/fail on every run. `drift check` exits 1 while\ncoverage is below the target. Per-path targets apply to files under the\npattern prefix; the most specific pattern wins; unmatched files use the\nglobal target.\n\nExamples:\n  drift coverage\n  drift coverage --json",
 	}
 }
+// d~end(+ccov)

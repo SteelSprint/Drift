@@ -78,7 +78,7 @@ func (c AcceptCommand) Run(ctx Context) (output.Result, int) {
 
 // d~end(+crfmt)
 
-// d~start(+cgate, :cli.accept_review_gate)
+// d~start(+cgate, :cli.accept_review_gate, :cli.command_meta)
 // checkReviewToken enforces the review gate: a mutating accept must carry the
 // token that `drift status <hash> -vvv` printed, recomputed from the closure's
 // current provenance and diff. It also enforces the minimum elapsed time
@@ -114,7 +114,6 @@ func checkReviewToken(ctx Context, hash, token string) error {
 	return fmt.Errorf("Closure %s not found. Run `drift status` to list the open closures.", hash)
 }
 
-// d~end(+cgate)
 
 func (c AcceptCommand) Meta() Meta {
 	return Meta{
@@ -128,3 +127,4 @@ func (c AcceptCommand) Meta() Meta {
 		Args:  InputSpec{Args: Tuple{Slots: []Slot{{Kind: KindHash}, {Kind: KindToken, Optional: true}}}},
 	}
 }
+// d~end(+cgate)

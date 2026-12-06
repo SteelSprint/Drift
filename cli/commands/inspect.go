@@ -5,7 +5,7 @@ import (
 	"drift/ref"
 )
 
-// d~start(+cinspect, :cli.inspect_command)
+// d~start(+cinspect, :cli.inspect_command, :cli.command_meta)
 
 // InspectCommand implements `drift inspect`, `drift inspect <ref>`, and
 // `drift inspect <file>:<line>`.
@@ -38,7 +38,6 @@ func (c InspectCommand) Run(ctx Context) (output.Result, int) {
 	return res, 0
 }
 
-// d~end(+cinspect)
 
 func (c InspectCommand) Meta() Meta {
 	return Meta{
@@ -55,3 +54,4 @@ func (c InspectCommand) Meta() Meta {
 		}}}},
 	}
 }
+// d~end(+cinspect)

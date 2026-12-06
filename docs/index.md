@@ -1,3 +1,4 @@
+<!-- d~start(+docindex, :docs.index) -->
 # Drift documentation
 
 [Getting started &rarr;](01-why-drift-exists.md)
@@ -54,3 +55,4 @@ First time? Start with [Why drift exists](01-why-drift-exists.md).
 <!-- d~start(+docnavs, :docs.page_navigation) -->
 [Index](index.md) | [Getting started &rarr;](01-why-drift-exists.md)
 <!-- d~end(+docnavs) -->
+<!-- d~end(+docindex) -->

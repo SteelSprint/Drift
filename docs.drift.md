@@ -443,6 +443,18 @@ Content requirements:
   - include a hands-on exercise (marker: docrdo_ex) where the reader accepts
     a two-closure change in order
 
+## index
+
+Overview: docs/index.md is the table of contents for the documentation. It
+lists every chapter, in order, with a one-line summary, and names the CLI
+guides.
+
+Content requirements:
+  - list every chapter, in order, with its number, title, and a one-line summary
+  - link every chapter entry to its file
+  - name the CLI guides (`drift skill`, `drift help`, `drift docs`)
+  - the chapter set matches the chapter specs in this module
+
 ## page_navigation
 
 Overview: Every page in docs/ has prev/next/index navigation links at

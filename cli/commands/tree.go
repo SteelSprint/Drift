@@ -7,7 +7,7 @@ import (
 	"drift/ref"
 )
 
-// d~start(+ctree, :cli.tree_command)
+// d~start(+ctree, :cli.tree_command, :cli.command_meta)
 
 // TreeCommand implements `drift tree <hash | :module | :module.spec | +marker>`.
 type TreeCommand struct{}
@@ -47,7 +47,6 @@ func (c TreeCommand) Run(ctx Context) (output.Result, int) {
 	return output.TreeResult{Root: root, Edges: edges, Arg: arg, IsHash: isHash, Verbosity: ctx.Verbosity}, 0
 }
 
-// d~end(+ctree)
 
 func (c TreeCommand) Meta() Meta {
 	return Meta{
@@ -64,3 +63,4 @@ func (c TreeCommand) Meta() Meta {
 		}}}},
 	}
 }
+// d~end(+ctree)

@@ -9,7 +9,7 @@ import (
 	"drift/migrate"
 )
 
-// d~start(+cdoctor, :migrate.command, :migrate.drift_folder)
+// d~start(+cdoctor, :migrate.command, :migrate.drift_folder, :cli.command_meta)
 
 const doctorUsage = "Usage:\n  drift doctor version-migrate            Migrate a Drift 1.x project to the 2.0 format (exit 0)\n  drift doctor version-migrate --dry-run  Print the report and write nothing (exit 3)\n\n`drift doctor` holds commands about Drift itself and its files. Its only subcommand is version-migrate.\nA migration error exits 2 and writes nothing."
 
@@ -34,7 +34,6 @@ func (c DoctorCommand) Run(ctx Context) (output.Result, int) {
 	return output.TextResult{Text: report.Text()}, 0
 }
 
-// d~end(+cdoctor)
 
 func (c DoctorCommand) Meta() Meta {
 	return Meta{
@@ -49,3 +48,4 @@ func (c DoctorCommand) Meta() Meta {
 		}},
 	}
 }
+// d~end(+cdoctor)

@@ -92,6 +92,7 @@
     <spec id="docs.concept_marker" hash="44932932bcf141bf198e909ec7c010287b58771a" filepath="docs.drift.md" line="0"></spec>
     <spec id="docs.concept_scan" hash="9506f1e969324091dfa8a0963ef62994858466c7" filepath="docs.drift.md" line="0"></spec>
     <spec id="docs.concept_spec" hash="87495f47115e441a2a13d40dadd8e12943053932" filepath="docs.drift.md" line="0"></spec>
+    <spec id="docs.index" hash="ab918cd6ce5821fdb0ae1bf4a2be427b0336eae4" filepath="docs.drift.md" line="0"></spec>
     <spec id="docs.page_navigation" hash="d7be6f79040ec73494cb44e06e20ce36f0e6bcc8" filepath="docs.drift.md" line="0"></spec>
     <spec id="docs.pedagogy" hash="efe578f21811c9edc9d4c95d28c3c817413a58c2" filepath="docs.drift.md" line="0"></spec>
     <spec id="docspkg.embed" hash="933cb849b19bcb4bfe714c7399ddbde4b50f1c96" filepath="docs/docs.drift.md" line="0"></spec>
@@ -292,35 +293,36 @@
   <markers>
     <marker id="auth_login" hash="7de210fca1d1eb940233d8a64b3e5bfac218e56f" filepath="cli/skill.md" line="137" endline="147"></marker>
     <marker id="cargparse" hash="083fe4cb477aede5c506dd0c0b03c89015a91f82" filepath="cli/commands/args.go" line="10" endline="438"></marker>
-    <marker id="ccheck" hash="21f618aaaed2f76e99c65ee9c1adb68c2b8c973c" filepath="cli/commands/status.go" line="83" endline="153"></marker>
-    <marker id="ccomp" hash="f81903e11a52aa13de8530b819d8ee40bee59c54" filepath="cli/commands/complete.go" line="7" endline="22"></marker>
-    <marker id="ccompletion" hash="2e7e910865e984f79e72ff1860e40039aef5c44b" filepath="cli/commands/completion.go" line="12" endline="76"></marker>
+    <marker id="ccheck" hash="d84fa5c410c981541890fbdb106e2fe0eac92d9a" filepath="cli/commands/status.go" line="83" endline="166"></marker>
+    <marker id="ccomp" hash="45966b48a94c5edbfdd13eac14c995a5a635fa75" filepath="cli/commands/complete.go" line="7" endline="35"></marker>
+    <marker id="ccompletion" hash="b4e4ab3891da49e2bac031ef853b51e6c4d2a0a1" filepath="cli/commands/completion.go" line="12" endline="136"></marker>
     <marker id="ccopy" hash="f236cafb5e9c8b5aa5328669ad2c5cbe47ccbeec" filepath="core/core.go" line="1151" endline="1188"></marker>
-    <marker id="ccov" hash="adc1768d78e01ac114ddca5ba9a3ab4c57cb9348" filepath="cli/commands/coverage.go" line="15" endline="60"></marker>
+    <marker id="ccov" hash="e15dbedf36cd58a461d5ffe6e2f581b4c6da610a" filepath="cli/commands/coverage.go" line="15" endline="72"></marker>
     <marker id="ccsum" hash="caf10af79447c77b13ac9faef0a48240f0c65520" filepath="cli/output/color.go" line="224" endline="262"></marker>
     <marker id="cdisp" hash="0f8ca53462e23d9def31dceef97c89bd517c724c" filepath="cli/cli.go" line="66" endline="278"></marker>
-    <marker id="cdocs" hash="044eee9b02c705adcba2281e007bfb4aa02bad81" filepath="cli/commands/docs.go" line="13" endline="84"></marker>
-    <marker id="cdoctor" hash="c22ae9c81101c64e5a797c23f6a3d8677303583d" filepath="cli/commands/doctor.go" line="12" endline="37"></marker>
+    <marker id="cdocs" hash="5962947da234b46d6646f0aec7a77de892b60441" filepath="cli/commands/docs.go" line="13" endline="96"></marker>
+    <marker id="cdoctor" hash="2ac68fd127fa6a6112c2d6ac7299a92bb415dd80" filepath="cli/commands/doctor.go" line="12" endline="51"></marker>
     <marker id="cdrv" hash="7d8be9ec67003c2645551bc2c5d41302244eaba8" filepath="core/core.go" line="593" endline="1085"></marker>
     <marker id="cedge" hash="594ecbce5fdf6e85898fe6111cea3dba1dd49f04" filepath="core/core.go" line="1190" endline="1226"></marker>
     <marker id="cembed" hash="9f6ffbb3ed2e87e86dd5876a329fb32db6efa08f" filepath="cli/cli.go" line="18" endline="29"></marker>
     <marker id="ceval" hash="c36e578569268292f3692753a88b0c0a1d2942db" filepath="core/core.go" line="347" endline="362"></marker>
     <marker id="cflag" hash="cdb1207fac82035ff46673d2062cea4909bda6c5" filepath="cli/registry.go" line="60" endline="103"></marker>
     <marker id="cflagh" hash="d79863f642ca67a3a924791e73f183739961e97e" filepath="cli/commands/command.go" line="41" endline="64"></marker>
-    <marker id="cgate" hash="2010b0f7e79315f31d519c82707bb56d94347e94" filepath="cli/commands/accept.go" line="81" endline="117"></marker>
+    <marker id="cgate" hash="f02ca4d6edc48730f9ce7c1648b26e6effc353cf" filepath="cli/commands/accept.go" line="81" endline="130"></marker>
     <marker id="cglobals" hash="29a570cfbe4ffe8d93c024e5d896e92ad5296cf7" filepath="cli/cli.go" line="316" endline="355"></marker>
     <marker id="chelp" hash="6fda30eecb669c2f568349c589b400ce3e8458ce" filepath="cli/registry.go" line="47" endline="58"></marker>
-    <marker id="chelpcmd" hash="a114e0b34cccc4784ff1f2a90a12e9dab6c90e2c" filepath="cli/commands/help.go" line="5" endline="18"></marker>
+    <marker id="chelpcmd" hash="89866d26af5a55d2f60da570f8295872e7ae60cc" filepath="cli/commands/help.go" line="5" endline="29"></marker>
+    <marker id="chelptxt" hash="7ac68acb8d5f1ad37947b287687fa902f3263493" filepath="cli/help.txt" line="1" endline="31"></marker>
     <marker id="ci_manual_build" hash="7fde217cde4942b1e5e73866963546123cfb79eb" filepath=".github/workflows/build.yml" line="7" endline="31"></marker>
     <marker id="ci_release_on_tag" hash="f0c8cecdc803425f3ff9d9145e4c413194f81bae" filepath=".github/workflows/release.yml" line="3" endline="48"></marker>
     <marker id="ci_release_snapshot" hash="6476ed3c0ec59f7bf82ae592af75bb16dfa71808" filepath=".github/workflows/release.yml" line="50" endline="78"></marker>
     <marker id="ci_test_matrix" hash="6648f47b72b8b4957029aa809decaade8dc6959a" filepath=".github/workflows/test.yml" line="3" endline="38"></marker>
     <marker id="cid" hash="1978d4d5d1838fdc7e6bf19571a1757994b48eeb" filepath="core/core.go" line="1087" endline="1125"></marker>
     <marker id="cinit" hash="56ac8dc703218057b98a4cbdc851f8b1e9a48d5f" filepath="cli/commands/helpers.go" line="15" endline="49"></marker>
-    <marker id="cinitcmd" hash="8b420e2317c1cbcb26487efc08d18e921d81ddf3" filepath="cli/commands/init.go" line="11" endline="53"></marker>
-    <marker id="cinspect" hash="6d660df88e1664a3887b3c4e5c959bcfc4cf949f" filepath="cli/commands/inspect.go" line="8" endline="41"></marker>
+    <marker id="cinitcmd" hash="1bcc85bad050f0abc5b4236c74c55c6760d40082" filepath="cli/commands/init.go" line="11" endline="65"></marker>
+    <marker id="cinspect" hash="6efeaad9e42d451458efd42cffedee135cc95e62" filepath="cli/commands/inspect.go" line="8" endline="57"></marker>
     <marker id="clinks" hash="be7df39ffd70546a93be041a0c7799c6d3a495e3" filepath="core/core.go" line="482" endline="496"></marker>
-    <marker id="cmark" hash="354c849e6cbcbfe6ac22af828a59d56c5730e5ef" filepath="cli/commands/mark.go" line="12" endline="86"></marker>
+    <marker id="cmark" hash="3402b0cebab9964e4e26b0c07424ac4c508e52bf" filepath="cli/commands/mark.go" line="12" endline="102"></marker>
     <marker id="cnbr" hash="610f1888e96f354bc865a4505941f59cdb9b05d3" filepath="core/core.go" line="1127" endline="1149"></marker>
     <marker id="cnobulk" hash="e194f811b454ebc2e265162d1b108f2bc6694a61" filepath="cli/commands/accept.go" line="35" endline="76"></marker>
     <marker id="coreach" hash="31ebb341563d0b2d929ac031efb6ad26a93d05dd" filepath="core/core.go" line="415" endline="480"></marker>
@@ -333,16 +335,16 @@
     <marker id="crst" hash="67e288ffc9806fa1326a9df9d0e4b7a9d36a3e5d" filepath="core/core.go" line="498" endline="591"></marker>
     <marker id="crun" hash="c13771e06d87706b58e0015f1837272d0adb0b76" filepath="cli/cli.go" line="31" endline="54"></marker>
     <marker id="cscn" hash="028acbeeae2b06a6508ecc3a008d023e538917f7" filepath="core/core.go" line="306" endline="345"></marker>
-    <marker id="cskill" hash="a34b51e2e98f148a9afee76ec71a3688ae5e9dc2" filepath="cli/commands/skill.go" line="11" endline="16"></marker>
+    <marker id="cskill" hash="dd249f40a6c747ed68c214d551f26036d7667f49" filepath="cli/commands/skill.go" line="11" endline="26"></marker>
     <marker id="cskilldoc" hash="fb23601e8cd3ac1e8cce49f86240532d39a937ae" filepath="cli/skill.md" line="1" endline="709"></marker>
-    <marker id="cstatus" hash="05ef679db69a5e027c5524117fab62847fe02107" filepath="cli/commands/status.go" line="15" endline="68"></marker>
+    <marker id="cstatus" hash="920b5083c341ba6dacf2587d199e057de0b758b3" filepath="cli/commands/status.go" line="15" endline="81"></marker>
     <marker id="cstrip" hash="209620aad4fd4c799bd45690329af275863fb591" filepath="cli/cli.go" line="312" endline="368"></marker>
     <marker id="ctodo" hash="1ae3d0b8f7c17452a237edf6d03aca3e61bc6965" filepath="core/core.go" line="364" endline="413"></marker>
-    <marker id="ctree" hash="b59f942299c44bf0ec34ee730c98d1f26744095e" filepath="cli/commands/tree.go" line="10" endline="50"></marker>
+    <marker id="ctree" hash="6a440255f39b9e98489ac75c7da26fea949417b2" filepath="cli/commands/tree.go" line="10" endline="66"></marker>
     <marker id="ctypes" hash="aafe56544fd6643b44c65629a1355ee7e658655d" filepath="core/core.go" line="12" endline="159"></marker>
     <marker id="cval" hash="db48b15ea74cc14f88ea1bcc09afd8621c4d3d76" filepath="core/core.go" line="161" endline="203"></marker>
     <marker id="cverify" hash="4e007c74e86063733e1a672eca636576543e9d3a" filepath="cli/commands/verify.go" line="10" endline="44"></marker>
-    <marker id="cvers" hash="fd8770468ad864a417697d2d1befd4d2ece921c7" filepath="cli/commands/version.go" line="5" endline="16"></marker>
+    <marker id="cvers" hash="39df7a6fdbb42b59383d2f498b5387dadfbf10e6" filepath="cli/commands/version.go" line="5" endline="27"></marker>
     <marker id="dfmt" hash="070fb943e7b8c7bb4de9f45d96f85cd5c03cd232" filepath="internal/diff/diff.go" line="256" endline="272"></marker>
     <marker id="docaddp" hash="8e196f1e2e7152a5720a8e3e2f4872288ae8a66e" filepath="docs/03-how-to-add-drift-to-a-project.md" line="27" endline="134"></marker>
     <marker id="docaddp_ex" hash="900cffc52f2ec6a4a4819a2b52a34ea8fad854de" filepath="docs/03-how-to-add-drift-to-a-project.md" line="138" endline="148"></marker>
@@ -350,6 +352,7 @@
     <marker id="docfeat_ex" hash="697be3724eaffe12527aeefa4adb476684affc9c" filepath="docs/04-how-to-add-a-feature.md" line="82" endline="91"></marker>
     <marker id="docfix" hash="b97778bb6d7d8bf73fe51b16f5a77365dbcb1cb6" filepath="docs/05-how-to-fix-a-bug.md" line="10" endline="118"></marker>
     <marker id="docfix_ex" hash="3d78e3846f4e0c35a52ee3682a27a815551f14c9" filepath="docs/05-how-to-fix-a-bug.md" line="122" endline="134"></marker>
+    <marker id="docindex" hash="5208d09b11f4ed16e7a43927316957bc2635df0f" filepath="docs/index.md" line="1" endline="58"></marker>
     <marker id="docnav1" hash="2c18f2c15eed3f8c60de1f7289d0f8f0a06af9ef" filepath="docs/01-why-drift-exists.md" line="87" endline="89"></marker>
     <marker id="docnav2" hash="a01e6b0896410cc1ad7d3df0e4ccfbe80482e742" filepath="docs/02-getting-started.md" line="105" endline="107"></marker>
     <marker id="docnav3" hash="2e15dae243a00eb4ff7626849dc34387ec19ed36" filepath="docs/03-how-to-add-drift-to-a-project.md" line="152" endline="154"></marker>
@@ -359,7 +362,7 @@
     <marker id="docnav7" hash="fcf3e926d3ccd8eb1a7693a88e8cdcbf73fb8a9b" filepath="docs/07-how-to-change-a-spec.md" line="108" endline="110"></marker>
     <marker id="docnav8" hash="c6b2a3b04a43d9cf452306140532899917edc147" filepath="docs/08-how-to-remove-a-feature.md" line="90" endline="92"></marker>
     <marker id="docnav9" hash="8625921121a2b4fd45df1c044469d59e8edd6c17" filepath="docs/09-how-the-review-is-ordered.md" line="76" endline="78"></marker>
-    <marker id="docnavs" hash="19a8deb569d14a8b6ebcb97b915792006471648f" filepath="docs/index.md" line="54" endline="56"></marker>
+    <marker id="docnavs" hash="19a8deb569d14a8b6ebcb97b915792006471648f" filepath="docs/index.md" line="55" endline="57"></marker>
     <marker id="docrdo" hash="11f01aebe7d2099c1cd5c64c4ce101d70d954d5d" filepath="docs/09-how-the-review-is-ordered.md" line="9" endline="59"></marker>
     <marker id="docrdo_ex" hash="260e1619fb612882faf447a492d55fbf17f45058" filepath="docs/09-how-the-review-is-ordered.md" line="63" endline="72"></marker>
     <marker id="docrefac" hash="ca836629457ed949fdd95006ab989cc1c6703641" filepath="docs/06-how-to-refactor-a-module.md" line="8" endline="85"></marker>
@@ -514,15 +517,21 @@
     <edge from="auth_login" to="cli.marker_example"></edge>
     <edge from="cargparse" to="cli.argument_validation"></edge>
     <edge from="cargparse" to="principles.ai_writer_safety"></edge>
+    <edge from="ccheck" to="cli.command_meta"></edge>
     <edge from="ccheck" to="cli.status_and_check"></edge>
+    <edge from="ccomp" to="cli.command_meta"></edge>
     <edge from="ccomp" to="cli.complete_command"></edge>
+    <edge from="ccompletion" to="cli.command_meta"></edge>
     <edge from="ccompletion" to="cli.completion_command"></edge>
     <edge from="ccopy" to="core.copy_helpers"></edge>
+    <edge from="ccov" to="cli.command_meta"></edge>
     <edge from="ccov" to="cli.coverage_command"></edge>
     <edge from="ccsum" to="output.change_summary_format"></edge>
     <edge from="cdisp" to="cli.dispatch"></edge>
     <edge from="cdisp" to="cli.dispatch_lock_modes"></edge>
+    <edge from="cdocs" to="cli.command_meta"></edge>
     <edge from="cdocs" to="cli.docs_command"></edge>
+    <edge from="cdoctor" to="cli.command_meta"></edge>
     <edge from="cdoctor" to="migrate.command"></edge>
     <edge from="cdoctor" to="migrate.drift_folder"></edge>
     <edge from="cdrv" to="core.provenance_closure"></edge>
@@ -533,11 +542,14 @@
     <edge from="cflag" to="cli.unknown_flag_rejection"></edge>
     <edge from="cflagh" to="cli.command_flag_helpers"></edge>
     <edge from="cgate" to="cli.accept_review_gate"></edge>
+    <edge from="cgate" to="cli.command_meta"></edge>
     <edge from="cglobals" to="cli.dry_run"></edge>
     <edge from="cglobals" to="cli.verbosity"></edge>
     <edge from="chelp" to="cli.help"></edge>
     <edge from="chelp" to="cli.help_flag"></edge>
+    <edge from="chelpcmd" to="cli.command_meta"></edge>
     <edge from="chelpcmd" to="cli.help"></edge>
+    <edge from="chelptxt" to="cli.help"></edge>
     <edge from="ci.manual_build" to="ci.release_on_tag"></edge>
     <edge from="ci_manual_build" to="ci.manual_build"></edge>
     <edge from="ci_release_on_tag" to="ci.release_on_tag"></edge>
@@ -545,7 +557,9 @@
     <edge from="ci_test_matrix" to="ci.test_matrix"></edge>
     <edge from="cid" to="core.closure_identity"></edge>
     <edge from="cinit" to="cli.init_template"></edge>
+    <edge from="cinitcmd" to="cli.command_meta"></edge>
     <edge from="cinitcmd" to="cli.init_template"></edge>
+    <edge from="cinspect" to="cli.command_meta"></edge>
     <edge from="cinspect" to="cli.inspect_command"></edge>
     <edge from="cli.accept_friction_block" to="principles.state_the_goal"></edge>
     <edge from="cli.accept_review_gate" to="cli.accept_format"></edge>
@@ -603,6 +617,7 @@
     <edge from="cli.verbosity" to="cli.dispatch"></edge>
     <edge from="cli.verbosity" to="core.closure_neighbourhood"></edge>
     <edge from="clinks" to="links.link_edges"></edge>
+    <edge from="cmark" to="cli.command_meta"></edge>
     <edge from="cmark" to="cli.mark_command"></edge>
     <edge from="cnbr" to="core.closure_neighbourhood"></edge>
     <edge from="cnobulk" to="cli.no_bulk_accept"></edge>
@@ -624,16 +639,20 @@
     <edge from="crst" to="core.accept_action"></edge>
     <edge from="crun" to="cli.legacy_run_entries"></edge>
     <edge from="cscn" to="core.scan_coverage"></edge>
+    <edge from="cskill" to="cli.command_meta"></edge>
     <edge from="cskill" to="cli.skill"></edge>
     <edge from="cskilldoc" to="cli.skill_no_bypass"></edge>
+    <edge from="cstatus" to="cli.command_meta"></edge>
     <edge from="cstatus" to="cli.status_and_check"></edge>
     <edge from="cstrip" to="cli.flag_stripping_impl"></edge>
     <edge from="ctodo" to="core.todo_action"></edge>
+    <edge from="ctree" to="cli.command_meta"></edge>
     <edge from="ctree" to="cli.tree_command"></edge>
     <edge from="ctypes" to="core.algorithm_types"></edge>
     <edge from="cval" to="core.validate"></edge>
     <edge from="cval" to="principles.specs_are_truth"></edge>
     <edge from="cverify" to="cli.contextual_checks"></edge>
+    <edge from="cvers" to="cli.command_meta"></edge>
     <edge from="cvers" to="output.version_in_dispatch"></edge>
     <edge from="dfmt" to="diff.range_format"></edge>
     <edge from="diff.unified_format" to="output.diff_seed_label"></edge>
@@ -643,6 +662,7 @@
     <edge from="docfeat_ex" to="docs.chapter_04_add_feature"></edge>
     <edge from="docfix" to="docs.chapter_05_fix_bug"></edge>
     <edge from="docfix_ex" to="docs.chapter_05_fix_bug"></edge>
+    <edge from="docindex" to="docs.index"></edge>
     <edge from="docnav1" to="docs.page_navigation"></edge>
     <edge from="docnav2" to="docs.page_navigation"></edge>
     <edge from="docnav3" to="docs.page_navigation"></edge>

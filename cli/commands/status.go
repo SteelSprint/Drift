@@ -12,7 +12,7 @@ import (
 	"drift/ref"
 )
 
-// d~start(+cstatus, :cli.status_and_check)
+// d~start(+cstatus, :cli.status_and_check, :cli.command_meta)
 
 // StatusCommand implements `drift status` and `drift status <hash>`.
 type StatusCommand struct{}
@@ -65,7 +65,6 @@ func toDiffEntries(diffs []orchestrator.DiffResult) []output.DiffEntry {
 	return out
 }
 
-// d~end(+cstatus)
 
 func (c StatusCommand) Meta() Meta {
 	return Meta{
@@ -79,8 +78,9 @@ func (c StatusCommand) Meta() Meta {
 		Args:  InputSpec{Args: Tuple{Slots: []Slot{{Kind: KindHash, Optional: true}}}},
 	}
 }
+// d~end(+cstatus)
 
-// d~start(+ccheck, :cli.status_and_check)
+// d~start(+ccheck, :cli.status_and_check, :cli.command_meta)
 
 // CheckCommand implements `drift check`: the gate.
 type CheckCommand struct{}
@@ -150,7 +150,6 @@ func pctCovered(covered, total int) float64 {
 	return float64(covered) / float64(total) * 100
 }
 
-// d~end(+ccheck)
 
 func (c CheckCommand) Meta() Meta {
 	return Meta{
@@ -164,3 +163,4 @@ func (c CheckCommand) Meta() Meta {
 		Args:  InputSpec{Args: Tuple{}},
 	}
 }
+// d~end(+ccheck)

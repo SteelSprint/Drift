@@ -8,7 +8,7 @@ import (
 	"drift/orchestrator"
 )
 
-// d~start(+cinitcmd, :cli.init_template)
+// d~start(+cinitcmd, :cli.init_template, :cli.command_meta)
 
 // InitCommand implements `drift init`.
 type InitCommand struct {
@@ -50,7 +50,6 @@ func (c InitCommand) Run(ctx Context) (output.Result, int) {
 	}, 0
 }
 
-// d~end(+cinitcmd)
 
 func (c InitCommand) Meta() Meta {
 	return Meta{
@@ -63,3 +62,4 @@ func (c InitCommand) Meta() Meta {
 		Args:  InputSpec{Args: Tuple{}},
 	}
 }
+// d~end(+cinitcmd)

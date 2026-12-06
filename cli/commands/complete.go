@@ -4,7 +4,7 @@ import (
 	"drift/cli/output"
 )
 
-// d~start(+ccomp, :cli.complete_command)
+// d~start(+ccomp, :cli.complete_command, :cli.command_meta)
 
 // CompleteCommand implements `drift complete -- <words...>`: the candidate
 // helper for shell completion. It prints the tokens that fit the last word, one
@@ -19,7 +19,6 @@ func (c CompleteCommand) Run(ctx Context) (output.Result, int) {
 	return output.CompleteResult{}, 0
 }
 
-// d~end(+ccomp)
 
 func (c CompleteCommand) Meta() Meta {
 	return Meta{
@@ -33,3 +32,4 @@ func (c CompleteCommand) Meta() Meta {
 		Hidden: true,
 	}
 }
+// d~end(+ccomp)

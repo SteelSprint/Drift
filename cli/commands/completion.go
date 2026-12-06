@@ -9,7 +9,7 @@ import (
 	"drift/cli/output"
 )
 
-// d~start(+ccompletion, :cli.completion_command)
+// d~start(+ccompletion, :cli.completion_command, :cli.command_meta)
 
 // CompletionCommand implements `drift completion <shell>`: it prints the
 // registration script for one shell. The script calls `drift complete` and
@@ -73,8 +73,6 @@ var completionRelPaths = map[string]string{
 	"powershell": ".config/powershell/drift-completion.ps1",
 }
 
-// d~end(+ccompletion)
-
 // completionScripts maps a shell name to its registration script. Each script
 // registers one function that calls `drift complete` with the words on the line
 // and writes the result into the shell's candidate variable.
@@ -134,3 +132,5 @@ func (c CompletionCommand) Meta() Meta {
 		}},
 	}
 }
+
+// d~end(+ccompletion)

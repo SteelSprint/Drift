@@ -10,7 +10,7 @@ import (
 	"drift/docs"
 )
 
-// d~start(+cdocs, :cli.docs_command)
+// d~start(+cdocs, :cli.docs_command, :cli.command_meta)
 
 // DocsCommand implements `drift docs` and `drift docs <section>`.
 type DocsCommand struct{}
@@ -81,7 +81,6 @@ func sectionFile(name string) string {
 	return name + ".md"
 }
 
-// d~end(+cdocs)
 
 func (d DocsCommand) Meta() Meta {
 	return Meta{
@@ -94,3 +93,4 @@ func (d DocsCommand) Meta() Meta {
 		Args:  InputSpec{Args: Tuple{Slots: []Slot{{Kind: KindSection, Values: docSections(), Optional: true}}}},
 	}
 }
+// d~end(+cdocs)

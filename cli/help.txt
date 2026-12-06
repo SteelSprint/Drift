@@ -1,3 +1,4 @@
+<!-- d~start(+chelptxt, :cli.help) -->
 drift — spec-drift detection for LLM coding agents
 
 First time? Run `drift skill` for the full guide.
@@ -27,3 +28,4 @@ Help:
 Global flags: --json, --dry-run, -v/-vv/-vvv, --help
 
 Run `drift help <command>` for one command. Run `drift skill` for the full guide.
+<!-- d~end(+chelptxt) -->

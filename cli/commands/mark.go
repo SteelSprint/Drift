@@ -9,7 +9,7 @@ import (
 	"drift/internal/comment"
 )
 
-// d~start(+cmark, :cli.mark_command)
+// d~start(+cmark, :cli.mark_command, :cli.command_meta)
 
 // MarkCommand implements `drift mark path:start-end +marker :module.spec...`.
 type MarkCommand struct{}
@@ -83,7 +83,6 @@ func itoa(n int) string {
 	return string(b[i:])
 }
 
-// d~end(+cmark)
 
 func (c MarkCommand) Meta() Meta {
 	return Meta{
@@ -100,3 +99,4 @@ func (c MarkCommand) Meta() Meta {
 		}}},
 	}
 }
+// d~end(+cmark)

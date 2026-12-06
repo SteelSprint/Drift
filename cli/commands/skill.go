@@ -8,12 +8,11 @@ type SkillCommand struct {
 	Text string // full skill guide, injected by Registry
 }
 
-// d~start(+cskill, :cli.skill)
+// d~start(+cskill, :cli.skill, :cli.command_meta)
 func (c SkillCommand) Run(ctx Context) (output.Result, int) {
 	return output.TextResult{Text: c.Text}, 0
 }
 
-// d~end(+cskill)
 func (c SkillCommand) Meta() Meta {
 	return Meta{
 		Lock:  LockNone,
@@ -24,3 +23,4 @@ func (c SkillCommand) Meta() Meta {
 		Args:  InputSpec{Args: Tuple{}},
 	}
 }
+// d~end(+cskill)

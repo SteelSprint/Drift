@@ -584,6 +584,8 @@
     <edge from="cli.skill" to="eval.entry_point"></edge>
     <edge from="cli.skill" to="open_source_tools_drift.spec_code_sync_model"></edge>
     <edge from="cli.skill" to="principles.state_the_goal"></edge>
+    <edge from="cli.skill_no_bypass" to="cli.accept_friction_block"></edge>
+    <edge from="cli.skill_no_bypass" to="cli.accept_review_gate"></edge>
     <edge from="cli.skill_no_bypass" to="principles.state_the_goal"></edge>
     <edge from="cli.spec_audit_pattern" to="business_goals.create_best_practices"></edge>
     <edge from="cli.status_and_check" to="cli.todo_alignment_vs_correctness"></edge>

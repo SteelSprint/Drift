@@ -72,7 +72,7 @@ The skill command prints a comprehensive embedded guide covering: what drift is 
 
 ## skill_no_bypass
 
-The skill guide must not encourage a review-process bypass. It names no rate limit, no review delay, and no override flag. The absence is deliberate, not an omission: a guide that names a guard turns the guard into the goal, so the reader satisfies the guard and skips the review (see [state the goal](../principles.drift.md#state_the_goal)). The guide states the review instead: run the review, read the diff, and accept with the token. The bypass flag lives in the accept command's help only.
+The skill guide must not encourage a review-process bypass. It names no [rate limit](#accept_friction_block), no [review delay](#accept_review_gate), and no override flag. The absence is deliberate, not an omission: a guide that names a guard turns the guard into the goal, so the reader satisfies the guard and skips the review (see [state the goal](../principles.drift.md#state_the_goal)). The guide states the review instead: run the review, read the diff, and accept with the token. The bypass flag lives in the accept command's help only.
 
 The whole guide is inside the `+cskilldoc` marker, so an edit to any part of the guide is one closure that a human reviews.
 

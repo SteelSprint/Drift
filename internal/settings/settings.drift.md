@@ -1,6 +1,6 @@
 # settings
 
-The project settings file, `drift.jsonc`, at the project root. Markdown spec for the `drift/internal/settings` package. See DESIGN.md section 8.
+The project settings file, `drift.jsonc`, at the project root. Markdown spec for the `drift/internal/settings` package.
 
 ## load
 

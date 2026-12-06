@@ -13,7 +13,7 @@ import (
 )
 
 // Tests that pass each reference form through the shells of the platform and
-// check that the argument reaches the program unchanged (DESIGN.md 4.6).
+// check that the argument reaches the program unchanged.
 //
 // The test binary is its own helper: TestMain prints the argument and exits
 // when DRIFT_SHELL_HELPER is set.

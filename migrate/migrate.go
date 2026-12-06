@@ -1,5 +1,5 @@
 // Package migrate converts a Drift 1.x project to the 2.0 format. See
-// migrate/migrate.drift.md and DESIGN.md section 4.8.
+// migrate/migrate.drift.md.
 package migrate
 
 import (

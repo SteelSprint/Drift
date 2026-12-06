@@ -11,7 +11,6 @@ cli/init_main.drift.md
 examples/
 
 # Exclude design and plan documents (contain marker examples, not real markers)
-DESIGN.md
 
 # Exclude eval (pipeline.go contains D! marker literals in prompt strings)
 eval/

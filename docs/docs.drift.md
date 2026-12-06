@@ -1,6 +1,6 @@
 # docspkg
 
-The user documentation, embedded in the binary. Markdown spec for the `drift/docs` package. See DESIGN.md section 4.9.
+The user documentation, embedded in the binary. Markdown spec for the `drift/docs` package.
 
 ## embed
 

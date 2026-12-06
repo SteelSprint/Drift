@@ -1,6 +1,6 @@
 # migrate
 
-`drift doctor version-migrate` converts a Drift 1.x project to the 2.0 format in one step. The design is in `DESIGN.md` section 4.8. This module keeps its own reader for 1.x XML spec files and 1.x marker lines, so it still works after the 2.0 scanner drops them.
+`drift doctor version-migrate` converts a Drift 1.x project to the 2.0 format in one step. This module keeps its own reader for 1.x XML spec files and 1.x marker lines, so it still works after the 2.0 scanner drops them.
 
 ## command
 
@@ -48,11 +48,11 @@ For every spec and marker in the baseline whose 1.x scan hash equals its baselin
 
 ## drift_folder
 
-`.drift/coverage.xml` becomes `drift.jsonc` at the project root, from the template in `DESIGN.md` section 8, with the coverage section filled in from the XML targets. Each XML comment in `coverage.xml` becomes a `//` comment above the coverage section. Without `coverage.xml`, `drift.jsonc` is the template with the coverage section commented out. `.drift/theme.xml`, `.drift/user-settings.xml`, and `.drift/coverage.xml` are deleted. The command holds the 2.0 lock, `.drift/drift-session.lock`, and it deletes the 1.x lock file `.drift/state.lock`. In `.drift/.gitignore`, a line that is only `state.lock` becomes `drift-session.lock`. The other lines and the line endings stay, and the report lists the change. A `.gitignore` without that line is not changed.
+`.drift/coverage.xml` becomes `drift.jsonc` at the project root, from the `drift.jsonc` template (see [settings.template](../internal/settings/settings.drift.md#template)), with the coverage section filled in from the XML targets. Each XML comment in `coverage.xml` becomes a `//` comment above the coverage section. Without `coverage.xml`, `drift.jsonc` is the template with the coverage section commented out. `.drift/theme.xml`, `.drift/user-settings.xml`, and `.drift/coverage.xml` are deleted. The command holds the 2.0 lock, `.drift/drift-session.lock`, and it deletes the 1.x lock file `.drift/state.lock`. In `.drift/.gitignore`, a line that is only `state.lock` becomes `drift-session.lock`. The other lines and the line endings stay, and the report lists the change. A `.gitignore` without that line is not changed.
 
 ## old_commands
 
-The migration searches every walked text file and every converted spec file for 1.x commands: `drift todo`, `drift diff`, `drift show`, `drift list`, `drift reset`, `drift link`, `drift unlink`, and `drift coverage --check`. It reports each one with its file, its line, and the 2.0 replacement from `DESIGN.md` section 4.3. It does not change these files.
+The migration searches every walked text file and every converted spec file for 1.x commands: `drift todo`, `drift diff`, `drift show`, `drift list`, `drift reset`, `drift link`, `drift unlink`, and `drift coverage --check`. It reports each one with its file, its line, and its 2.0 replacement: `drift todo` becomes `drift status` (view) or `drift check` (gate); `drift diff <hash>` becomes `drift status <hash>`; `drift diff --all` becomes `drift status -vvv`; `drift show <id>` becomes `drift inspect <ref>`; `drift list` becomes `drift inspect` with no argument; `drift reset <hash>` becomes `drift accept <hash>`; `drift link` and `drift unlink` become the links on the marker lines; and `drift coverage --check` becomes `drift check`. It does not change these files.
 
 ## report
 

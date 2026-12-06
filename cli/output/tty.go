@@ -43,7 +43,7 @@ func hasFlag(args []string, flag string) bool {
 }
 
 // SelectPresenter chooses the presenter. Color is off when any of these is
-// true, checked in this order (DESIGN.md 7.1): NO_COLOR is set to a non-empty
+// true, checked in this order: NO_COLOR is set to a non-empty
 // value; options.noColor is true in drift.jsonc; TERM is dumb; standard
 // output is not a terminal. Otherwise it uses the fixed palette. --json always
 // gives JSON with no color. See output.color_rules.

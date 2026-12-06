@@ -1,6 +1,6 @@
 # lines
 
-Drift 2.0 declarations in code files. `ParseDeclarations` reads them. The 1.x scanner does not call it yet. The design is in `DESIGN.md` section 4.10.
+Drift 2.0 declarations in code files. `ParseDeclarations` reads them. The 1.x scanner does not call it yet.
 
 ## sigil
 

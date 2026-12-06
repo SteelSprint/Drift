@@ -57,7 +57,7 @@
     <spec id="cli.unknown_flag_rejection" hash="3deaaea6b3ae820cbfd3f2fc9d04405e47509c44" filepath="cli/cli.drift.md" line="0"></spec>
     <spec id="cli.verbosity" hash="d0c9f58425b1b5e57a4678c58dcce8ecab405478" filepath="cli/cli.drift.md" line="0"></spec>
     <spec id="comment.build" hash="2243c35046ae5f0e4d04298c2fb4e11f04d07d8a" filepath="internal/comment/comment.drift.md" line="0"></spec>
-    <spec id="comment.styles" hash="8510dc0666301bda79a6fa19147d3f6ad1ec794f" filepath="internal/comment/comment.drift.md" line="0"></spec>
+    <spec id="comment.styles" hash="b5ca2ff9e66a002e97b93d5985bd80263e3386ab" filepath="internal/comment/comment.drift.md" line="0"></spec>
     <spec id="core.accept_action" hash="7c44ba6f6f89698c44c1debb9652efe8150092fd" filepath="core/core.drift.md" line="0"></spec>
     <spec id="core.acceptance_order" hash="329b492b8446285e3f8e044655e9579202233eeb" filepath="core/core.drift.md" line="0"></spec>
     <spec id="core.algorithm_types" hash="4fe503d7957970ae34eb8ddeddae6fd408b72d9b" filepath="core/core.drift.md" line="0"></spec>
@@ -140,11 +140,11 @@
     <spec id="migrate.baseline_carry" hash="f8541121f7d67b7fdb98defcfc4283dfc19c2927" filepath="migrate/migrate.drift.md" line="0"></spec>
     <spec id="migrate.broken_refs" hash="935955376b3ec4ffb222a91cf4fda5de9d7f0475" filepath="migrate/migrate.drift.md" line="0"></spec>
     <spec id="migrate.command" hash="645df2c4974cae584579a9a6b4a44cf680935ca3" filepath="migrate/migrate.drift.md" line="0"></spec>
-    <spec id="migrate.drift_folder" hash="a66b478cd90241e6e9edb2dc0437b8afdd64e9a8" filepath="migrate/migrate.drift.md" line="0"></spec>
+    <spec id="migrate.drift_folder" hash="b99c31fd1bf432d34839dcf796017c8c719e2fba" filepath="migrate/migrate.drift.md" line="0"></spec>
     <spec id="migrate.id_lowercase" hash="e66e2bf15f54b609f099cb4913b2071cb8904afb" filepath="migrate/migrate.drift.md" line="0"></spec>
     <spec id="migrate.markdown_links" hash="f7c23ce9fe4d384091e6f5a428f500a1042f89e6" filepath="migrate/migrate.drift.md" line="0"></spec>
     <spec id="migrate.marker_rewrite" hash="c0afa64b5bf00969aaa54880fe9080244f86369f" filepath="migrate/migrate.drift.md" line="0"></spec>
-    <spec id="migrate.old_commands" hash="67e45389045a085f09d7863c027e5d7dd8ed68fd" filepath="migrate/migrate.drift.md" line="0"></spec>
+    <spec id="migrate.old_commands" hash="4dc33b12d0247004b801e792fec716eb76f4a6ce" filepath="migrate/migrate.drift.md" line="0"></spec>
     <spec id="migrate.plan_then_write" hash="77ebd58af50dd00433b9d351947e6f312a5bd831" filepath="migrate/migrate.drift.md" line="0"></spec>
     <spec id="migrate.preconditions" hash="298fd78a9fd2fa4d63fdaec89716a2107f1c3aa5" filepath="migrate/migrate.drift.md" line="0"></spec>
     <spec id="migrate.report" hash="5468969762f74572b4fdc3139cb13704c35e64e6" filepath="migrate/migrate.drift.md" line="0"></spec>
@@ -175,9 +175,9 @@
     <spec id="orch.write_baseline_helper" hash="419f75766a155ac462d7e408b4d07df9662d569f" filepath="orchestrator/orchestrator.drift.md" line="0"></spec>
     <spec id="output.change_summary_format" hash="cb3aba9a0f7808bbcbddeb1c3adf7ef49097a2b5" filepath="cli/output/output.drift.md" line="0"></spec>
     <spec id="output.code_colorization" hash="4f851d26139cdb21e1c82c8d5f465a197ad90357" filepath="cli/output/output.drift.md" line="0"></spec>
-    <spec id="output.color_default" hash="ae3eae3f052657b99956c2e27ec6ce1ebc60854a" filepath="cli/output/output.drift.md" line="0"></spec>
+    <spec id="output.color_default" hash="a350b562f55ab4114994dfd4ce828a69726eefcf" filepath="cli/output/output.drift.md" line="0"></spec>
     <spec id="output.color_mode" hash="7ca1746e04d0172066b6fad183aefa7875d639c5" filepath="cli/output/output.drift.md" line="0"></spec>
-    <spec id="output.color_palette" hash="f3c3bb11e0fa724d51dca867ac0a098fe4c89b29" filepath="cli/output/output.drift.md" line="0"></spec>
+    <spec id="output.color_palette" hash="cc2a02afa8a874e37b91e7260b954e2bfcdd2dce" filepath="cli/output/output.drift.md" line="0"></spec>
     <spec id="output.command_interface" hash="ec7275954cd96f930478bfe93b365b1dc7344166" filepath="cli/output/output.drift.md" line="0"></spec>
     <spec id="output.diff_seed_label" hash="cfe8d4cf161256f51829f36f625a83f969e5a72c" filepath="cli/output/output.drift.md" line="0"></spec>
     <spec id="output.dispatch_pipeline" hash="f32a540f803578f5baea6d3aff00019fba38ce2b" filepath="cli/output/output.drift.md" line="0"></spec>
@@ -464,7 +464,7 @@
     <marker id="otok" hash="75ff56f4159ab27ebdf94c578daf316b581614b1" filepath="cli/output/tokenize.go" line="5" endline="193"></marker>
     <marker id="otree" hash="d5b04b173047b98bf8e797159169d0709418ebf7" filepath="cli/output/plain.go" line="1228" endline="1308"></marker>
     <marker id="otreebuild" hash="f5c0580dc715be463f4a307d64a7ebaa8d4707dd" filepath="cli/output/build.go" line="172" endline="360"></marker>
-    <marker id="otty" hash="02be634619ad745b6b5b01490968b70625d102a4" filepath="cli/output/tty.go" line="10" endline="71"></marker>
+    <marker id="otty" hash="026a0c9aa1d3bdceb6ad8332c9ad70a86d1c3cf5" filepath="cli/output/tty.go" line="10" endline="71"></marker>
     <marker id="otypes" hash="52e1a206f5c7ea4dd55f50a5a2600abdcd17dc87" filepath="orchestrator/orchestrator.go" line="45" endline="93"></marker>
     <marker id="owbase" hash="ef51b34b0689531c348c9f8cc1d98221d88a280b" filepath="orchestrator/orchestrator.go" line="95" endline="123"></marker>
     <marker id="pbase" hash="2c4c247efbccf2d3ab7d4f33f5c561b2a7bbc657" filepath="statestore/baselines.go" line="16" endline="106"></marker>
@@ -774,6 +774,7 @@
     <edge from="mgver" to="migrate.verify"></edge>
     <edge from="mgwrite" to="migrate.drift_folder"></edge>
     <edge from="mgwrite" to="migrate.plan_then_write"></edge>
+    <edge from="migrate.drift_folder" to="settings.template"></edge>
     <edge from="migrate.plan_then_write" to="migrate.verify"></edge>
     <edge from="mmain" to="cli.dispatch"></edge>
     <edge from="mregex" to="scanner.marker_id_format"></edge>

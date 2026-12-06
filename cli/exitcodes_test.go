@@ -7,7 +7,7 @@ import (
 	"drift/cli/output"
 )
 
-// TestExitCodes_UsageErrors pins the DESIGN section 10 contract: exit 1 is
+// TestExitCodes_UsageErrors pins the exit-code contract: exit 1 is
 // for `check` only (not clean). Every usage or argument error is exit 2.
 // Catches the many commands that returned 1 for a usage error.
 func TestExitCodes_UsageErrors(t *testing.T) {

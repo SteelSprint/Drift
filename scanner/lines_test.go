@@ -81,7 +81,7 @@ func TestParseDeclarations_NoDeclarations(t *testing.T) {
 	}
 }
 
-// TestParseDeclarations_EqualLayouts pins rule 8 of DESIGN.md 4.10: every
+// TestParseDeclarations_EqualLayouts pins rule 8: every
 // layout of one declaration gives the same links and the same hash.
 func TestParseDeclarations_EqualLayouts(t *testing.T) {
 	body := "func a() {}\n// d~end(+cval)\n"
@@ -122,7 +122,7 @@ func TestParseDeclarations_MultilineLocations(t *testing.T) {
 }
 
 // TestParseDeclarations_CommentStyles pins that every comment style in the
-// DESIGN.md 4.5 extension table works with the one-line form, because the
+// extension table works with the one-line form, because the
 // text after ")" is ignored.
 func TestParseDeclarations_CommentStyles(t *testing.T) {
 	styles := [][2]string{

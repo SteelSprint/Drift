@@ -38,7 +38,7 @@
     <spec id="cli.init_idempotent" hash="f38baaeb339c90db5cf3214720b4ef323d95a48a" filepath="cli/cli.drift.md" line="0"></spec>
     <spec id="cli.init_import_hint" hash="3f374bd411076b72962bd06cfe67510add2b5ad2" filepath="cli/cli.drift.md" line="0"></spec>
     <spec id="cli.init_template" hash="4308d33cd95e8b3733264b16074e50e05b0139da" filepath="cli/cli.drift.md" line="0"></spec>
-    <spec id="cli.inspect_command" hash="13f9fd45dcec2bcf018b71d8f04d276c35cc6740" filepath="cli/cli.drift.md" line="0"></spec>
+    <spec id="cli.inspect_command" hash="2d3526ec634171c25434e21453bb8a14e30adf89" filepath="cli/cli.drift.md" line="0"></spec>
     <spec id="cli.legacy_run_entries" hash="06791a033f1b932bac1b900f5dbf7ed88216dd5c" filepath="cli/cli.drift.md" line="0"></spec>
     <spec id="cli.mark_command" hash="1aa118c6bb6e2abf5923cf6e56789e1e1351c3c6" filepath="cli/cli.drift.md" line="0"></spec>
     <spec id="cli.marker_example" hash="6a2b445cf00e3e81775074abd18258bb3ee285aa" filepath="cli/cli.drift.md" line="0"></spec>
@@ -52,7 +52,7 @@
     <spec id="cli.skill_marker_placement" hash="9dc7dbc4387a453eed6bb9cfb55b1ac64c6bc25a" filepath="cli/cli.drift.md" line="0"></spec>
     <spec id="cli.skill_no_bypass" hash="6c77008d6f9fb77e21687955964037f5996b5706" filepath="cli/cli.drift.md" line="0"></spec>
     <spec id="cli.spec_audit_pattern" hash="762bd4c4d59ed70909c52ff4c993688841e7024d" filepath="cli/cli.drift.md" line="0"></spec>
-    <spec id="cli.status_and_check" hash="29a7c3a225a07fcc46442492314a6e8c70189de3" filepath="cli/cli.drift.md" line="0"></spec>
+    <spec id="cli.status_and_check" hash="3f4d8e4955c771ee22b83ce2e63722897fd5db8e" filepath="cli/cli.drift.md" line="0"></spec>
     <spec id="cli.todo_alignment_vs_correctness" hash="530c421f4b9d8cb0970eba61070ff44963aa5ff2" filepath="cli/cli.drift.md" line="0"></spec>
     <spec id="cli.tree_command" hash="6351d2f62f6bd0fd03e9c548d3a243c5ec676507" filepath="cli/cli.drift.md" line="0"></spec>
     <spec id="cli.unknown_flag_rejection" hash="3deaaea6b3ae820cbfd3f2fc9d04405e47509c44" filepath="cli/cli.drift.md" line="0"></spec>
@@ -60,7 +60,7 @@
     <spec id="comment.build" hash="2243c35046ae5f0e4d04298c2fb4e11f04d07d8a" filepath="internal/comment/comment.drift.md" line="0"></spec>
     <spec id="comment.styles" hash="b5ca2ff9e66a002e97b93d5985bd80263e3386ab" filepath="internal/comment/comment.drift.md" line="0"></spec>
     <spec id="core.accept_action" hash="7c44ba6f6f89698c44c1debb9652efe8150092fd" filepath="core/core.drift.md" line="0"></spec>
-    <spec id="core.acceptance_order" hash="329b492b8446285e3f8e044655e9579202233eeb" filepath="core/core.drift.md" line="0"></spec>
+    <spec id="core.acceptance_order" hash="6336ec843dc5da30c8c7398debe3a45b70f0f0cd" filepath="core/core.drift.md" line="0"></spec>
     <spec id="core.algorithm_types" hash="4fe503d7957970ae34eb8ddeddae6fd408b72d9b" filepath="core/core.drift.md" line="0"></spec>
     <spec id="core.closure_event_ordering" hash="d893bf3848be6f0cf5f9a3ddc191d2dc19a16333" filepath="core/core.drift.md" line="0"></spec>
     <spec id="core.closure_identity" hash="ef0ac0a06b04d6c0e2d176a3bfd27a997bf66341" filepath="core/core.drift.md" line="0"></spec>
@@ -253,7 +253,7 @@
     <spec id="scan2.spec_files" hash="a0e64fadcad6cb0d411f509bc4e54876de3b9f87" filepath="scanner/v2.drift.md" line="0"></spec>
     <spec id="scanner.duplicate_marker" hash="0cad411d64a61cfec4a3ca575a268e6265a48e92" filepath="scanner/scanner.drift.md" line="0"></spec>
     <spec id="scanner.duplicate_spec" hash="975dac06993895731e96e0f92669ddb2f1fcb6ba" filepath="scanner/scanner.drift.md" line="0"></spec>
-    <spec id="scanner.files_walked" hash="fb3333e05b07e8b3edd263130ac39a07fe23309b" filepath="scanner/scanner.drift.md" line="0"></spec>
+    <spec id="scanner.files_walked" hash="313b07f869aee67f813ae716d1e0c62b61b3f45a" filepath="scanner/scanner.drift.md" line="0"></spec>
     <spec id="scanner.hash_sha1" hash="b8621666e0108002b4c6df66a5aa22acca078e28" filepath="scanner/scanner.drift.md" line="0"></spec>
     <spec id="scanner.ignore_file" hash="f51d857875860e69ce1d7b71fcb21b6f32f6c6a6" filepath="scanner/scanner.drift.md" line="0"></spec>
     <spec id="scanner.ignore_span" hash="5d7ed980a24cf85a61c51215931aa82bf1dda206" filepath="scanner/scanner.drift.md" line="0"></spec>
@@ -273,7 +273,7 @@
     <spec id="scanner.spec_id_format" hash="468ec547876bc619d74fa96e444cf995c5f70229" filepath="scanner/scanner.drift.md" line="0"></spec>
     <spec id="scanner.spec_xml_types" hash="2a1b281e9fbc34531a8e416e7a2f51f29817dd58" filepath="scanner/scanner.drift.md" line="0"></spec>
     <spec id="scanner.specs_wrapper_rejection" hash="7c16e621fe03786f2bce8632a1220745c9c2c964" filepath="scanner/scanner.drift.md" line="0"></spec>
-    <spec id="scanner.text_file_detection" hash="66d72f2daac58965a69b2ccaeab953f7493fd5d8" filepath="scanner/scanner.drift.md" line="0"></spec>
+    <spec id="scanner.text_file_detection" hash="676a0f566efab0f301b9cecf3282ffe2531acfe7" filepath="scanner/scanner.drift.md" line="0"></spec>
     <spec id="scanner.unimported_spec_files" hash="599238d88e9efea7fa23d433fdba43cfa58fc50a" filepath="scanner/scanner.drift.md" line="0"></spec>
     <spec id="settings.coverage_policy" hash="eb73ca38eb3600577b40f2cddd60f757b6e3d8d4" filepath="internal/settings/settings.drift.md" line="0"></spec>
     <spec id="settings.jsonc_reader" hash="5215ddd14582f816ff419482a7ee6536e9d841f0" filepath="internal/settings/settings.drift.md" line="0"></spec>
@@ -298,14 +298,14 @@
     <marker id="ccheck" hash="d84fa5c410c981541890fbdb106e2fe0eac92d9a" filepath="cli/commands/status.go" line="83" endline="166"></marker>
     <marker id="ccomp" hash="45966b48a94c5edbfdd13eac14c995a5a635fa75" filepath="cli/commands/complete.go" line="7" endline="35"></marker>
     <marker id="ccompletion" hash="b4e4ab3891da49e2bac031ef853b51e6c4d2a0a1" filepath="cli/commands/completion.go" line="12" endline="136"></marker>
-    <marker id="ccopy" hash="f236cafb5e9c8b5aa5328669ad2c5cbe47ccbeec" filepath="core/core.go" line="1151" endline="1188"></marker>
+    <marker id="ccopy" hash="f236cafb5e9c8b5aa5328669ad2c5cbe47ccbeec" filepath="core/core.go" line="1159" endline="1196"></marker>
     <marker id="ccov" hash="e15dbedf36cd58a461d5ffe6e2f581b4c6da610a" filepath="cli/commands/coverage.go" line="15" endline="72"></marker>
     <marker id="ccsum" hash="caf10af79447c77b13ac9faef0a48240f0c65520" filepath="cli/output/color.go" line="224" endline="262"></marker>
     <marker id="cdisp" hash="0f8ca53462e23d9def31dceef97c89bd517c724c" filepath="cli/cli.go" line="66" endline="278"></marker>
     <marker id="cdocs" hash="5962947da234b46d6646f0aec7a77de892b60441" filepath="cli/commands/docs.go" line="13" endline="96"></marker>
     <marker id="cdoctor" hash="2ac68fd127fa6a6112c2d6ac7299a92bb415dd80" filepath="cli/commands/doctor.go" line="12" endline="51"></marker>
-    <marker id="cdrv" hash="7d8be9ec67003c2645551bc2c5d41302244eaba8" filepath="core/core.go" line="593" endline="1085"></marker>
-    <marker id="cedge" hash="594ecbce5fdf6e85898fe6111cea3dba1dd49f04" filepath="core/core.go" line="1190" endline="1226"></marker>
+    <marker id="cdrv" hash="1ed11a32a281cdc6125c4f4d0375374b62484d2e" filepath="core/core.go" line="593" endline="1093"></marker>
+    <marker id="cedge" hash="594ecbce5fdf6e85898fe6111cea3dba1dd49f04" filepath="core/core.go" line="1198" endline="1234"></marker>
     <marker id="cembed" hash="9f6ffbb3ed2e87e86dd5876a329fb32db6efa08f" filepath="cli/cli.go" line="18" endline="29"></marker>
     <marker id="ceval" hash="c36e578569268292f3692753a88b0c0a1d2942db" filepath="core/core.go" line="347" endline="362"></marker>
     <marker id="cflag" hash="cdb1207fac82035ff46673d2062cea4909bda6c5" filepath="cli/registry.go" line="60" endline="103"></marker>
@@ -319,7 +319,7 @@
     <marker id="ci_release_on_tag" hash="f0c8cecdc803425f3ff9d9145e4c413194f81bae" filepath=".github/workflows/release.yml" line="3" endline="48"></marker>
     <marker id="ci_release_snapshot" hash="6476ed3c0ec59f7bf82ae592af75bb16dfa71808" filepath=".github/workflows/release.yml" line="50" endline="78"></marker>
     <marker id="ci_test_matrix" hash="6648f47b72b8b4957029aa809decaade8dc6959a" filepath=".github/workflows/test.yml" line="3" endline="38"></marker>
-    <marker id="cid" hash="1978d4d5d1838fdc7e6bf19571a1757994b48eeb" filepath="core/core.go" line="1087" endline="1125"></marker>
+    <marker id="cid" hash="1978d4d5d1838fdc7e6bf19571a1757994b48eeb" filepath="core/core.go" line="1095" endline="1133"></marker>
     <marker id="cinit" hash="56ac8dc703218057b98a4cbdc851f8b1e9a48d5f" filepath="cli/commands/helpers.go" line="15" endline="49"></marker>
     <marker id="cinitcmd" hash="1bcc85bad050f0abc5b4236c74c55c6760d40082" filepath="cli/commands/init.go" line="11" endline="65"></marker>
     <marker id="cinspect" hash="6efeaad9e42d451458efd42cffedee135cc95e62" filepath="cli/commands/inspect.go" line="8" endline="57"></marker>
@@ -328,7 +328,7 @@
     <marker id="clinks" hash="be7df39ffd70546a93be041a0c7799c6d3a495e3" filepath="core/core.go" line="482" endline="496"></marker>
     <marker id="cmake" hash="bde7947e8bf20dcbb0ebf6340502cf84dab63a41" filepath="Makefile" line="1" endline="47"></marker>
     <marker id="cmark" hash="3402b0cebab9964e4e26b0c07424ac4c508e52bf" filepath="cli/commands/mark.go" line="12" endline="102"></marker>
-    <marker id="cnbr" hash="610f1888e96f354bc865a4505941f59cdb9b05d3" filepath="core/core.go" line="1127" endline="1149"></marker>
+    <marker id="cnbr" hash="610f1888e96f354bc865a4505941f59cdb9b05d3" filepath="core/core.go" line="1135" endline="1157"></marker>
     <marker id="cnobulk" hash="e194f811b454ebc2e265162d1b108f2bc6694a61" filepath="cli/commands/accept.go" line="35" endline="76"></marker>
     <marker id="coreach" hash="31ebb341563d0b2d929ac031efb6ad26a93d05dd" filepath="core/core.go" line="415" endline="480"></marker>
     <marker id="cposargs" hash="15359e16305a2ae0e09f53dfc097e7c0ac36cd83" filepath="cli/cli.go" line="280" endline="310"></marker>
@@ -437,7 +437,7 @@
     <marker id="ocolstatus" hash="b25b27771669d00eac5901083e14e89482006fff" filepath="cli/output/color.go" line="371" endline="397"></marker>
     <marker id="ocoltree" hash="ab3f99a6e0bd6b971824558f1f41c433a1c1e66f" filepath="cli/output/color.go" line="414" endline="420"></marker>
     <marker id="ocomp" hash="5d92f54b609adfb9f8f4f02be584f796211e1b50" filepath="cli/output/complete.go" line="19" endline="146"></marker>
-    <marker id="ocompp" hash="100eda235dc66deb7407b491ca17c910e5fd7739" filepath="cli/output/plain.go" line="1310" endline="1321"></marker>
+    <marker id="ocompp" hash="100eda235dc66deb7407b491ca17c910e5fd7739" filepath="cli/output/plain.go" line="1344" endline="1355"></marker>
     <marker id="ocov" hash="11684fde134ade5bed7bc1df0ff54d36856f4c01" filepath="orchestrator/coverage.go" line="13" endline="237"></marker>
     <marker id="ocovrows" hash="3f53a193148fb9511687bab8a425734d3b5774da" filepath="cli/output/coverage_rows.go" line="12" endline="132"></marker>
     <marker id="ocpcov" hash="92fa63c006c0eef6e8e45607631f3d0cc98c7928" filepath="cli/output/color.go" line="288" endline="369"></marker>
@@ -450,19 +450,19 @@
     <marker id="oinit" hash="5e7b6a4b5d6e49a9bcb33ffcc3fb7fac432517f2" filepath="orchestrator/orchestrator.go" line="125" endline="137"></marker>
     <marker id="ojcov" hash="6d3f643c2a803b64809b830b20a588c494180546" filepath="cli/output/json.go" line="391" endline="471"></marker>
     <marker id="ojcsum" hash="4f8748e34c2cab8ef2e5afe210472cf5dfde7b79" filepath="cli/output/json.go" line="321" endline="379"></marker>
-    <marker id="ojson" hash="72ad6bf8021697367af186542a5541552ce6de9a" filepath="cli/output/json.go" line="15" endline="389"></marker>
+    <marker id="ojson" hash="861860a63b73a4b50a5e97fa64c7eed8753f4fad" filepath="cli/output/json.go" line="15" endline="389"></marker>
     <marker id="ojsoncomp" hash="6ffad12f70cac2ecc5769c2728b7698c6a7743d1" filepath="cli/output/json.go" line="837" endline="851"></marker>
-    <marker id="ojsoninspect" hash="18596a5e3380178d7858f9f3d09c08f82bf73eac" filepath="cli/output/json.go" line="667" endline="788"></marker>
+    <marker id="ojsoninspect" hash="284ddbc6111ccd491faf7422cc316c2a76304409" filepath="cli/output/json.go" line="667" endline="788"></marker>
     <marker id="ojsonstatus" hash="626a4d05e4932b32f73d26f60ab65079b6768c35" filepath="cli/output/json.go" line="473" endline="665"></marker>
     <marker id="ojsontree" hash="c4ab9dbc92172c0a6942c0cb99bd0d960c8e91ec" filepath="cli/output/json.go" line="790" endline="835"></marker>
     <marker id="olookup" hash="4dc32865345b15783ec0f4726993afac7e2e6ff4" filepath="orchestrator/orchestrator.go" line="385" endline="404"></marker>
     <marker id="opalette" hash="8280f83e9c51059b2dd9783848316a89d90a962f" filepath="cli/output/themes.go" line="3" endline="36"></marker>
     <marker id="opcov" hash="79b3ae3d44c65c60438444a695c294a89a9aae26" filepath="cli/output/plain.go" line="234" endline="310"></marker>
-    <marker id="opinspect" hash="6b5464c2da09eebb0ca68462de4800ed70816dce" filepath="cli/output/plain.go" line="867" endline="1226"></marker>
+    <marker id="opinspect" hash="d6ca4e3af259846ab2532f7cb44bfec7f36d7805" filepath="cli/output/plain.go" line="881" endline="1260"></marker>
     <marker id="opkg" hash="a975e1ea3d2c35927fa5e4d5fb02b949b4735a7e" filepath="cli/output/result.go" line="19" endline="28"></marker>
     <marker id="oplain" hash="2e5e21f76cb7272dd394fcaf802be967ead46b2b" filepath="cli/output/plain.go" line="14" endline="170"></marker>
     <marker id="opres" hash="858d9d668f0ec9ed0062befac818d73d433fcd49" filepath="cli/output/presenter.go" line="3" endline="53"></marker>
-    <marker id="opstatus" hash="324a6af7784de6fe4d4e90b0feccafa8ac05d495" filepath="cli/output/plain.go" line="312" endline="827"></marker>
+    <marker id="opstatus" hash="7f1d4ea51a328ab7eb028b6875928f142435fa0f" filepath="cli/output/plain.go" line="312" endline="841"></marker>
     <marker id="oreg" hash="2e9371eb960b488513f982800f4ea3caa9a5fe55" filepath="cli/registry.go" line="10" endline="45"></marker>
     <marker id="ores" hash="aabbce46879f62061c1c269d9ef5b05587194705" filepath="cli/output/result.go" line="30" endline="199"></marker>
     <marker id="orest" hash="73bb1918c430ebd82f77b42ce38460fbb36c1932" filepath="orchestrator/orchestrator.go" line="180" endline="383"></marker>
@@ -473,7 +473,7 @@
     <marker id="otheme" hash="dcaaeea8d4f06315a13e188977e439ce3943b6eb" filepath="cli/output/theme.go" line="5" endline="68"></marker>
     <marker id="otodo" hash="9e3e9cb68efb37041aec706c3364e8add477a4b9" filepath="orchestrator/orchestrator.go" line="139" endline="178"></marker>
     <marker id="otok" hash="75ff56f4159ab27ebdf94c578daf316b581614b1" filepath="cli/output/tokenize.go" line="5" endline="193"></marker>
-    <marker id="otree" hash="d5b04b173047b98bf8e797159169d0709418ebf7" filepath="cli/output/plain.go" line="1228" endline="1308"></marker>
+    <marker id="otree" hash="d5b04b173047b98bf8e797159169d0709418ebf7" filepath="cli/output/plain.go" line="1262" endline="1342"></marker>
     <marker id="otreebuild" hash="f5c0580dc715be463f4a307d64a7ebaa8d4707dd" filepath="cli/output/build.go" line="172" endline="360"></marker>
     <marker id="otty" hash="026a0c9aa1d3bdceb6ad8332c9ad70a86d1c3cf5" filepath="cli/output/tty.go" line="10" endline="71"></marker>
     <marker id="otypes" hash="52e1a206f5c7ea4dd55f50a5a2600abdcd17dc87" filepath="orchestrator/orchestrator.go" line="45" endline="93"></marker>
@@ -490,24 +490,24 @@
     <marker id="pxmld" hash="007f1042e2337723698489f7f16703a698a0e6dd" filepath="statestore/pin_file.go" line="70" endline="101"></marker>
     <marker id="scode" hash="3d2d710c1a32943aae745436e4f953d2b56d71f8" filepath="scanner/scanner.go" line="19" endline="88"></marker>
     <marker id="scon" hash="1e8ee478526f3130d78f8a463eefe650664f17b6" filepath="scanner/content.go" line="10" endline="55"></marker>
-    <marker id="sdupm" hash="7a9895e9e77f75f73ca1c01e6a8b85dbfb49fdb3" filepath="scanner/scanner.go" line="577" endline="582"></marker>
+    <marker id="sdupm" hash="7a9895e9e77f75f73ca1c01e6a8b85dbfb49fdb3" filepath="scanner/scanner.go" line="598" endline="603"></marker>
     <marker id="sdups" hash="1b7532d66f7c8de28b55160848822ed5deab6b2a" filepath="scanner/scanner.go" line="463" endline="467"></marker>
     <marker id="selfhost" hash="2ca284b2000c9ce9c9d7a6c35fd8e7441a88c160" filepath="README.md" line="81" endline="86"></marker>
-    <marker id="shash" hash="285a730b9f244edb3960e9eda3a2cfa25a2fca20" filepath="scanner/scanner.go" line="782" endline="788"></marker>
+    <marker id="shash" hash="285a730b9f244edb3960e9eda3a2cfa25a2fca20" filepath="scanner/scanner.go" line="803" endline="809"></marker>
     <marker id="sidfmt" hash="5e25fca76f973dda4b593ec1b2e33fecdf571496" filepath="scanner/scanner.go" line="457" endline="461"></marker>
     <marker id="signor" hash="ea48548b6b8f2f33cc4d69d95e342f8b78c4ae29" filepath="scanner/scanner.go" line="101" endline="108"></marker>
-    <marker id="signorf" hash="f534fb12b58fb71523e8c8c791da7094281187fe" filepath="scanner/scanner.go" line="790" endline="853"></marker>
+    <marker id="signorf" hash="f534fb12b58fb71523e8c8c791da7094281187fe" filepath="scanner/scanner.go" line="811" endline="874"></marker>
     <marker id="simpl" hash="1a3c36d4b4eea2d337f2e7f8c94236c860bdd58c" filepath="scanner/scanner.go" line="364" endline="513"></marker>
     <marker id="sint" hash="5bdc53c594f80e7cc67c1f6a71d75d3bd8180d64" filepath="scanner/scanner.go" line="110" endline="154"></marker>
     <marker id="skillaudit" hash="6a2915f95688a69147f35af718efd9245bea018b" filepath="cli/skill.md" line="543" endline="649"></marker>
     <marker id="skilldt" hash="442afa678b85c4fff5af59fe8814dc46e786e561" filepath="cli/skill.md" line="353" endline="375"></marker>
     <marker id="skillmp" hash="6d6b8fa00831a8443dd01b6cc0886acc81ff7f3c" filepath="cli/skill.md" line="192" endline="209"></marker>
-    <marker id="smark" hash="b915d335fb0f30f7a4594df03212109728b2b5d6" filepath="scanner/scanner.go" line="515" endline="624"></marker>
+    <marker id="smark" hash="207df7b527e2a6ea5b6dd7b130d5d787b2f76ee9" filepath="scanner/scanner.go" line="515" endline="645"></marker>
     <marker id="smdload" hash="67109eb09513580a8e3e4570fba264024d6de746" filepath="scanner/scanner.go" line="266" endline="362"></marker>
     <marker id="smdparse" hash="e91e2d331fc95f3a0be2d94ce4e1567d7f4f11c5" filepath="scanner/markdown.go" line="22" endline="644"></marker>
     <marker id="smiss" hash="137a9530f43064edecaee7f72507ce878525be1e" filepath="scanner/scanner.go" line="452" endline="456"></marker>
-    <marker id="smname" hash="687e1c124b64c016cedd2eb7baf6f25ba710632a" filepath="scanner/scanner.go" line="731" endline="780"></marker>
-    <marker id="smpair" hash="5cb66903460fe36b24ce2f01b62ca1b0f5c2154d" filepath="scanner/scanner.go" line="633" endline="768"></marker>
+    <marker id="smname" hash="687e1c124b64c016cedd2eb7baf6f25ba710632a" filepath="scanner/scanner.go" line="752" endline="801"></marker>
+    <marker id="smpair" hash="5cb66903460fe36b24ce2f01b62ca1b0f5c2154d" filepath="scanner/scanner.go" line="654" endline="789"></marker>
     <marker id="srefp" hash="de8099d816ea35635fdf45e30c706e545fdcf13e" filepath="scanner/refs.go" line="9" endline="69"></marker>
     <marker id="sscn2" hash="d5553765e0953abe04b0c742b214cc871e23f8d6" filepath="scanner/scanner.go" line="156" endline="188"></marker>
     <marker id="sspec" hash="ce1ab0d2fe00d488d3e6d1c7d2e82a83a7f12992" filepath="scanner/scanner.go" line="212" endline="264"></marker>

@@ -51,7 +51,7 @@ func TestMergeDependentClosures_PreservesCollidingClosure(t *testing.T) {
 		"m.x": c3.Events,
 	}
 
-	mergeDependentClosures(byHash, eventsBySeed)
+	mergeDependentClosures(byHash, eventsBySeed, map[string]Edge{})
 
 	got, ok := byHash[mergedHash]
 	if !ok {
@@ -68,5 +68,27 @@ func TestMergeDependentClosures_PreservesCollidingClosure(t *testing.T) {
 	}
 	if len(got.Events) != 5 {
 		t.Fatalf("want all 5 events (2+2+1), got %d: %+v", len(got.Events), got.Events)
+	}
+}
+
+// TestMergeClosures_DerivesCrossEdge: a cross-edge between two merging
+// closures (x in one, y in the other) must survive the merge. Unioning the
+// closures' edge lists drops it; re-deriving edges over the merged node set
+// keeps it. See core.acceptance_order.
+func TestMergeClosures_DerivesCrossEdge(t *testing.T) {
+	ca := &Closure{Hash: "a", Nodes: []NodeRef{{ID: "x", IsSpec: true}},
+		Events: []DriftEvent{{Kind: EventNodeAdded, NodeID: "x", Seed: "x"}}, Seeds: []string{"x"}}
+	cb := &Closure{Hash: "b", Nodes: []NodeRef{{ID: "y", IsSpec: true}},
+		Events: []DriftEvent{{Kind: EventNodeAdded, NodeID: "y", Seed: "y"}}, Seeds: []string{"y"}}
+	allEdges := map[string]Edge{"x\x00y": {From: "x", To: "y"}}
+	merged := mergeClosures([]string{"a", "b"}, map[string]*Closure{"a": ca, "b": cb}, allEdges)
+	found := false
+	for _, e := range merged.Edges {
+		if e.From == "x" && e.To == "y" {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("merged closure must include the cross-edge x->y: %+v", merged.Edges)
 	}
 }

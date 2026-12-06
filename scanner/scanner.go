@@ -513,6 +513,22 @@ func (l *importLoader) load(absPath string) ([]core.Spec, []core.Edge, error) {
 // d~end(+simpl)
 
 // d~start(+smark, :scan2.links, :scan2.markers, :scan2.spec_files, :scanner.files_walked, :scanner.marker_discovery)
+
+// isEditorBackup reports whether a file name is an editor or tool backup copy.
+// These are transient copies, not marker hosts; a copy of a marked file would
+// otherwise be a duplicate marker. See scanner.text_file_detection.
+func isEditorBackup(name string) bool {
+	if strings.HasPrefix(name, ".#") {
+		return true
+	}
+	for _, suffix := range []string{"~", ".bak", ".orig", ".swp", ".swo", ".rej"} {
+		if strings.HasSuffix(name, suffix) {
+			return true
+		}
+	}
+	return false
+}
+
 func (s *FileScanner) scanMarkers(ignore *driftIgnore) ([]core.Marker, []string, []string, []core.Edge, error) {
 	var markers []core.Marker
 	var links []core.Edge
@@ -542,6 +558,11 @@ func (s *FileScanner) scanMarkers(ignore *driftIgnore) ([]core.Marker, []string,
 		}
 		// The settings file is not a marker host (see scan2.markers).
 		if filepath.ToSlash(relPath) == "drift.jsonc" {
+			return nil
+		}
+		// Editor backups are copies, not marker hosts (see
+		// scanner.text_file_detection).
+		if isEditorBackup(d.Name()) {
 			return nil
 		}
 		if !isTextFile(path) {

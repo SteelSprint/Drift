@@ -837,7 +837,7 @@ func DeriveClosures(specs []Spec, markers []Marker, baselineEdges []Edge, scan S
 		}
 	}
 
-	mergeDependentClosures(closuresByHash, eventsBySeed)
+	mergeDependentClosures(closuresByHash, eventsBySeed, allEdgesSet)
 
 	out := make([]Closure, 0, len(closuresByHash))
 	for _, c := range closuresByHash {
@@ -865,7 +865,7 @@ func DeriveClosures(specs []Spec, markers []Marker, baselineEdges []Edge, scan S
 // on each other, so each strongly-connected component is merged into one
 // review unit. Without this, such a pair can never be accepted. See
 // core.acceptance_order.
-func mergeDependentClosures(byHash map[string]*Closure, eventsBySeed map[string][]DriftEvent) {
+func mergeDependentClosures(byHash map[string]*Closure, eventsBySeed map[string][]DriftEvent, allEdges map[string]Edge) {
 	// Loop until no strongly-connected component of size >= 2 remains. Every
 	// merge strictly shrinks len(byHash), so the loop terminates. Recomposing
 	// adj after each merge handles a hash collision with an existing closure
@@ -897,14 +897,14 @@ func mergeDependentClosures(byHash map[string]*Closure, eventsBySeed map[string]
 			if len(comp) < 2 {
 				continue
 			}
-			merged := mergeClosures(comp, byHash)
+			merged := mergeClosures(comp, byHash, allEdges)
 			for _, h := range comp {
 				delete(byHash, h)
 			}
 			// If another closure outside comp already has merged.Hash, merge
 			// it in rather than overwrite and drop its events.
 			if existing, ok := byHash[merged.Hash]; ok {
-				merged = mergeClosures([]string{"a", "b"}, map[string]*Closure{"a": existing, "b": merged})
+				merged = mergeClosures([]string{"a", "b"}, map[string]*Closure{"a": existing, "b": merged}, allEdges)
 			}
 			byHash[merged.Hash] = merged
 			mergedAny = true
@@ -992,9 +992,8 @@ func tarjanSCC(adj map[string][]string) [][]string {
 
 // mergeClosures unions the members and events of a set of closures and
 // recomputes the hash from the merged membership.
-func mergeClosures(comp []string, byHash map[string]*Closure) *Closure {
+func mergeClosures(comp []string, byHash map[string]*Closure, allEdges map[string]Edge) *Closure {
 	nodeSet := map[string]NodeRef{}
-	edgeSet := map[string]Edge{}
 	var events []DriftEvent
 	seedSeen := map[string]bool{}
 	var seeds []string
@@ -1003,9 +1002,6 @@ func mergeClosures(comp []string, byHash map[string]*Closure) *Closure {
 		for _, n := range c.Nodes {
 			nodeSet[n.ID] = n
 		}
-		for _, e := range c.Edges {
-			edgeSet[canonicalEdgeKey(e.From, e.To)] = e
-		}
 		events = append(events, c.Events...)
 		for _, s := range c.Seeds {
 			if !seedSeen[s] {
@@ -1013,6 +1009,18 @@ func mergeClosures(comp []string, byHash map[string]*Closure) *Closure {
 				seeds = append(seeds, s)
 			}
 		}
+	}
+	// Re-derive the edges among the merged node set from all edges, so a
+	// cross-edge between the two closures is not lost. See core.acceptance_order.
+	edgeSet := map[string]Edge{}
+	for _, e := range allEdges {
+		if _, ok := nodeSet[e.From]; !ok {
+			continue
+		}
+		if _, ok := nodeSet[e.To]; !ok {
+			continue
+		}
+		edgeSet[canonicalEdgeKey(e.From, e.To)] = e
 	}
 	nodeIDs := make([]string, 0, len(nodeSet))
 	for id := range nodeSet {

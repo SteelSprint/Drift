@@ -63,7 +63,7 @@ type jsonNodeRef struct {
 	ID       string `json:"id"`
 	Kind     string `json:"kind"`
 	Filepath string `json:"filepath,omitempty"`
-	Line     int    `json:"line,omitempty"`
+	Line     int    `json:"line"`
 }
 
 type jsonClosureEdge struct {
@@ -110,7 +110,7 @@ func closureToJSON(c core.Closure, withEvents bool) jsonClosure {
 			ID:       n.ID,
 			Kind:     kind,
 			Filepath: n.Filepath,
-			Line:     n.LineNumber,
+			Line:     n.LineNumber + 1,
 		})
 	}
 	edges := make([]jsonClosureEdge, 0, len(c.Edges))
@@ -706,7 +706,7 @@ func (p JSONPresenter) Inspect(r InspectResult) string {
 		var specs []jsonSpecItem
 		for _, id := range sortedSpecIDs(s) {
 			if sp, _ := specByID(s, id); sp.Module == r.Ref.Module {
-				specs = append(specs, jsonSpecItem{ID: id, Ref: ":" + id, Module: sp.Module, File: sp.Filepath, Markers: markersOfSpec(s, id)})
+				specs = append(specs, jsonSpecItem{ID: id, Ref: ":" + id, Module: sp.Module, File: sp.Filepath, Markers: markersOfSpec(s, id), Deleted: sp.Deleted})
 			}
 		}
 		return marshal(jsonModuleItem{ID: r.Ref.Module, Ref: ":" + r.Ref.Module, File: moduleFile(s, r.Ref.Module), Specs: specs})

@@ -416,6 +416,18 @@ func linkedSpecs(s core.EvaluatedState, marker string) []string {
 	return ids
 }
 
+// knownSpecIDs filters ids to the specs the state knows, so a broken link
+// target never reaches a question or a label.
+func knownSpecIDs(s core.EvaluatedState, ids []string) []string {
+	out := make([]string, 0, len(ids))
+	for _, id := range ids {
+		if _, ok := specByID(s, id); ok {
+			out = append(out, id)
+		}
+	}
+	return out
+}
+
 // joinRefs formats spec IDs as references with ": " and " and ".
 func joinRefs(ids []string) string {
 	refs := make([]string, len(ids))
@@ -720,13 +732,15 @@ func closureQuestion(s core.EvaluatedState, c *core.Closure) string {
 	if !isMarkerID(seed) {
 		return fmt.Sprintf("does %s still describe what %s does?", refOf(seed), joinMarkerRefs(s, seed))
 	}
-	specs := linkedSpecs(s, seed)
+	specs := knownSpecIDs(s, linkedSpecs(s, seed))
 	if len(specs) == 0 {
+		var all []string
 		for _, n := range c.Nodes {
 			if n.IsSpec {
-				specs = append(specs, n.ID)
+				all = append(all, n.ID)
 			}
 		}
+		specs = knownSpecIDs(s, all)
 		sort.Strings(specs)
 	}
 	switch len(specs) {
@@ -1058,7 +1072,11 @@ func inspectInventory(s core.EvaluatedState) string {
 		m, _ := markerByID(s, id)
 		fmt.Fprintf(&b, "  +%-14s %s:%d-%d", id, m.Filepath, m.LineNumber+1, m.EndLineNumber)
 		for _, sp := range specsOfMarker(s, id) {
-			fmt.Fprintf(&b, "   :%s", sp)
+			if _, ok := specByID(s, sp); ok {
+				fmt.Fprintf(&b, "   :%s", sp)
+			} else {
+				fmt.Fprintf(&b, "   :%s [broken]", sp)
+			}
 		}
 		if len(specsOfMarker(s, id)) == 0 && !m.Deleted {
 			b.WriteString("   [unlinked]")
@@ -1136,16 +1154,29 @@ func inspectMarker(s core.EvaluatedState, id, content string) string {
 			b.WriteString("\n")
 		}
 	}
-	if ss := specsOfMarker(s, id); len(ss) > 0 {
-		b.WriteString("Specs:  " + joinWith(ss, ":") + "\n")
+	ss := specsOfMarker(s, id)
+	if len(ss) > 0 {
+		parts := make([]string, 0, len(ss))
+		for _, sp := range ss {
+			part := ":" + sp
+			if _, ok := specByID(s, sp); !ok {
+				part += " [broken]"
+			}
+			parts = append(parts, part)
+		}
+		b.WriteString("Specs:  " + strings.Join(parts, ", ") + "\n")
 	} else if m.Deleted {
 		b.WriteString("Specs:  none [deleted]\n")
 	} else {
 		b.WriteString("Specs:  none [unlinked]\n")
 	}
+	// The Next must point at a real spec. A broken target would error.
 	next := "drift inspect +" + id
-	if ss := specsOfMarker(s, id); len(ss) > 0 {
-		next = "drift inspect :" + ss[0]
+	for _, sp := range ss {
+		if _, ok := specByID(s, sp); ok {
+			next = "drift inspect :" + sp
+			break
+		}
 	}
 	b.WriteString("Next: " + next + "\n")
 	return b.String()
@@ -1161,6 +1192,9 @@ func inspectModule(s core.EvaluatedState, module string) string {
 			fmt.Fprintf(&b, "  :%-14s", id)
 			for _, m := range markersOfSpec(s, id) {
 				fmt.Fprintf(&b, " +%s", m)
+			}
+			if sp.Deleted {
+				b.WriteString("   [deleted]")
 			}
 			b.WriteString("\n")
 		}

@@ -115,7 +115,7 @@ func (c RenameCommand) planMarker(ctx Context, state core.EvaluatedState, old, n
 	var files []string
 	done := map[string]bool{}
 	for _, m := range state.Markers {
-		if m.ID != old || done[m.Filepath] {
+		if m.Deleted || m.ID != old || done[m.Filepath] {
 			continue
 		}
 		done[m.Filepath] = true
@@ -150,6 +150,9 @@ func (c RenameCommand) planSpec(ctx Context, state core.EvaluatedState, old, new
 	found := false
 	var files []string
 	for _, sp := range state.Specs {
+		if sp.Deleted {
+			continue
+		}
 		full := filepath.Join(ctx.Dir, filepath.FromSlash(sp.Filepath))
 		data, err := os.ReadFile(full)
 		if err != nil {
@@ -175,6 +178,9 @@ func (c RenameCommand) planSpec(ctx Context, state core.EvaluatedState, old, new
 	}
 	// Marker links in code that name the spec.
 	for _, m := range state.Markers {
+		if m.Deleted {
+			continue
+		}
 		full := filepath.Join(ctx.Dir, filepath.FromSlash(m.Filepath))
 		data, err := os.ReadFile(full)
 		if err != nil {
@@ -199,7 +205,7 @@ func (c RenameCommand) planModule(ctx Context, state core.EvaluatedState, old, n
 	found := false
 	var files []string
 	for _, sp := range state.Specs {
-		if sp.Module != old {
+		if sp.Deleted || sp.Module != old {
 			continue
 		}
 		found = true
@@ -222,6 +228,9 @@ func (c RenameCommand) planModule(ctx Context, state core.EvaluatedState, old, n
 		return nil, errModuleNotFound(old)
 	}
 	for _, m := range state.Markers {
+		if m.Deleted {
+			continue
+		}
 		full := filepath.Join(ctx.Dir, filepath.FromSlash(m.Filepath))
 		data, err := os.ReadFile(full)
 		if err != nil {

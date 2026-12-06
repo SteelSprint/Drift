@@ -696,11 +696,12 @@ func (p JSONPresenter) Inspect(r InspectResult) string {
 	case ref.Spec:
 		id := r.Ref.Spec
 		sp, _ := specByID(s, id)
-		return marshal(jsonSpecItem{ID: id, Ref: ":" + id, Module: sp.Module, File: sp.Filepath, Content: content, Markers: markersOfSpec(s, id), Cites: cites(s, id), CitedBy: citedBy(s, id)})
+		return marshal(jsonSpecItem{ID: id, Ref: ":" + id, Module: sp.Module, File: sp.Filepath, Content: content, Markers: markersOfSpec(s, id), Cites: cites(s, id), CitedBy: citedBy(s, id), Deleted: sp.Deleted})
 	case ref.Marker:
 		id := r.Ref.Marker
 		m, _ := markerByID(s, id)
-		return marshal(jsonMarkerItem{ID: id, Ref: "+" + id, File: m.Filepath, Lines: fmt.Sprintf("%d-%d", m.LineNumber+1, m.EndLineNumber), Content: content, Specs: specsOfMarker(s, id)})
+		unlinked := len(specsOfMarker(s, id)) == 0 && !m.Deleted
+		return marshal(jsonMarkerItem{ID: id, Ref: "+" + id, File: m.Filepath, Lines: fmt.Sprintf("%d-%d", m.LineNumber+1, m.EndLineNumber), Content: content, Specs: specsOfMarker(s, id), Unlinked: unlinked, Deleted: m.Deleted})
 	case ref.Module:
 		var specs []jsonSpecItem
 		for _, id := range sortedSpecIDs(s) {

@@ -1106,6 +1106,8 @@ func inspectSpec(s core.EvaluatedState, id, content string) string {
 	}
 	if ms := markersOfSpec(s, id); len(ms) > 0 {
 		b.WriteString("Markers:  " + joinWith(ms, "+") + "\n")
+	} else if sp.Deleted {
+		b.WriteString("Markers:  none\n")
 	} else {
 		b.WriteString("Markers:  none [orphan]\n")
 	}

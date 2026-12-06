@@ -602,8 +602,10 @@ func (algorithm *CoreAlgorithm) evaluateAcceptClosureAction(ctx CoreAlgorithmCon
 //
 // Closure membership is per-seed. Two seeds with overlapping citer chains
 // produce two closures that share non-seed citers. Closures that wait on each
-// other through an added link to a pending node merge into one; the rest
-// remain independently acceptable. See core.acceptance_order.
+// other through an added link to a pending node merge into one; a closure with
+// a one-way wait must be accepted after its prerequisite, and closures with no
+// precedence between them remain independently acceptable. See
+// core.acceptance_order.
 func DeriveClosures(specs []Spec, markers []Marker, baselineEdges []Edge, scan Scan) []Closure {
 	specsByID := copySpecsToMutableMap(specs)
 	markersByID := copyMarkersToMutableMap(markers)
@@ -864,68 +866,66 @@ func DeriveClosures(specs []Spec, markers []Marker, baselineEdges []Edge, scan S
 // review unit. Without this, such a pair can never be accepted. See
 // core.acceptance_order.
 func mergeDependentClosures(byHash map[string]*Closure, eventsBySeed map[string][]DriftEvent) {
-	seedHash := map[string]string{}
-	for h, c := range byHash {
-		for _, s := range c.Seeds {
-			seedHash[s] = h
+	// Loop until no strongly-connected component of size >= 2 remains. Every
+	// merge strictly shrinks len(byHash), so the loop terminates. Recomposing
+	// adj after each merge handles a hash collision with an existing closure
+	// outside the SCC cleanly (fusing it in instead of overwriting it, and
+	// catching any new cycle that fusion creates).
+	for {
+		seedHash := map[string]string{}
+		for h, c := range byHash {
+			for _, s := range c.Seeds {
+				seedHash[s] = h
+			}
 		}
-	}
-	adj := map[string][]string{}
-	for h, c := range byHash {
-		for _, ev := range c.Events {
-			if ev.Kind != EventEdgeAdded || ev.Edge == nil {
+		adj := map[string][]string{}
+		for h, c := range byHash {
+			for _, ev := range c.Events {
+				if ev.Kind != EventEdgeAdded || ev.Edge == nil {
+					continue
+				}
+				if !hasNodeAdded(eventsBySeed[ev.Edge.To]) {
+					continue // the far end is accepted already; no dependency
+				}
+				if dep := seedHash[ev.Edge.To]; dep != "" && dep != h {
+					adj[h] = append(adj[h], dep)
+				}
+			}
+		}
+		mergedAny := false
+		for _, comp := range tarjanSCC(adj) {
+			if len(comp) < 2 {
 				continue
 			}
-			if !hasNodeAdded(eventsBySeed[ev.Edge.To]) {
-				continue // the far end is accepted already; no dependency
+			merged := mergeClosures(comp, byHash)
+			for _, h := range comp {
+				delete(byHash, h)
 			}
-			if dep := seedHash[ev.Edge.To]; dep != "" && dep != h {
-				adj[h] = append(adj[h], dep)
+			// If another closure outside comp already has merged.Hash, merge
+			// it in rather than overwrite and drop its events.
+			if existing, ok := byHash[merged.Hash]; ok {
+				merged = mergeClosures([]string{"a", "b"}, map[string]*Closure{"a": existing, "b": merged})
 			}
+			byHash[merged.Hash] = merged
+			mergedAny = true
+			break
 		}
-	}
-	// Merge each strongly-connected component, then record on every closure
-	// the hashes it waits on. A merged closure reports the unions of its
-	// members' dependencies, minus its own. See core.acceptance_order.
-	memberOf := map[string]string{}
-	for _, comp := range tarjanSCC(adj) {
-		if len(comp) < 2 {
-			continue
-		}
-		merged := mergeClosures(comp, byHash)
-		for _, h := range comp {
-			delete(byHash, h)
-			memberOf[h] = merged.Hash
-		}
-		byHash[merged.Hash] = merged
-	}
-	for h := range byHash {
-		if memberOf[h] == "" {
-			memberOf[h] = h
-		}
-	}
-	waits := map[string]map[string]bool{}
-	for h, deps := range adj {
-		rh := memberOf[h]
-		for _, d := range deps {
-			rd := memberOf[d]
-			if rd == "" {
-				rd = d
+		if !mergedAny {
+			// Record on every closure the sorted hashes it waits on. See
+			// core.acceptance_order.
+			for h, c := range byHash {
+				seen := map[string]bool{}
+				c.WaitsOn = nil
+				for _, d := range adj[h] {
+					if d != h && !seen[d] {
+						seen[d] = true
+						c.WaitsOn = append(c.WaitsOn, d)
+					}
+				}
+				sort.Strings(c.WaitsOn)
 			}
-			if rd == rh {
-				continue
-			}
-			if waits[rh] == nil {
-				waits[rh] = map[string]bool{}
-			}
-			waits[rh][rd] = true
+			return
 		}
-	}
-	for h, c := range byHash {
-		for d := range waits[h] {
-			c.WaitsOn = append(c.WaitsOn, d)
-		}
-		sort.Strings(c.WaitsOn)
 	}
 }
 

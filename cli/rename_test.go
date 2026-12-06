@@ -90,6 +90,27 @@ func TestRename_MarkerCollisionRefused(t *testing.T) {
 	}
 }
 
+// TestRename_SucceedsWhenUnrelatedFileDeleted: deleting an unrelated baselined
+// file leaves a Deleted marker/spec in state. Rename must skip Deleted nodes
+// instead of failing with ENOENT. See cli.rename_command.
+func TestRename_SucceedsWhenUnrelatedFileDeleted(t *testing.T) {
+	dir := renameProject(t)
+	run := func(args ...string) (string, int) {
+		return cli.RunWithRender(args, dir, output.PlainPresenter{})
+	}
+	// Remove code.go (leaving +ca Deleted in reconciled state), then rename
+	// spec :m.b to :m.bee and module :m to :mod. Neither should fail on ENOENT.
+	if err := os.Remove(filepath.Join(dir, "code.go")); err != nil {
+		t.Fatal(err)
+	}
+	if out, code := run("rename", ":m.b", ":m.bee"); code != 0 {
+		t.Fatalf("rename spec with deleted code file: code=%d\n%s", code, out)
+	}
+	if out, code := run("rename", ":m", ":mod"); code != 0 {
+		t.Fatalf("rename module with deleted code file: code=%d\n%s", code, out)
+	}
+}
+
 func TestRename_Marker(t *testing.T) {
 	dir := renameProject(t)
 	run := func(args ...string) (string, int) {

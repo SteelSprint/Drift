@@ -46,20 +46,21 @@ ALGORITHM. Given baseline state B (hashes + edge set at last review) and scan S 
          - BFS from every node in closure_nodes over INCOMING edges (citer walk). For each (citer, node) edge where node ∈ closure_nodes, add citer. Repeat to fixpoint.
          - closure_edges = edges among closure_nodes (undirected canonicalization: min(from,to) + separator + max(from,to)).
          - closure_hash = first 8 hex chars of SHA1(sorted node IDs + sorted undirected edge keys).
-      Multiple seeds may produce closures with the same hash (rare: tightly-coupled seed pair). Such closures merge with combined events. Otherwise closures are strictly disjoint: a non-seed citer can appear in multiple closures (e.g., S3 cites both S1 and S2 — when both drift, S3 is in each closure independently).
-  (iii) Cycle safety. The BFS uses a visited set; the spec-spec edge graph is a DAG by (A1), so the citer walk terminates. Cycle detection in Validate rejects directed cycles at state-load time.
+      Multiple seeds may produce closures with the same hash (rare: tightly-coupled seed pair). Such closures merge with combined events. In addition, if an added link From → To points at a pending addition To, the closure of From waits on the closure of To; mutually-waiting closures (each strongly-connected component of that wait graph) merge into one closure so acceptance order is always a DAG. Otherwise closures are strictly disjoint: a non-seed citer can appear in multiple closures (e.g., S3 cites both S1 and S2 — when both drift, S3 is in each closure independently).
+  (iii) Cycle safety. The BFS uses a visited set; the spec-spec edge graph is a DAG by (A1), so the citer walk terminates. Cycle detection rejects directed cycles in the baseline and in the merged baseline+scan graph.
 
 CLOSURE PROPERTIES.
   - Identity = membership (8-char hash of nodes + edges). Stable across drift-state changes within the same membership; changes only when nodes/edges are added or removed.
   - Ephemeral: closures exist for the current `drift status` run; they are not stored in state.xml.
-  - Per-seed events: a closure's events are those whose seed is the closure's seed. Reset syncs only the closure's events; non-seed citers' state is unchanged.
-  - Overlap on non-seed citers: a non-seed citer can be a member of multiple closures; resetting one closure does not affect another.
+  - Per-seed events: a closure's events are those whose seed is the closure's seed. Accept syncs only the closure's events; non-seed citers' state is unchanged.
+  - Overlap on non-seed citers: a non-seed citer can be a member of multiple closures; accepting one closure does not affect another.
+  - Foundation-first order: closures form a precedence DAG (see core.acceptance_order). A closure whose added link targets a not-yet-accepted node is blocked until the target's closure is accepted, so the baseline holds only accepted nodes and accepted edges (no placeholders).
 
 RESOLUTION. Each closure resolves with `drift accept &lt;hash&gt;`:
   - NODE_CHANGED on N  → baseline hash of N set to scan hash.
-  - EDGE_ADDED(X, Y)   → edge added to baseline.
+  - EDGE_ADDED(X, Y)   → edge added to baseline (refused if Y is neither in the baseline nor added by this closure, naming the prerequisite closure).
   - EDGE_REMOVED(X, Y) → edge removed from baseline.
-  - NODE_ADDED on N    → N is already in the reconciled baseline with empty hash; accept establishes the baseline.
+  - NODE_ADDED on N    → N enters the baseline with its scan hash.
   - NODE_REMOVED on N  → N removed from baseline; its edges filtered out.
   - EDGE_BROKEN(X, Y)  → no-op (user must fix the scan: add the missing spec or remove the ref).
 Closures containing ONLY broken-edge events are refused — the user must fix the scan first.

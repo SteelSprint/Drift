@@ -126,12 +126,20 @@ func TestInspect_DeletedMarkerSingleView(t *testing.T) {
 	if !strings.Contains(out, "[deleted]") {
 		t.Fatalf("deleted marker must show [deleted]:\n%s", out)
 	}
+	jout, jcode := cli.RunWithRender([]string{"inspect", "+ca", "--json"}, dir, output.JSONPresenter{})
+	if jcode != 0 || !strings.Contains(jout, `"deleted":true`) || strings.Contains(jout, `"unlinked":true`) {
+		t.Fatalf("inspect +ca --json must set deleted:true and not unlinked:true: code=%d\n%s", jcode, jout)
+	}
 }
 
 // TestInspect_DeletedSpecSingleView: the `inspect :spec` view must show
-// [deleted], like the list view.
+// [deleted], must not call a deleted spec [orphan], and JSON must carry
+// deleted:true.
 func TestInspect_DeletedSpecSingleView(t *testing.T) {
 	dir := inspectProject(t)
+	if err := os.Remove(filepath.Join(dir, "code.go")); err != nil {
+		t.Fatal(err)
+	}
 	testutil.WriteSpecFile(t, dir, "m.drift.md", "# m\n\n## a\n\nA.\n\n")
 	out, code := runInspect(t, dir, "inspect", ":m.b")
 	if code != 0 {
@@ -139,6 +147,13 @@ func TestInspect_DeletedSpecSingleView(t *testing.T) {
 	}
 	if !strings.Contains(out, "[deleted]") {
 		t.Fatalf("deleted spec must show [deleted]:\n%s", out)
+	}
+	if strings.Contains(out, "[orphan]") {
+		t.Fatalf("deleted spec must not be [orphan]:\n%s", out)
+	}
+	jout, jcode := cli.RunWithRender([]string{"inspect", ":m.b", "--json"}, dir, output.JSONPresenter{})
+	if jcode != 0 || !strings.Contains(jout, `"deleted":true`) {
+		t.Fatalf("inspect :m.b --json must set deleted:true: code=%d\n%s", jcode, jout)
 	}
 }
 

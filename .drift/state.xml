@@ -46,9 +46,10 @@
     <spec id="cli.references" hash="ea4c37de26287372d48ee76b0212557ea95ace65" filepath="cli/cli.drift.md" line="0"></spec>
     <spec id="cli.rename_command" hash="79fe9fd4284fb1d6e9173dc564c9b9920c5e43c7" filepath="cli/cli.drift.md" line="0"></spec>
     <spec id="cli.short_names" hash="c12c99144cba0ae7c07042c5b7541cd761dd6d9e" filepath="cli/cli.drift.md" line="0"></spec>
-    <spec id="cli.skill" hash="70f38b4467f48b980a136a347a0f793a015fff3b" filepath="cli/cli.drift.md" line="0"></spec>
+    <spec id="cli.skill" hash="692a75068fe51553be5a1c7cd910cf8bfa0a88de" filepath="cli/cli.drift.md" line="0"></spec>
     <spec id="cli.skill_decision_tree" hash="b967714d7ff514bc34c8b5949ba804134c4c99d0" filepath="cli/cli.drift.md" line="0"></spec>
     <spec id="cli.skill_marker_placement" hash="9dc7dbc4387a453eed6bb9cfb55b1ac64c6bc25a" filepath="cli/cli.drift.md" line="0"></spec>
+    <spec id="cli.skill_no_bypass" hash="6c77008d6f9fb77e21687955964037f5996b5706" filepath="cli/cli.drift.md" line="0"></spec>
     <spec id="cli.spec_audit_pattern" hash="762bd4c4d59ed70909c52ff4c993688841e7024d" filepath="cli/cli.drift.md" line="0"></spec>
     <spec id="cli.status_and_check" hash="2d6daec18376fec7d3d4b08830d0e8f3ae59151d" filepath="cli/cli.drift.md" line="0"></spec>
     <spec id="cli.todo_alignment_vs_correctness" hash="530c421f4b9d8cb0970eba61070ff44963aa5ff2" filepath="cli/cli.drift.md" line="0"></spec>
@@ -287,7 +288,7 @@
     <spec id="writing.specs_describe_current_state" hash="db6dd98b337447603b782f8927398c998d888633" filepath="writing/writing.drift.md" line="0"></spec>
   </specs>
   <markers>
-    <marker id="auth_login" hash="7de210fca1d1eb940233d8a64b3e5bfac218e56f" filepath="cli/skill.md" line="131" endline="141"></marker>
+    <marker id="auth_login" hash="7de210fca1d1eb940233d8a64b3e5bfac218e56f" filepath="cli/skill.md" line="132" endline="142"></marker>
     <marker id="cargparse" hash="083fe4cb477aede5c506dd0c0b03c89015a91f82" filepath="cli/commands/args.go" line="10" endline="438"></marker>
     <marker id="ccheck" hash="21f618aaaed2f76e99c65ee9c1adb68c2b8c973c" filepath="cli/commands/status.go" line="83" endline="153"></marker>
     <marker id="ccomp" hash="f81903e11a52aa13de8530b819d8ee40bee59c54" filepath="cli/commands/complete.go" line="7" endline="22"></marker>
@@ -331,6 +332,7 @@
     <marker id="crun" hash="c13771e06d87706b58e0015f1837272d0adb0b76" filepath="cli/cli.go" line="31" endline="54"></marker>
     <marker id="cscn" hash="028acbeeae2b06a6508ecc3a008d023e538917f7" filepath="core/core.go" line="305" endline="344"></marker>
     <marker id="cskill" hash="a34b51e2e98f148a9afee76ec71a3688ae5e9dc2" filepath="cli/commands/skill.go" line="11" endline="16"></marker>
+    <marker id="cskilldoc" hash="95b41275f968aee497b6c2661e2caa7a503e1ca9" filepath="cli/skill.md" line="1" endline="707"></marker>
     <marker id="cstatus" hash="05ef679db69a5e027c5524117fab62847fe02107" filepath="cli/commands/status.go" line="15" endline="68"></marker>
     <marker id="cstrip" hash="209620aad4fd4c799bd45690329af275863fb591" filepath="cli/cli.go" line="312" endline="368"></marker>
     <marker id="ctodo" hash="40acdf1f1759f3c23962f56610c98b610227d417" filepath="core/core.go" line="363" endline="389"></marker>
@@ -481,9 +483,9 @@
     <marker id="signorf" hash="f534fb12b58fb71523e8c8c791da7094281187fe" filepath="scanner/scanner.go" line="790" endline="853"></marker>
     <marker id="simpl" hash="1a3c36d4b4eea2d337f2e7f8c94236c860bdd58c" filepath="scanner/scanner.go" line="364" endline="513"></marker>
     <marker id="sint" hash="5bdc53c594f80e7cc67c1f6a71d75d3bd8180d64" filepath="scanner/scanner.go" line="110" endline="154"></marker>
-    <marker id="skillaudit" hash="6a2915f95688a69147f35af718efd9245bea018b" filepath="cli/skill.md" line="540" endline="646"></marker>
-    <marker id="skilldt" hash="442afa678b85c4fff5af59fe8814dc46e786e561" filepath="cli/skill.md" line="350" endline="372"></marker>
-    <marker id="skillmp" hash="6d6b8fa00831a8443dd01b6cc0886acc81ff7f3c" filepath="cli/skill.md" line="186" endline="203"></marker>
+    <marker id="skillaudit" hash="6a2915f95688a69147f35af718efd9245bea018b" filepath="cli/skill.md" line="541" endline="647"></marker>
+    <marker id="skilldt" hash="442afa678b85c4fff5af59fe8814dc46e786e561" filepath="cli/skill.md" line="351" endline="373"></marker>
+    <marker id="skillmp" hash="6d6b8fa00831a8443dd01b6cc0886acc81ff7f3c" filepath="cli/skill.md" line="187" endline="204"></marker>
     <marker id="smark" hash="b915d335fb0f30f7a4594df03212109728b2b5d6" filepath="scanner/scanner.go" line="515" endline="624"></marker>
     <marker id="smdload" hash="67109eb09513580a8e3e4570fba264024d6de746" filepath="scanner/scanner.go" line="266" endline="362"></marker>
     <marker id="smdparse" hash="e91e2d331fc95f3a0be2d94ce4e1567d7f4f11c5" filepath="scanner/markdown.go" line="22" endline="644"></marker>
@@ -578,9 +580,11 @@
     <edge from="cli.mark_command" to="comment.styles"></edge>
     <edge from="cli.references" to="output.command_interface"></edge>
     <edge from="cli.skill" to="cli.accept_review_gate"></edge>
+    <edge from="cli.skill" to="cli.skill_no_bypass"></edge>
     <edge from="cli.skill" to="eval.entry_point"></edge>
     <edge from="cli.skill" to="open_source_tools_drift.spec_code_sync_model"></edge>
     <edge from="cli.skill" to="principles.state_the_goal"></edge>
+    <edge from="cli.skill_no_bypass" to="principles.state_the_goal"></edge>
     <edge from="cli.spec_audit_pattern" to="business_goals.create_best_practices"></edge>
     <edge from="cli.status_and_check" to="cli.todo_alignment_vs_correctness"></edge>
     <edge from="cli.status_and_check" to="cli.verbosity"></edge>
@@ -611,6 +615,7 @@
     <edge from="crun" to="cli.legacy_run_entries"></edge>
     <edge from="cscn" to="core.scan_coverage"></edge>
     <edge from="cskill" to="cli.skill"></edge>
+    <edge from="cskilldoc" to="cli.skill_no_bypass"></edge>
     <edge from="cstatus" to="cli.status_and_check"></edge>
     <edge from="cstrip" to="cli.flag_stripping_impl"></edge>
     <edge from="ctodo" to="core.todo_action"></edge>

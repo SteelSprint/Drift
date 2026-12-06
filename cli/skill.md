@@ -1,3 +1,4 @@
+<!-- d~start(+cskilldoc, :cli.skill_no_bypass) -->
 # Drift skill — guide for LLM agents
 
 Drift finds spec drift. A spec describes behavior in plain English. A marker
@@ -703,3 +704,4 @@ It is the reason for the audit.
   then fix through the normal per-closure workflow.
 - A split by spec count in place of groups puts the specs of one group on
   different agents, so nobody reads the whole link context.
+<!-- d~end(+cskilldoc) -->

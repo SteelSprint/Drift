@@ -1,3 +1,5 @@
+<!-- d~start(+docsteer, :docs.chapter_07_change_spec) -->
+
 # How to change a spec
 
 [&larr; How to refactor a module](06-how-to-refactor-a-module.md) | [Index](index.md) | [How to remove a feature &rarr;](08-how-to-remove-a-feature.md)
@@ -7,7 +9,6 @@ and watch Drift move the change along the link graph. Here Drift becomes a
 control plane: one spec edit shows you every piece of code that depends on
 the spec.
 
-<!-- d~start(+docsteer, :docs.chapter_07_change_spec) -->
 
 ## Change the spec
 
@@ -88,7 +89,6 @@ effect. The agent updates the affected code. You review the result.
 You do not search the codebase for dependencies. Drift shows them through
 the link graph. The key point: you steer the project by editing a spec.
 
-<!-- d~end(+docsteer) -->
 
 ## Try it yourself
 
@@ -108,3 +108,6 @@ code, then accept the closure.
 <!-- d~start(+docnav7, :docs.page_navigation) -->
 [&larr; How to refactor a module](06-how-to-refactor-a-module.md) | [Index](index.md) | [How to remove a feature &rarr;](08-how-to-remove-a-feature.md)
 <!-- d~end(+docnav7) -->
+
+
+<!-- d~end(+docsteer) -->

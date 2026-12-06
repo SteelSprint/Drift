@@ -1,3 +1,5 @@
+<!-- d~start(+docrefac, :docs.chapter_06_refactor) -->
+
 # How to refactor a module
 
 [&larr; How to fix a bug](05-how-to-fix-a-bug.md) | [Index](index.md) | [How to change a spec &rarr;](07-how-to-change-a-spec.md)
@@ -5,7 +7,6 @@
 Drift flags every content change inside a marker, including a refactor.
 This chapter shows why.
 
-<!-- d~start(+docrefac, :docs.chapter_06_refactor) -->
 
 ## A refactor makes drift
 
@@ -82,7 +83,6 @@ Sometimes a refactor moves the code to another file or function. Then:
 
 The spec does not change. Only the marker moves.
 
-<!-- d~end(+docrefac) -->
 
 ## Try it yourself
 
@@ -103,3 +103,6 @@ behavior of the function. The agent accepts the closure.
 <!-- d~start(+docnav6, :docs.page_navigation) -->
 [&larr; How to fix a bug](05-how-to-fix-a-bug.md) | [Index](index.md) | [How to change a spec &rarr;](07-how-to-change-a-spec.md)
 <!-- d~end(+docnav6) -->
+
+
+<!-- d~end(+docrefac) -->

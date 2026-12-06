@@ -1,3 +1,5 @@
+<!-- d~start(+docfeat, :docs.chapter_04_add_feature) -->
+
 # How to add a feature
 
 [&larr; How to add drift to a project](03-how-to-add-drift-to-a-project.md) | [Index](index.md) | [How to fix a bug &rarr;](05-how-to-fix-a-bug.md)
@@ -7,7 +9,6 @@ workflow. The feature is "delete todo". The agent writes the spec, writes
 the code, places the marker, links it, and checks the result. You use this
 workflow every time the agent adds something.
 
-<!-- d~start(+docfeat, :docs.chapter_04_add_feature) -->
 
 ## Prompt the agent
 
@@ -75,7 +76,6 @@ The feature is tracked. A later change to the spec or to the code inside
 the marker makes a closure for the agent to review. The agent did the whole
 feature, from the prompt to the tracked code.
 
-<!-- d~end(+docfeat) -->
 
 ## Try it yourself
 
@@ -95,3 +95,6 @@ counts are larger.
 <!-- d~start(+docnav4, :docs.page_navigation) -->
 [&larr; How to add drift to a project](03-how-to-add-drift-to-a-project.md) | [Index](index.md) | [How to fix a bug &rarr;](05-how-to-fix-a-bug.md)
 <!-- d~end(+docnav4) -->
+
+
+<!-- d~end(+docfeat) -->

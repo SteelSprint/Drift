@@ -117,3 +117,45 @@ func TestLinking_DocsIndex(t *testing.T) {
 		t.Fatalf("docs/index.md has no marker linked to docs.index; editing the list opens no closure")
 	}
 }
+
+// TestLinking_DocsChapters: every docs chapter must be fully inside a marker
+// linked to its docs.chapter_* spec, including the title and the top
+// navigation line.
+func TestLinking_DocsChapters(t *testing.T) {
+	files, err := filepath.Glob("../docs/0*.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(files) < 9 {
+		t.Fatalf("want at least 9 chapters, found %d", len(files))
+	}
+	for _, f := range files {
+		m := surfaceMarkers(t, f)
+		linked := false
+		for _, mk := range m {
+			for _, s := range mk.Specs {
+				if strings.HasPrefix(s, "docs.chapter_") {
+					linked = true
+				}
+			}
+		}
+		if !linked {
+			t.Errorf("%s: no marker links a docs.chapter_* spec", f)
+		}
+		if !markerCovers(m, 1) {
+			t.Errorf("%s: line 1 (the title) is outside every marker; editing the intro opens no closure", f)
+		}
+	}
+}
+
+// TestLinking_MigrateGuide: docs/migrate-from-1.6.x-to-2.0.0.md must be inside
+// a marker linked to docs.migrate_guide.
+func TestLinking_MigrateGuide(t *testing.T) {
+	m := surfaceMarkers(t, "../docs/migrate-from-1.6.x-to-2.0.0.md")
+	if !linksSpec(m, "docs.migrate_guide") {
+		t.Fatalf("the migration guide has no marker linked to docs.migrate_guide")
+	}
+	if !markerCovers(m, 1) {
+		t.Fatalf("the migration guide's line 1 is outside every marker")
+	}
+}

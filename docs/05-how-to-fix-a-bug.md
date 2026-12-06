@@ -1,3 +1,5 @@
+<!-- d~start(+docfix, :docs.chapter_05_fix_bug) -->
+
 # How to fix a bug
 
 [&larr; How to add a feature](04-how-to-add-a-feature.md) | [Index](index.md) | [How to refactor a module &rarr;](06-how-to-refactor-a-module.md)
@@ -7,7 +9,6 @@ Drift earns its value: the agent finds its own mistakes before you see
 them. We add a change that drifts from the spec, watch Drift catch it, and
 walk through the repair.
 
-<!-- d~start(+docfix, :docs.chapter_05_fix_bug) -->
 
 ## The setup
 
@@ -115,7 +116,6 @@ a referrer still names.
 Each event makes a closure. The agent treats them all the same way: read
 the diff, decide what is wrong, fix it, and accept.
 
-<!-- d~end(+docfix) -->
 
 ## Try it yourself
 
@@ -138,3 +138,6 @@ after the accept.
 <!-- d~start(+docnav5, :docs.page_navigation) -->
 [&larr; How to add a feature](04-how-to-add-a-feature.md) | [Index](index.md) | [How to refactor a module &rarr;](06-how-to-refactor-a-module.md)
 <!-- d~end(+docnav5) -->
+
+
+<!-- d~end(+docfix) -->

@@ -1,3 +1,5 @@
+<!-- d~start(+docaddp, :docs.chapter_03_add_drift_to_project) -->
+
 # How to add drift to a project
 
 [&larr; Getting started](02-getting-started.md) | [Index](index.md) | [How to add a feature &rarr;](04-how-to-add-a-feature.md)
@@ -24,7 +26,6 @@ def list_todos(user_id):
     return [t for t in todos if t["owner"] == user_id]
 ```
 
-<!-- d~start(+docaddp, :docs.chapter_03_add_drift_to_project) -->
 
 ## Read the existing code
 
@@ -131,7 +132,6 @@ The `.drift/.gitignore` file (written by `drift init`) already excludes the
 local files, such as `drift-session.lock` and `friction.json`. You do not
 need to manage it.
 
-<!-- d~end(+docaddp) -->
 
 ## Try it yourself
 
@@ -152,3 +152,6 @@ appears with the changed marker and its spec.
 <!-- d~start(+docnav3, :docs.page_navigation) -->
 [&larr; Getting started](02-getting-started.md) | [Index](index.md) | [How to add a feature &rarr;](04-how-to-add-a-feature.md)
 <!-- d~end(+docnav3) -->
+
+
+<!-- d~end(+docaddp) -->

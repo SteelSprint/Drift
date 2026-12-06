@@ -1,3 +1,5 @@
+<!-- d~start(+docrem, :docs.chapter_08_remove_feature) -->
+
 # How to remove a feature
 
 [&larr; How to change a spec](07-how-to-change-a-spec.md) | [Index](index.md) | [How the review is ordered &rarr;](09-how-the-review-is-ordered.md)
@@ -7,7 +9,6 @@ and the marker both go away. Drift reports NODE_REMOVED events, and the
 agent accepts them. A wrong removal leaves orphan state. A correct removal
 is clean.
 
-<!-- d~start(+docrem, :docs.chapter_08_remove_feature) -->
 
 ## Remove the spec and the marker
 
@@ -71,7 +72,6 @@ Always remove both sides: the spec from the `.drift.md` file and the marker
 from the code. Also remove the link from the marker start declaration before
 the accept, or the link stays in the baseline after both endpoints are gone.
 
-<!-- d~end(+docrem) -->
 
 ## Try it yourself
 
@@ -90,3 +90,6 @@ counts are smaller. No orphan marker or spec remains.
 <!-- d~start(+docnav8, :docs.page_navigation) -->
 [&larr; How to change a spec](07-how-to-change-a-spec.md) | [Index](index.md) | [How the review is ordered &rarr;](09-how-the-review-is-ordered.md)
 <!-- d~end(+docnav8) -->
+
+
+<!-- d~end(+docrem) -->

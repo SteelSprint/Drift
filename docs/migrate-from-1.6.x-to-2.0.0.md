@@ -1,3 +1,4 @@
+<!-- d~start(+docmigrate, :docs.migrate_guide) -->
 # Migrate from Drift 1.6.x to 2.0.0
 
 Drift 2.0.0 is a clean break. There are no old names. This guide gives the
@@ -76,3 +77,4 @@ root. It deletes `.drift/theme.xml` and `.drift/user-settings.xml`. Use
 ## Agents
 
 Run `drift skill` again. It loads the new guide.
+<!-- d~end(+docmigrate) -->

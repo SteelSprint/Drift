@@ -1,3 +1,5 @@
+<!-- d~start(+docrdo, :docs.chapter_09_review_order) -->
+
 # How the review is ordered
 
 [&larr; How to remove a feature](08-how-to-remove-a-feature.md) | [Index](index.md)
@@ -6,7 +8,6 @@ Some changes open more than one closure. The closures wait on each other.
 A closure that adds a link into a spec that another closure adds must wait.
 You accept the foundation first. Then the record stays valid at every step.
 
-<!-- d~start(+docrdo, :docs.chapter_09_review_order) -->
 
 ## Read the order
 
@@ -56,7 +57,6 @@ edge went in first, the record would point at a spec that is not there.
 The order keeps the record valid at every step. A closure that waits on
 no one is always ready, so the order never deadlocks.
 
-<!-- d~end(+docrdo) -->
 
 ## Try it yourself
 
@@ -76,3 +76,6 @@ the prerequisite. The agent accepts the prerequisite first. A final
 <!-- d~start(+docnav9, :docs.page_navigation) -->
 [&larr; How to remove a feature](08-how-to-remove-a-feature.md) | [Index](index.md)
 <!-- d~end(+docnav9) -->
+
+
+<!-- d~end(+docrdo) -->

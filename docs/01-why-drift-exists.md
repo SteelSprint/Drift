@@ -1,3 +1,5 @@
+<!-- d~start(+docwhy, :docs.chapter_01_why_drift_exists) -->
+
 # Why drift exists
 
 [&larr; Index](index.md) | [Getting started &rarr;](02-getting-started.md)
@@ -17,7 +19,6 @@ project's implicit rules. It uses the patterns from its training. Those
 patterns may not match your project. When an agent adds a feature, it also
 adds assumptions, side effects, and new rules that you did not ask for.
 
-<!-- d~start(+docwhy, :docs.chapter_01_why_drift_exists) -->
 
 ## The problem: spec drift
 
@@ -67,7 +68,6 @@ agent stronger.
 
 The next chapters show this in practice.
 
-<!-- d~end(+docwhy) -->
 
 ## Try it yourself
 
@@ -87,3 +87,6 @@ scanner that compares it to the agent's code would flag the drift.
 <!-- d~start(+docnav1, :docs.page_navigation) -->
 [&larr; Index](index.md) | [Getting started &rarr;](02-getting-started.md)
 <!-- d~end(+docnav1) -->
+
+
+<!-- d~end(+docwhy) -->

@@ -455,6 +455,19 @@ Content requirements:
   - name the CLI guides (`drift skill`, `drift help`, `drift docs`)
   - the chapter set matches the chapter specs in this module
 
+## migrate_guide
+
+Overview: docs/migrate-from-1.6.x-to-2.0.0.md is the migration guide. It tells
+a Drift 1.x user how to move a project to 2.0 in one step.
+
+Content requirements:
+  - name `drift doctor version-migrate` and that it converts the project
+  - list the renamed and removed 1.x commands and their 2.0 replacements
+  - state that an unimported spec file now fails `drift check`
+  - state the reference forms and the marker and link changes
+  - name the `.drift/` changes and that the reader re-runs `drift skill`
+  - the range of the guide matches [migrate.command](migrate/migrate.drift.md#command)
+
 ## page_navigation
 
 Overview: Every page in docs/ has prev/next/index navigation links at

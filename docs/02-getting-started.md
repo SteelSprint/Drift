@@ -1,3 +1,5 @@
+<!-- d~start(+docstart, :docs.chapter_02_getting_started) -->
+
 # Getting started
 
 [&larr; Why drift exists](01-why-drift-exists.md) | [Index](index.md) | [How to add drift to a project &rarr;](03-how-to-add-drift-to-a-project.md)
@@ -5,7 +7,6 @@
 This chapter installs Drift and gives it to your LLM agent. At the end, your
 agent writes specs, places markers, and checks its own work.
 
-<!-- d~start(+docstart, :docs.chapter_02_getting_started) -->
 
 ## Install
 
@@ -84,7 +85,6 @@ keeps them in sync.
 The next chapter adds Drift to an existing project from the start, so you
 can see what the agent does during setup.
 
-<!-- d~end(+docstart) -->
 
 ## Try it yourself
 
@@ -105,3 +105,6 @@ accepted them yet. Tell the agent to review and accept each one.
 <!-- d~start(+docnav2, :docs.page_navigation) -->
 [&larr; Why drift exists](01-why-drift-exists.md) | [Index](index.md) | [How to add drift to a project &rarr;](03-how-to-add-drift-to-a-project.md)
 <!-- d~end(+docnav2) -->
+
+
+<!-- d~end(+docstart) -->

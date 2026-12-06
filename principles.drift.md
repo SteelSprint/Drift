@@ -4,6 +4,18 @@
 
 Drift intentionally provides no bulk accept. Every drifted edge must be individually reviewed and explicitly resolved. This friction is the core mechanism, not a limitation. A bulk accept would let an LLM blindly mark everything as reviewed without reviewing. The intended workflow (status, inspect, accept one edge at a time) forces attention at each edge. Removing this friction would make drift useless as a spec-code sync tool. See cli.no_bulk_accept for the CLI structural enforcement (one closure per invocation, no --all flag) and cli.accept_friction_block for the runtime rate-limit layer (blocks the 4th accept within any 30-second window unless `--dangerously-override-friction` is passed).
 
+## state_the_goal
+
+A guide states the goal the reader should pursue; it does not advertise the
+guards that enforce the goal. A reader optimizes for the goal the guide names,
+so a guide that names a rate limit or a delay turns the guard into the goal:
+the reader satisfies the guard and skips the work. A guide that names the
+review makes the review the goal, and the guard stays a backstop that fires
+only when the work is skipped. The guard is honest in the spec and in the
+refusal it emits, and it is silent in the guide. A bypass flag lives in a
+command's help, where a maintainer looks, and never in the guide, where a
+reader looks for the goal.
+
 ## specs_are_truth
 
 Specs define behavior and the code implements them. When code does not match a

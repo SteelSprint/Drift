@@ -12,8 +12,8 @@
     <spec id="ci.release_snapshot" hash="7bb100f7e1b47a9b75efc1ffcb1408be270e42a6" filepath=".github/ci.drift.md" line="0"></spec>
     <spec id="ci.test_matrix" hash="f8be1656be929b07ff4bd1873a8b32228a4755a7" filepath=".github/ci.drift.md" line="0"></spec>
     <spec id="cli.accept_format" hash="c7602433ec98367e8d7075564a0e57273b2a5e1b" filepath="cli/cli.drift.md" line="0"></spec>
-    <spec id="cli.accept_friction_block" hash="d43688f18417fe59b8a5b31a0a05e3780c8e8323" filepath="cli/cli.drift.md" line="0"></spec>
-    <spec id="cli.accept_review_gate" hash="14138e6b129e6f6ff9f5630fdf7c27e80d28f235" filepath="cli/cli.drift.md" line="0"></spec>
+    <spec id="cli.accept_friction_block" hash="fc0d64dbdc90a4ccabfcfe1afc076958afa648e1" filepath="cli/cli.drift.md" line="0"></spec>
+    <spec id="cli.accept_review_gate" hash="3c39d9efdecb916bd428b2411019a54c92b3ea8e" filepath="cli/cli.drift.md" line="0"></spec>
     <spec id="cli.argument_validation" hash="b93aa81ac55fd4116631bdbc3ba1821279e087e7" filepath="cli/cli.drift.md" line="0"></spec>
     <spec id="cli.command_flag_helpers" hash="67564649035b6d812bb860b8010f7db5a2fe5f9f" filepath="cli/cli.drift.md" line="0"></spec>
     <spec id="cli.command_meta" hash="2f4174285e57e634e7f7a70813b181b5965ab120" filepath="cli/cli.drift.md" line="0"></spec>
@@ -46,7 +46,7 @@
     <spec id="cli.references" hash="ea4c37de26287372d48ee76b0212557ea95ace65" filepath="cli/cli.drift.md" line="0"></spec>
     <spec id="cli.rename_command" hash="79fe9fd4284fb1d6e9173dc564c9b9920c5e43c7" filepath="cli/cli.drift.md" line="0"></spec>
     <spec id="cli.short_names" hash="c12c99144cba0ae7c07042c5b7541cd761dd6d9e" filepath="cli/cli.drift.md" line="0"></spec>
-    <spec id="cli.skill" hash="3547995bd0a02d32b4b8f03d811e8e0472300cbf" filepath="cli/cli.drift.md" line="0"></spec>
+    <spec id="cli.skill" hash="70f38b4467f48b980a136a347a0f793a015fff3b" filepath="cli/cli.drift.md" line="0"></spec>
     <spec id="cli.skill_decision_tree" hash="b967714d7ff514bc34c8b5949ba804134c4c99d0" filepath="cli/cli.drift.md" line="0"></spec>
     <spec id="cli.skill_marker_placement" hash="9dc7dbc4387a453eed6bb9cfb55b1ac64c6bc25a" filepath="cli/cli.drift.md" line="0"></spec>
     <spec id="cli.spec_audit_pattern" hash="762bd4c4d59ed70909c52ff4c993688841e7024d" filepath="cli/cli.drift.md" line="0"></spec>
@@ -240,6 +240,7 @@
     <spec id="principles.right_sized_abstraction" hash="01d8f5ee967b99cbac83c53574a9246e91724736" filepath="principles.drift.md" line="0"></spec>
     <spec id="principles.self_hosting" hash="63d8d5a9a08e8d1caa9989a35c0fb81b484ba555" filepath="principles.drift.md" line="0"></spec>
     <spec id="principles.specs_are_truth" hash="d5aa079a19d08e8eb93a8057e297cb16e1822240" filepath="principles.drift.md" line="0"></spec>
+    <spec id="principles.state_the_goal" hash="602f4b726da5144702cba9aeb9b206b25eb86553" filepath="principles.drift.md" line="0"></spec>
     <spec id="scan2.links" hash="e2eb1069c8d027c8c82ec41e6eaee984f863ce93" filepath="scanner/v2.drift.md" line="0"></spec>
     <spec id="scan2.markers" hash="39d536f38f6d2b60eb571558dc417d71c6a6d728" filepath="scanner/v2.drift.md" line="0"></spec>
     <spec id="scan2.one_x" hash="9a4d7d8abab955572075e551839b7ea2af3f43e6" filepath="scanner/v2.drift.md" line="0"></spec>
@@ -539,12 +540,14 @@
     <edge from="cinit" to="cli.init_template"></edge>
     <edge from="cinitcmd" to="cli.init_template"></edge>
     <edge from="cinspect" to="cli.inspect_command"></edge>
+    <edge from="cli.accept_friction_block" to="principles.state_the_goal"></edge>
     <edge from="cli.accept_review_gate" to="cli.accept_format"></edge>
     <edge from="cli.accept_review_gate" to="cli.accept_friction_block"></edge>
     <edge from="cli.accept_review_gate" to="cli.prescriptive_error_contract"></edge>
     <edge from="cli.accept_review_gate" to="cli.status_and_check"></edge>
     <edge from="cli.accept_review_gate" to="cli.verbosity"></edge>
     <edge from="cli.accept_review_gate" to="core.closure_neighbourhood"></edge>
+    <edge from="cli.accept_review_gate" to="principles.state_the_goal"></edge>
     <edge from="cli.argument_validation" to="cli.accept_review_gate"></edge>
     <edge from="cli.argument_validation" to="cli.dispatch"></edge>
     <edge from="cli.argument_validation" to="principles.ai_writer_safety"></edge>
@@ -577,6 +580,7 @@
     <edge from="cli.skill" to="cli.accept_review_gate"></edge>
     <edge from="cli.skill" to="eval.entry_point"></edge>
     <edge from="cli.skill" to="open_source_tools_drift.spec_code_sync_model"></edge>
+    <edge from="cli.skill" to="principles.state_the_goal"></edge>
     <edge from="cli.spec_audit_pattern" to="business_goals.create_best_practices"></edge>
     <edge from="cli.status_and_check" to="cli.todo_alignment_vs_correctness"></edge>
     <edge from="cli.status_and_check" to="cli.verbosity"></edge>

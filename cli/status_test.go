@@ -87,6 +87,53 @@ func TestStatus_OneLinePerItem(t *testing.T) {
 	}
 }
 
+// TestStatus_ShowsAcceptOrder pins the closure DAG in the listing
+// (core.acceptance_order, cli.status_and_check): a closure whose added link
+// points at a pending spec is marked blocked and names the prerequisite
+// closure; the prerequisite is marked ready.
+func TestStatus_ShowsAcceptOrder(t *testing.T) {
+	dir := statusProject(t)
+	runStatus(t, dir, "init")
+	acceptAllStatus(t, dir)
+	// Add a new spec m.d and make the existing spec m.a cite it. The m.d
+	// closure is the foundation; the m.a closure waits on it.
+	for name, content := range testutil.ModuleSpecFiles("m",
+		[2]string{"a", "A cites [b](#b) and [d](#d)."},
+		[2]string{"b", "B."},
+		[2]string{"c", "C has no marker."},
+		[2]string{"d", "D."},
+	) {
+		testutil.WriteSpecFile(t, dir, name, content)
+	}
+	out, code := runStatus(t, dir, "status")
+	if code != 0 {
+		t.Fatalf("status: code=%d\n%s", code, out)
+	}
+	var readyLine, blockedLine string
+	for _, line := range strings.Split(out, "\n") {
+		switch {
+		case strings.Contains(line, ":m.d"):
+			readyLine = line
+		case strings.Contains(line, ":m.a"):
+			blockedLine = line
+		}
+	}
+	if readyLine == "" || blockedLine == "" {
+		t.Fatalf("want a closure line for :m.d and :m.a:\n%s", out)
+	}
+	if !strings.Contains(readyLine, "ready") {
+		t.Fatalf("m.d closure must be ready:\n%s", readyLine)
+	}
+	prereq := strings.Fields(readyLine)[0]
+	if !strings.Contains(blockedLine, "blocked") || !strings.Contains(blockedLine, prereq) {
+		t.Fatalf("m.a closure must be blocked by %s:\n%s", prereq, blockedLine)
+	}
+	jout, jcode := cli.RunWithRender([]string{"status", "--json"}, dir, output.JSONPresenter{})
+	if jcode != 0 || !strings.Contains(jout, `"waits_on":["`+prereq+`"]`) {
+		t.Fatalf("status --json must carry waits_on for the blocked closure: code=%d\n%s", jcode, jout)
+	}
+}
+
 // TestStatus_ClosureShowsQuestion pins `status <hash>`: the header line, the
 // members, the Question with the two answers, and the Next line.
 func TestStatus_ClosureShowsQuestion(t *testing.T) {

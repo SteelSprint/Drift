@@ -116,11 +116,12 @@ type NodeRef struct {
 // is the first 8 hex chars of SHA1(sorted node IDs + sorted undirected edge
 // keys). Closures with identical hashes are merged with combined events.
 type Closure struct {
-	Hash   string
-	Nodes  []NodeRef    // sorted by ID
-	Edges  []Edge       // sorted by canonicalized undirected key
-	Events []DriftEvent // events with seed in this closure
-	Seeds  []string     // distinct seed node IDs (derived from Events[].Seed)
+	Hash    string
+	Nodes   []NodeRef    // sorted by ID
+	Edges   []Edge       // sorted by canonicalized undirected key
+	Events  []DriftEvent // events with seed in this closure
+	Seeds   []string     // distinct seed node IDs (derived from Events[].Seed)
+	WaitsOn []string     // closure hashes this one waits on; empty means ready
 }
 
 type EvaluatedState struct {
@@ -860,6 +861,10 @@ func mergeDependentClosures(byHash map[string]*Closure, eventsBySeed map[string]
 			}
 		}
 	}
+	// Merge each strongly-connected component, then record on every closure
+	// the hashes it waits on. A merged closure reports the unions of its
+	// members' dependencies, minus its own. See core.acceptance_order.
+	memberOf := map[string]string{}
 	for _, comp := range tarjanSCC(adj) {
 		if len(comp) < 2 {
 			continue
@@ -867,8 +872,37 @@ func mergeDependentClosures(byHash map[string]*Closure, eventsBySeed map[string]
 		merged := mergeClosures(comp, byHash)
 		for _, h := range comp {
 			delete(byHash, h)
+			memberOf[h] = merged.Hash
 		}
 		byHash[merged.Hash] = merged
+	}
+	for h := range byHash {
+		if memberOf[h] == "" {
+			memberOf[h] = h
+		}
+	}
+	waits := map[string]map[string]bool{}
+	for h, deps := range adj {
+		rh := memberOf[h]
+		for _, d := range deps {
+			rd := memberOf[d]
+			if rd == "" {
+				rd = d
+			}
+			if rd == rh {
+				continue
+			}
+			if waits[rh] == nil {
+				waits[rh] = map[string]bool{}
+			}
+			waits[rh][rd] = true
+		}
+	}
+	for h, c := range byHash {
+		for d := range waits[h] {
+			c.WaitsOn = append(c.WaitsOn, d)
+		}
+		sort.Strings(c.WaitsOn)
 	}
 }
 

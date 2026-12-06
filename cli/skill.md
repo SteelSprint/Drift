@@ -45,6 +45,11 @@ you accept it.
    closure. The token comes from the review, so the accept records that the
    closure was reviewed.
 
+**Accept the foundation first.** `drift status` marks each closure `ready` or
+`blocked: accept <hash> first`. A blocked closure adds a link into a node that
+its prerequisite closure adds. Accept the prerequisite first, then review and
+accept the blocked one. The order keeps the record valid at every step.
+
 The review token is the record of the review. `drift status <hash> -vvv` prints it,
 and `drift accept <hash> <token>` requires it. Drift trusts you to have read
 the diff before you accept, and the whole value of the tool rests on that

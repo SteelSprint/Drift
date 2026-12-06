@@ -42,11 +42,12 @@ type jsonTodo struct {
 }
 
 type jsonClosure struct {
-	Hash   string            `json:"hash"`
-	Nodes  []jsonNodeRef     `json:"nodes"`
-	Edges  []jsonClosureEdge `json:"edges"`
-	Events []jsonEvent       `json:"events,omitempty"`
-	Diffs  []jsonDiffEntry   `json:"diffs,omitempty"`
+	Hash    string            `json:"hash"`
+	Nodes   []jsonNodeRef     `json:"nodes"`
+	Edges   []jsonClosureEdge `json:"edges"`
+	WaitsOn []string          `json:"waits_on,omitempty"`
+	Events  []jsonEvent       `json:"events,omitempty"`
+	Diffs   []jsonDiffEntry   `json:"diffs,omitempty"`
 }
 
 type jsonNodeRef struct {
@@ -108,7 +109,7 @@ func closureToJSON(c core.Closure, withEvents bool) jsonClosure {
 		edges = append(edges, jsonClosureEdge{From: e.From, To: e.To})
 	}
 	if !withEvents {
-		return jsonClosure{Hash: c.Hash, Nodes: nodes, Edges: edges}
+		return jsonClosure{Hash: c.Hash, Nodes: nodes, Edges: edges, WaitsOn: c.WaitsOn}
 	}
 	events := make([]jsonEvent, 0, len(c.Events))
 	for _, ev := range c.Events {
@@ -125,10 +126,11 @@ func closureToJSON(c core.Closure, withEvents bool) jsonClosure {
 		events = append(events, je)
 	}
 	return jsonClosure{
-		Hash:   c.Hash,
-		Nodes:  nodes,
-		Edges:  edges,
-		Events: events,
+		Hash:    c.Hash,
+		Nodes:   nodes,
+		Edges:   edges,
+		WaitsOn: c.WaitsOn,
+		Events:  events,
 	}
 }
 
@@ -581,6 +583,7 @@ func (p JSONPresenter) Status(r StatusResult) string {
 		Event:       eventWord(c.Events[0].Kind),
 		Members:     members,
 		Edges:       edges,
+		WaitsOn:     c.WaitsOn,
 		Diffs:       diffs,
 		Question:    closureQuestion(s, &cc),
 		Accept:      "drift accept " + c.Hash,
@@ -629,6 +632,7 @@ type jsonClosureStatus struct {
 	Event       string            `json:"event"`
 	Members     []jsonMember      `json:"members"`
 	Edges       []jsonClosureEdge `json:"edges"`
+	WaitsOn     []string          `json:"waits_on,omitempty"`
 	Diffs       []jsonDiffEntry   `json:"diffs,omitempty"`
 	Question    string            `json:"question"`
 	Accept      string            `json:"accept"`

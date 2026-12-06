@@ -465,7 +465,7 @@ func (p PlainPresenter) Status(r StatusResult) string {
 	b.WriteString(summaryLine(r.State) + "\n")
 	for _, c := range r.State.Closures {
 		id := seedOf(&c)
-		fmt.Fprintf(&b, "%s  %s %-11s %-20s %d citers, %d markers\n", c.Hash, kindWord(id), eventWord(c.Events[0].Kind), refOf(id), len(c.Nodes)-1, countMarkers(c))
+		fmt.Fprintf(&b, "%s  %s %-11s %-20s %d citers, %d markers  %s\n", c.Hash, kindWord(id), eventWord(c.Events[0].Kind), refOf(id), len(c.Nodes)-1, countMarkers(c), acceptOrderWord(c))
 	}
 	for _, id := range unlinkedMarkerIDs(r.State) {
 		fmt.Fprintf(&b, "          unlinked marker  +%-20s %s\n", id, markerLocation(r.State, id))
@@ -550,6 +550,15 @@ func min(a, b int) int {
 	return b
 }
 
+// acceptOrderWord marks a closure ready or blocked in the status listing. A
+// blocked closure names the closures it waits on. See core.acceptance_order.
+func acceptOrderWord(c core.Closure) string {
+	if len(c.WaitsOn) == 0 {
+		return "ready"
+	}
+	return "blocked: accept " + strings.Join(c.WaitsOn, ", ") + " first"
+}
+
 // kindWord returns "spec" or "marker" for the kind of a node ID.
 func kindWord(id string) string {
 	if isMarkerID(id) {
@@ -628,6 +637,9 @@ func statusClosure(r StatusResult) string {
 		fmt.Fprintf(&b, "  %s -> %s\n", refOf(e.From), refOf(e.To))
 	}
 	fmt.Fprintf(&b, "Question: %s\n", closureQuestion(s, c))
+	if len(c.WaitsOn) > 0 {
+		fmt.Fprintf(&b, "Blocked: accept %s first.\n", strings.Join(c.WaitsOn, ", "))
+	}
 	if r.Verbosity >= 2 {
 		var dr []orchestrator.DiffResult
 		for _, e := range r.Diffs {

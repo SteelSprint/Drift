@@ -27,8 +27,12 @@ implementation plan; it is historical.
   baseline, not the union. Specs `orch.accept_closure` and
   `cli.rename_command` state the rules. All tests are green and committed. See
   section 7.
-- **Still ahead:** the display findings (section 4) and the closure-DAG
-  redesign that removes the placeholder (sections 5–6, Phases A/D/E/F).
+  The **closure DAG has landed** (Phases A/E/F): `accept` enforces
+  foundation-first order and refuses a link into a not-yet-accepted node
+  (`checkAcceptOrder`); mutually waiting closures merge (`mergeDependentClosures`);
+  the placeholder is gone; `drift status` marks each closure `ready` or
+  `blocked`. Spec `core.acceptance_order` states the relation.
+- **Still ahead:** the display findings (section 4, Phase D).
 - **The one-line problem (fixed in `accept`):** when you accepted one closure,
   drift wrote **unreviewed nodes** from other closures into
   `.drift/state.xml`, which later produced **phantom removal** closures.
@@ -472,26 +476,27 @@ renaming onto an existing ID (which would write duplicate IDs into
   `!m.Deleted` on `[unlinked]` in Plain `inspect`).
 - `rename` already reads the baseline explicitly (Phase C).
 
-### Phase E — Present the order and teach it
+### Phase E — Present the order and teach it — DONE
 
-- `status` marks closures **ready** vs **blocked** (blocked names the
-  prerequisite).
-- `skill.md` and the docs teach foundation-first order.
-- Keep `cli.skill`'s spec text in sync, and the `drift.ignore`/coverage notes.
+`DeriveClosures` records `Closure.WaitsOn`; `drift status` marks each closure
+`ready`, or `blocked: accept <hash> first` (naming the prerequisite), in the
+listing, the detail view, and JSON (`waits_on`). `cli/skill.md` teaches
+foundation-first order. Specs `core.acceptance_order` and
+`cli.status_and_check` state it. Test `TestStatus_ShowsAcceptOrder`.
 
-### Phase F — Remove the placeholder, verify
+### Phase F — Remove the placeholder, verify — DONE
 
-- Confirm no persisted `hash=""` remains anywhere; the sentinel lives only in
-  memory.
-- Full battery (section 11), resolve drift closures, cut a release if desired.
+`acceptedNodeIDs` keeps only the baseline nodes plus the closure's
+`NODE_ADDED` nodes; no persisted `hash=""` remains. `checkAcceptOrder`
+guarantees every accepted edge's endpoints are recorded. Full battery green;
+the drift closures resolved.
 
 ---
 
 ## 8. The tests (current state)
 
-These tests are **green and committed** with the `accept` save-set fix. The
-`EdgeAddedToPendingNode` test is the boundary: it pins the placeholder behavior
-that Phase F will replace with a refusal.
+These tests are **green and committed**. `EdgeAddedToPendingNode` now pins the
+DAG refusal (was the placeholder boundary).
 
 ### `orchestrator/orchestrator_test.go`
 

@@ -45,9 +45,18 @@ type jsonClosure struct {
 	Hash    string            `json:"hash"`
 	Nodes   []jsonNodeRef     `json:"nodes"`
 	Edges   []jsonClosureEdge `json:"edges"`
-	WaitsOn []string          `json:"waits_on,omitempty"`
+	WaitsOn []string          `json:"waits_on"`
 	Events  []jsonEvent       `json:"events,omitempty"`
 	Diffs   []jsonDiffEntry   `json:"diffs,omitempty"`
+}
+
+// waitsOnJSON renders the prerequisite list as an array that is never null, so
+// a JSON consumer can parse `waits_on` unconditionally.
+func waitsOnJSON(w []string) []string {
+	if w == nil {
+		return []string{}
+	}
+	return w
 }
 
 type jsonNodeRef struct {
@@ -109,13 +118,13 @@ func closureToJSON(c core.Closure, withEvents bool) jsonClosure {
 		edges = append(edges, jsonClosureEdge{From: e.From, To: e.To})
 	}
 	if !withEvents {
-		return jsonClosure{Hash: c.Hash, Nodes: nodes, Edges: edges, WaitsOn: c.WaitsOn}
+		return jsonClosure{Hash: c.Hash, Nodes: nodes, Edges: edges, WaitsOn: waitsOnJSON(c.WaitsOn)}
 	}
 	return jsonClosure{
 		Hash:    c.Hash,
 		Nodes:   nodes,
 		Edges:   edges,
-		WaitsOn: c.WaitsOn,
+		WaitsOn: waitsOnJSON(c.WaitsOn),
 		Events:  eventsToJSON(c.Events),
 	}
 }
@@ -588,7 +597,7 @@ func (p JSONPresenter) Status(r StatusResult) string {
 		Event:       eventWord(c.Events[0].Kind),
 		Members:     members,
 		Edges:       edges,
-		WaitsOn:     c.WaitsOn,
+		WaitsOn:     waitsOnJSON(c.WaitsOn),
 		Events:      eventsToJSON(c.Events),
 		Diffs:       diffs,
 		Question:    closureQuestion(s, &cc),
@@ -638,7 +647,7 @@ type jsonClosureStatus struct {
 	Event       string            `json:"event"`
 	Members     []jsonMember      `json:"members"`
 	Edges       []jsonClosureEdge `json:"edges"`
-	WaitsOn     []string          `json:"waits_on,omitempty"`
+	WaitsOn     []string          `json:"waits_on"`
 	Events      []jsonEvent       `json:"events,omitempty"`
 	Diffs       []jsonDiffEntry   `json:"diffs,omitempty"`
 	Question    string            `json:"question"`

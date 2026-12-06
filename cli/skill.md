@@ -249,27 +249,24 @@ See [hash_password](./auth.drift.md#hash_password) for the hashing rule.
 ### No directed cycles
 
 The spec link graph must stay acyclic. If A cites B and B cites A, directly
-or through a chain, the baseline graph is invalid. Behavior:
-
-- While the cycle is only in the SCAN (the edge is not in the baseline),
-  `drift status` still derives the `EDGE_ADDED` closure. But
-  `drift accept <hash>` refuses to write it, because the baseline graph must
-  stay acyclic. The refusal reads:
+or through a chain, the graph is invalid. Drift checks the merged baseline +
+scan graph, so a cycle that exists only in
+the scan is caught at once. Every command that reads the graph (status, check,
+inspect, tree) fails with exit 2 and a message that names the cycle:
 
 ```
-accept refused: syncing this closure would create a directed cycle in the baseline (edge graph contains a directed cycle: m.a → m.b → m.a). Fix the scan instead: remove the spec link from the spec text, then re-run drift status.
+edge graph contains a directed cycle: m.a → m.b → m.a
 ```
 
-  The guard exists because a cycle in the baseline deadlocks every command
-  that writes (status, accept, and inspect all read the baseline first, and
-  Drift derives the closures from it).
+The guard exists because a cycle makes closure membership non-deterministic and
+deadlocks every command that reads the graph.
 - Two specs that cite each other in both directions read well, but they make
   this failure. LLM agents do it by default. This discipline works:
 - Put the specs in layers. Let a link point in one direction only
   (implementation cites requirement, requirement cites intent).
 - For a real back-reference, name the other spec in **plain text** in place
   of a link. The text stays readable and the graph stays acyclic.
-- When the refusal appears, remove one link from the cycle in the spec text,
+- When the error appears, remove one link from the cycle in the spec text,
   then run `drift status` again. The tree is in sync again, with no work on
   the state. A baseline cycle comes only from old damage or from a hand
   edit of state.xml. To repair it, delete the bad `<edge .../>` line from

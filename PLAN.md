@@ -471,6 +471,16 @@ is 0-based and `omitempty` drops line 0, while `inspect --json` gives a 1-based
 `lines` range, so the two JSON views disagree; (4) `inspect +marker` shows a
 broken link target (e.g. `:m.zzz`) under `Specs:` with no `[broken]` mark, and
 its `Next:` line points at a command that then errors.
+
+A second stress run held up the fixes above, then fixed five more: the
+`inspect +marker` single view no longer calls a deleted marker `[unlinked]`;
+the `inspect :spec` single view shows `[deleted]`; `waits_on` is always
+present in JSON (an empty array when ready); a blocked closure's Next block
+labels its accept `(blocked: accept <hash> first)` instead of `(the code and
+the spec agree)`; and the skill's "No directed cycles" section now matches the
+code (the merged graph is rejected at `status`, not derived then refused at
+`accept`). Filed, not fixed: backup files (`.bak`) are scanned by default and
+cause `duplicate marker shortcode` errors.
 The broken-ref trap is closed: `LiveEdges` drops an edge whose endpoint is not
 a known node, so the views never draw a nonexistent node; `status` and `check`
 still report `EventEdgeBroken`, and `LinkEdges` (unfiltered) keeps a typo

@@ -6,6 +6,8 @@ import (
 	"strings"
 	"testing"
 
+	"drift/cli"
+	"drift/cli/output"
 	"drift/internal/testutil"
 )
 
@@ -104,6 +106,79 @@ func TestStatus_ClosureShowsAppliedEdges(t *testing.T) {
 	}
 	if !strings.Contains(out, ":m.a → :m.c") {
 		t.Fatalf("status <hash> must show the applied edge add :m.a → :m.c:\n%s", out)
+	}
+}
+
+// TestInspect_DeletedMarkerSingleView: the `inspect +marker` view must not call
+// a deleted marker [unlinked]; it must show [deleted], like the list view.
+func TestInspect_DeletedMarkerSingleView(t *testing.T) {
+	dir := inspectProject(t)
+	if err := os.Remove(filepath.Join(dir, "code.go")); err != nil {
+		t.Fatal(err)
+	}
+	out, code := runInspect(t, dir, "inspect", "+ca")
+	if code != 0 {
+		t.Fatalf("code=%d\n%s", code, out)
+	}
+	if strings.Contains(out, "[unlinked]") {
+		t.Fatalf("deleted marker must not be [unlinked]:\n%s", out)
+	}
+	if !strings.Contains(out, "[deleted]") {
+		t.Fatalf("deleted marker must show [deleted]:\n%s", out)
+	}
+}
+
+// TestInspect_DeletedSpecSingleView: the `inspect :spec` view must show
+// [deleted], like the list view.
+func TestInspect_DeletedSpecSingleView(t *testing.T) {
+	dir := inspectProject(t)
+	testutil.WriteSpecFile(t, dir, "m.drift.md", "# m\n\n## a\n\nA.\n\n")
+	out, code := runInspect(t, dir, "inspect", ":m.b")
+	if code != 0 {
+		t.Fatalf("code=%d\n%s", code, out)
+	}
+	if !strings.Contains(out, "[deleted]") {
+		t.Fatalf("deleted spec must show [deleted]:\n%s", out)
+	}
+}
+
+// TestStatus_JSON_WaitsOnAlways: a closure that waits on nothing must still
+// carry `waits_on` as an empty array, so a JSON consumer can parse the field
+// unconditionally (cli.status_and_check).
+func TestStatus_JSON_WaitsOnAlways(t *testing.T) {
+	dir := inspectProject(t)
+	testutil.WriteSpecFile(t, dir, "m.drift.md", "# m\n\n## a\n\nA changed.\n\n## b\n\nB.\n")
+	jout, code := cli.RunWithRender([]string{"status", "--json"}, dir, output.JSONPresenter{})
+	if code != 0 || !strings.Contains(jout, `"waits_on":[]`) {
+		t.Fatalf("a ready closure must carry waits_on:[] : code=%d\n%s", code, jout)
+	}
+}
+
+// TestStatus_BlockedClosureNext: the Next block for a blocked closure must not
+// offer its accept; it must point at the prerequisite first.
+func TestStatus_BlockedClosureNext(t *testing.T) {
+	dir := inspectProject(t)
+	testutil.WriteSpecFile(t, dir, "m.drift.md", "# m\n\n## a\n\nA cites [b](#b) and [c](#c).\n\n## b\n\nB.\n\n## c\n\nC.\n")
+	out, _ := runStatus(t, dir, "status")
+	var blocked string
+	for _, line := range strings.Split(out, "\n") {
+		if strings.Contains(line, "blocked") {
+			blocked = strings.Fields(line)[0]
+		}
+	}
+	if blocked == "" {
+		t.Fatalf("want a blocked closure:\n%s", out)
+	}
+	body, code := runStatus(t, dir, "status", blocked, "-vvv")
+	if code != 0 {
+		t.Fatalf("code=%d\n%s", code, body)
+	}
+	next := body[strings.Index(body, "Next:"):]
+	if strings.Contains(next, "the code and the spec agree") {
+		t.Fatalf("a blocked closure must not claim agreement:\n%s", next)
+	}
+	if !strings.Contains(next, "blocked") || !strings.Contains(next, "first") {
+		t.Fatalf("the Next block must label the accept as blocked:\n%s", next)
 	}
 }
 

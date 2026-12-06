@@ -679,7 +679,13 @@ func statusClosure(r StatusResult) string {
 	// A short block that names the options and why. See cli.status_and_check.
 	b.WriteString("Next:\n")
 	if r.AcceptToken != "" {
-		fmt.Fprintf(&b, "  accept  → drift accept %s %s   (the code and the spec agree)\n", c.Hash, r.AcceptToken)
+		// A blocked closure would refuse its own accept, so label that in the
+		// same line rather than hide the token. See core.acceptance_order.
+		note := "the code and the spec agree"
+		if len(c.WaitsOn) > 0 {
+			note = "blocked: accept " + strings.Join(c.WaitsOn, ", ") + " first"
+		}
+		fmt.Fprintf(&b, "  accept  → drift accept %s %s   (%s)\n", c.Hash, r.AcceptToken, note)
 		b.WriteString("  differ  → fix the code or the spec, then review again (the token changes)\n")
 		if r.Verbosity < 4 {
 			fmt.Fprintf(&b, "  deeper  → drift status %s -vvvv   (every member's content)\n", c.Hash)
@@ -1087,7 +1093,11 @@ func inspectInventory(s core.EvaluatedState) string {
 func inspectSpec(s core.EvaluatedState, id, content string) string {
 	sp, _ := specByID(s, id)
 	var b strings.Builder
-	fmt.Fprintf(&b, "Spec :%s   %s\n", id, sp.Filepath)
+	fmt.Fprintf(&b, "Spec :%s   %s", id, sp.Filepath)
+	if sp.Deleted {
+		b.WriteString("   [deleted]")
+	}
+	b.WriteString("\n")
 	if content != "" {
 		b.WriteString(content)
 		if !strings.HasSuffix(content, "\n") {
@@ -1126,6 +1136,8 @@ func inspectMarker(s core.EvaluatedState, id, content string) string {
 	}
 	if ss := specsOfMarker(s, id); len(ss) > 0 {
 		b.WriteString("Specs:  " + joinWith(ss, ":") + "\n")
+	} else if m.Deleted {
+		b.WriteString("Specs:  none [deleted]\n")
 	} else {
 		b.WriteString("Specs:  none [unlinked]\n")
 	}

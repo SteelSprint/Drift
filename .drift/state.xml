@@ -82,6 +82,7 @@
     <spec id="docs.chapter_06_refactor" hash="0e6d579ea0067dbbb73e9a34aecd182fa2fe5dfd" filepath="docs.drift.md" line="0"></spec>
     <spec id="docs.chapter_07_change_spec" hash="baadc6ac580d10d5fe1892868bbdf51dafdaf114" filepath="docs.drift.md" line="0"></spec>
     <spec id="docs.chapter_08_remove_feature" hash="40642ff68160b3a65716cb9e0fae1c778204d392" filepath="docs.drift.md" line="0"></spec>
+    <spec id="docs.chapter_09_review_order" hash="62327d46da77858d53473d163a31a429df91fe9b" filepath="docs.drift.md" line="0"></spec>
     <spec id="docs.concept_baseline" hash="e3930c75c8eb363826090a20dda4e516ffbd4eaa" filepath="docs.drift.md" line="0"></spec>
     <spec id="docs.concept_citer_chain" hash="5d9c3101b14e9b0a0d39265f63463909dcc5494f" filepath="docs.drift.md" line="0"></spec>
     <spec id="docs.concept_closure" hash="6fbd43129a22f7bb8e9816e32730007f1019bcba" filepath="docs.drift.md" line="0"></spec>
@@ -356,8 +357,11 @@
     <marker id="docnav5" hash="02da729a592bda57a33160b22a1cc74ca3107166" filepath="docs/05-how-to-fix-a-bug.md" line="138" endline="140"></marker>
     <marker id="docnav6" hash="feb3a1de3ee1986f4237d312615d85d392ad8d01" filepath="docs/06-how-to-refactor-a-module.md" line="103" endline="105"></marker>
     <marker id="docnav7" hash="fcf3e926d3ccd8eb1a7693a88e8cdcbf73fb8a9b" filepath="docs/07-how-to-change-a-spec.md" line="108" endline="110"></marker>
-    <marker id="docnav8" hash="0c4ed70409ea493012e7847efec700f827f3d718" filepath="docs/08-how-to-remove-a-feature.md" line="90" endline="92"></marker>
-    <marker id="docnavs" hash="19a8deb569d14a8b6ebcb97b915792006471648f" filepath="docs/index.md" line="50" endline="52"></marker>
+    <marker id="docnav8" hash="c6b2a3b04a43d9cf452306140532899917edc147" filepath="docs/08-how-to-remove-a-feature.md" line="90" endline="92"></marker>
+    <marker id="docnav9" hash="8625921121a2b4fd45df1c044469d59e8edd6c17" filepath="docs/09-how-the-review-is-ordered.md" line="76" endline="78"></marker>
+    <marker id="docnavs" hash="19a8deb569d14a8b6ebcb97b915792006471648f" filepath="docs/index.md" line="54" endline="56"></marker>
+    <marker id="docrdo" hash="11f01aebe7d2099c1cd5c64c4ce101d70d954d5d" filepath="docs/09-how-the-review-is-ordered.md" line="9" endline="59"></marker>
+    <marker id="docrdo_ex" hash="260e1619fb612882faf447a492d55fbf17f45058" filepath="docs/09-how-the-review-is-ordered.md" line="63" endline="72"></marker>
     <marker id="docrefac" hash="ca836629457ed949fdd95006ab989cc1c6703641" filepath="docs/06-how-to-refactor-a-module.md" line="8" endline="85"></marker>
     <marker id="docrefac_ex" hash="de2deb60980d2feb47e6754a409dbb2918881c5a" filepath="docs/06-how-to-refactor-a-module.md" line="89" endline="99"></marker>
     <marker id="docrem" hash="66081b33148a0f07e380ad3f2c2d467ee6c2e39b" filepath="docs/08-how-to-remove-a-feature.md" line="10" endline="74"></marker>
@@ -647,7 +651,10 @@
     <edge from="docnav6" to="docs.page_navigation"></edge>
     <edge from="docnav7" to="docs.page_navigation"></edge>
     <edge from="docnav8" to="docs.page_navigation"></edge>
+    <edge from="docnav9" to="docs.page_navigation"></edge>
     <edge from="docnavs" to="docs.page_navigation"></edge>
+    <edge from="docrdo" to="docs.chapter_09_review_order"></edge>
+    <edge from="docrdo_ex" to="docs.chapter_09_review_order"></edge>
     <edge from="docrefac" to="docs.chapter_06_refactor"></edge>
     <edge from="docrefac_ex" to="docs.chapter_06_refactor"></edge>
     <edge from="docrem" to="docs.chapter_08_remove_feature"></edge>
@@ -687,6 +694,8 @@
     <edge from="docs.chapter_07_change_spec" to="docs.concept_closure"></edge>
     <edge from="docs.chapter_08_remove_feature" to="docs.chapter_04_add_feature"></edge>
     <edge from="docs.chapter_08_remove_feature" to="docs.concept_edge"></edge>
+    <edge from="docs.chapter_09_review_order" to="docs.chapter_04_add_feature"></edge>
+    <edge from="docs.chapter_09_review_order" to="docs.concept_closure"></edge>
     <edge from="docs.concept_baseline" to="glossary.baseline"></edge>
     <edge from="docs.concept_citer_chain" to="glossary.citer"></edge>
     <edge from="docs.concept_closure" to="core.provenance_closure"></edge>

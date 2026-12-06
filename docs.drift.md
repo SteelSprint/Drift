@@ -417,6 +417,32 @@ Content requirements:
   - include a hands-on exercise (marker: docrem_ex) where the reader
     removes a feature and verifies clean state
 
+## chapter_09_review_order
+
+Overview: The reader learns that closures form a precedence DAG. A closure
+that adds a link into a node added by another closure waits on that closure.
+The reader accepts the foundation first, so the record stays valid at every
+step.
+
+Learning objectives: after reading docs/09-how-the-review-is-ordered.md,
+the reader can:
+  - describe the `ready` and `blocked` marks that `drift status` prints
+  - apply the foundation-first order to a two-closure change
+  - explain why a blocked accept is refused
+
+Prerequisites:
+  - [closure concept](#concept_closure)
+  - [chapter 4](#chapter_04_add_feature)
+
+Content requirements:
+  - show `drift status` marking a closure blocked and naming its prerequisite
+  - show the refusal when the blocked closure is accepted first
+  - show the agent accepting the prerequisite, then the blocked closure
+  - explain that a closure which waits on no one is ready
+  - explain that the record must never hold an edge into a node it lacks
+  - include a hands-on exercise (marker: docrdo_ex) where the reader accepts
+    a two-closure change in order
+
 ## page_navigation
 
 Overview: Every page in docs/ has prev/next/index navigation links at

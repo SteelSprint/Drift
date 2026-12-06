@@ -1,6 +1,6 @@
 # How to remove a feature
 
-[&larr; How to change a spec](07-how-to-change-a-spec.md) | [Index](index.md)
+[&larr; How to change a spec](07-how-to-change-a-spec.md) | [Index](index.md) | [How the review is ordered &rarr;](09-how-the-review-is-ordered.md)
 
 This chapter removes a feature cleanly. When you delete a feature, the spec
 and the marker both go away. Drift reports NODE_REMOVED events, and the
@@ -88,5 +88,5 @@ counts are smaller. No orphan marker or spec remains.
 ---
 
 <!-- d~start(+docnav8, :docs.page_navigation) -->
-[&larr; How to change a spec](07-how-to-change-a-spec.md) | [Index](index.md)
+[&larr; How to change a spec](07-how-to-change-a-spec.md) | [Index](index.md) | [How the review is ordered &rarr;](09-how-the-review-is-ordered.md)
 <!-- d~end(+docnav8) -->

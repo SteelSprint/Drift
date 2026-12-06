@@ -39,6 +39,10 @@ First time? Start with [Why drift exists](01-why-drift-exists.md).
    removal. Delete the spec, remove the marker, remove the link, and accept
    the closure.
 
+9. **[How the review is ordered](09-how-the-review-is-ordered.md)**: some
+   changes open closures that wait on each other. `drift status` marks each
+   one ready or blocked, and you accept the foundation first.
+
 ## Guides in the CLI
 
 - **`drift skill`**: the full agent guide (what your LLM reads)

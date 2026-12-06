@@ -111,8 +111,19 @@ func closureToJSON(c core.Closure, withEvents bool) jsonClosure {
 	if !withEvents {
 		return jsonClosure{Hash: c.Hash, Nodes: nodes, Edges: edges, WaitsOn: c.WaitsOn}
 	}
-	events := make([]jsonEvent, 0, len(c.Events))
-	for _, ev := range c.Events {
+	return jsonClosure{
+		Hash:    c.Hash,
+		Nodes:   nodes,
+		Edges:   edges,
+		WaitsOn: c.WaitsOn,
+		Events:  eventsToJSON(c.Events),
+	}
+}
+
+// eventsToJSON renders a closure's events for the JSON output.
+func eventsToJSON(events []core.DriftEvent) []jsonEvent {
+	out := make([]jsonEvent, 0, len(events))
+	for _, ev := range events {
 		je := jsonEvent{
 			Kind:    eventKindString(ev.Kind),
 			NodeID:  ev.NodeID,
@@ -123,15 +134,9 @@ func closureToJSON(c core.Closure, withEvents bool) jsonClosure {
 		if ev.Edge != nil {
 			je.Edge = &jsonClosureEdge{From: ev.Edge.From, To: ev.Edge.To}
 		}
-		events = append(events, je)
+		out = append(out, je)
 	}
-	return jsonClosure{
-		Hash:    c.Hash,
-		Nodes:   nodes,
-		Edges:   edges,
-		WaitsOn: c.WaitsOn,
-		Events:  events,
-	}
+	return out
 }
 
 func countUnlinkedMarkers(state core.EvaluatedState) int {
@@ -584,6 +589,7 @@ func (p JSONPresenter) Status(r StatusResult) string {
 		Members:     members,
 		Edges:       edges,
 		WaitsOn:     c.WaitsOn,
+		Events:      eventsToJSON(c.Events),
 		Diffs:       diffs,
 		Question:    closureQuestion(s, &cc),
 		Accept:      "drift accept " + c.Hash,
@@ -633,6 +639,7 @@ type jsonClosureStatus struct {
 	Members     []jsonMember      `json:"members"`
 	Edges       []jsonClosureEdge `json:"edges"`
 	WaitsOn     []string          `json:"waits_on,omitempty"`
+	Events      []jsonEvent       `json:"events,omitempty"`
 	Diffs       []jsonDiffEntry   `json:"diffs,omitempty"`
 	Question    string            `json:"question"`
 	Accept      string            `json:"accept"`

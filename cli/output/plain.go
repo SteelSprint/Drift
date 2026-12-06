@@ -636,6 +636,13 @@ func statusClosure(r StatusResult) string {
 	for _, e := range edges {
 		fmt.Fprintf(&b, "  %s -> %s\n", refOf(e.From), refOf(e.To))
 	}
+	// The Events block lists exactly what the accept applies, including an
+	// edge whose far end is not a member of the closure. See Finding 3 in
+	// PLAN.md and cli.status_and_check.
+	b.WriteString("Events:\n")
+	for _, ev := range c.Events {
+		fmt.Fprintf(&b, "  %s\n", eventLine(ev))
+	}
 	fmt.Fprintf(&b, "Question: %s\n", closureQuestion(s, c))
 	if len(c.WaitsOn) > 0 {
 		fmt.Fprintf(&b, "Blocked: accept %s first.\n", strings.Join(c.WaitsOn, ", "))
@@ -1047,7 +1054,7 @@ func inspectInventory(s core.EvaluatedState) string {
 		for _, sp := range specsOfMarker(s, id) {
 			fmt.Fprintf(&b, "   :%s", sp)
 		}
-		if len(specsOfMarker(s, id)) == 0 {
+		if len(specsOfMarker(s, id)) == 0 && !m.Deleted {
 			b.WriteString("   [unlinked]")
 		}
 		if m.Deleted {

@@ -1,0 +1,124 @@
+package cli_test
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"drift/internal/testutil"
+)
+
+// Tests for Phase D: the structure views (inspect, tree) must show the live
+// scan, not the baseline. See cli.inspect_command and cli.tree_command.
+
+// TestInspect_ShowsLiveEdges: a marker and a spec added on a dirty tree must
+// appear in the inventory, its counts, and the Edges block.
+func TestInspect_ShowsLiveEdges(t *testing.T) {
+	dir := inspectProject(t)
+	// Add a new spec m.c and a new marker +mc that links it. The baseline has
+	// neither, so the live edge +mc → :m.c must appear.
+	testutil.WriteSpecFile(t, dir, "m.drift.md", "# m\n\n## a\n\nA cites [b](#b).\n\n## b\n\nB.\n\n## c\n\nC.\n")
+	testutil.WriteCodeFile(t, dir, "code2.go", testutil.MarkerStart("mc", "m.c")+"\nfunc c() {}\n"+testutil.MarkerEnd("mc")+"\n")
+	out, code := runInspect(t, dir, "inspect")
+	if code != 0 {
+		t.Fatalf("code=%d\n%s", code, out)
+	}
+	if !strings.Contains(out, "+mc → :m.c") {
+		t.Fatalf("inspect must show the live edge +mc → :m.c:\n%s", out)
+	}
+	if !strings.Contains(out, "3 specs, 2 markers, 4 edges") {
+		t.Fatalf("inspect counts must be live:\n%s", out)
+	}
+}
+
+// TestInspect_ShowsLiveRemovedEdge: an edge removed from the files must be
+// gone from the inventory, even though the baseline still holds it.
+func TestInspect_ShowsLiveRemovedEdge(t *testing.T) {
+	dir := inspectProject(t)
+	// Drop the link from m.a to m.b in the spec text.
+	testutil.WriteSpecFile(t, dir, "m.drift.md", "# m\n\n## a\n\nA.\n\n## b\n\nB.\n")
+	out, code := runInspect(t, dir, "inspect")
+	if code != 0 {
+		t.Fatalf("code=%d\n%s", code, out)
+	}
+	if strings.Contains(out, ":m.a → :m.b") {
+		t.Fatalf("inspect must not show a removed edge:\n%s", out)
+	}
+}
+
+// TestInspect_DeletedSpecModule: a spec deleted from disk stays in the record
+// as a `Deleted` node. It must still carry its module, so the inventory does
+// not print an empty module `:`. See cli.inspect_command.
+func TestInspect_DeletedSpecModule(t *testing.T) {
+	dir := inspectProject(t)
+	testutil.WriteSpecFile(t, dir, "m.drift.md", "# m\n\n## a\n\nA.\n\n")
+	out, code := runInspect(t, dir, "inspect")
+	if code != 0 {
+		t.Fatalf("code=%d\n%s", code, out)
+	}
+	if strings.Contains(out, "\n  :              ") {
+		t.Fatalf("deleted spec must not print an empty module:\n%s", out)
+	}
+}
+
+// TestInspect_DeletedMarkerNotUnlinked: a marker deleted from disk stays in
+// the record as a `Deleted` node. It must not also print `[unlinked]`, which
+// would contradict `[deleted]`. See cli.inspect_command.
+func TestInspect_DeletedMarkerNotUnlinked(t *testing.T) {
+	dir := inspectProject(t)
+	if err := os.Remove(filepath.Join(dir, "code.go")); err != nil {
+		t.Fatal(err)
+	}
+	out, code := runInspect(t, dir, "inspect")
+	if code != 0 {
+		t.Fatalf("code=%d\n%s", code, out)
+	}
+	// +ca is the only marker, and it is deleted, so no marker can be unlinked.
+	if strings.Contains(out, "[unlinked]") {
+		t.Fatalf("deleted marker must not also be [unlinked]:\n%s", out)
+	}
+}
+
+// TestStatus_ClosureShowsAppliedEdges: a spec that newly cites a fresh spec
+// opens an EDGE_ADDED whose far end is not a member of the closure. The
+// accept applies that edge, so `status <hash>` must show it. See
+// cli.status_and_check.
+func TestStatus_ClosureShowsAppliedEdges(t *testing.T) {
+	dir := inspectProject(t)
+	testutil.WriteSpecFile(t, dir, "m.drift.md", "# m\n\n## a\n\nA cites [b](#b) and [c](#c).\n\n## b\n\nB.\n\n## c\n\nC.\n")
+	out, _ := runStatus(t, dir, "status")
+	var hash string
+	for _, line := range strings.Split(out, "\n") {
+		if strings.Contains(line, ":m.a") {
+			hash = strings.Fields(line)[0]
+			break
+		}
+	}
+	if hash == "" {
+		t.Fatalf("no closure for :m.a:\n%s", out)
+	}
+	out, code := runStatus(t, dir, "status", hash)
+	if code != 0 {
+		t.Fatalf("code=%d\n%s", code, out)
+	}
+	if !strings.Contains(out, ":m.a → :m.c") {
+		t.Fatalf("status <hash> must show the applied edge add :m.a → :m.c:\n%s", out)
+	}
+}
+
+// TestTree_ShowsLiveEdges: a marker added on a dirty tree must appear in the
+// tree of its spec.
+func TestTree_ShowsLiveEdges(t *testing.T) {
+	dir := treeProject(t)
+	// Add a new spec m.d and a marker +md that links it.
+	testutil.WriteSpecFile(t, dir, "m.drift.md", "# m\n\n## a\n\nA changed.\n\n## b\n\nB cites [a](#a).\n\n## c\n\nC cites [b](#b).\n\n## d\n\nD.\n")
+	testutil.WriteCodeFile(t, dir, "code2.go", testutil.MarkerStart("md", "m.d")+"\nfunc d() {}\n"+testutil.MarkerEnd("md")+"\n")
+	out, code := runTree(t, dir, ":m.d")
+	if code != 0 {
+		t.Fatalf("code=%d\n%s", code, out)
+	}
+	if !strings.Contains(out, "+md") {
+		t.Fatalf("tree :m.d must show the live marker +md:\n%s", out)
+	}
+}

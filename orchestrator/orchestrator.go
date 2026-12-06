@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"path/filepath"
+	"strings"
 
 	"drift/core"
 	"drift/internal/fileio"
@@ -537,12 +538,26 @@ func reconcileSpecs(baselined []core.Spec, scanned []core.Spec) ([]core.Spec, er
 				Hash:       p.Hash,
 				Filepath:   p.Filepath,
 				LineNumber: p.LineNumber,
-				Module:     p.Module,
+				Module:     specModule(p.ID, p.Module),
 				Deleted:    true,
 			})
 		}
 	}
 	return result, nil
+}
+
+// specModule returns the module name of a spec. state.xml does not store the
+// module, so a baseline-only spec carries none; derive it from the
+// module-qualified ID, so a deleted spec still groups under its module. See
+// orch.reconcile_specs.
+func specModule(id, module string) string {
+	if module != "" {
+		return module
+	}
+	if i := strings.IndexByte(id, '.'); i >= 0 {
+		return id[:i]
+	}
+	return module
 }
 
 // d~end(+orspc)
@@ -695,7 +710,7 @@ func (o *Orchestrator) DiffAll(sess *fileio.Session) ([]ClosureDiff, core.Evalua
 	evaluated := core.EvaluatedState{
 		Specs:     reconciledSpecs,
 		Markers:   reconciledMarkers,
-		Edges:     state.Edges,
+		Edges:     core.LiveEdges(reconciledSpecs, reconciledMarkers, scan.Edges),
 		Closures:  closures,
 		LinkEdges: core.LinkEdges(scan.Edges),
 	}

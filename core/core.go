@@ -362,6 +362,29 @@ func (algorithm *CoreAlgorithm) EvaluateState(ctx CoreAlgorithmContext) (Evaluat
 // d~end(+ceval)
 
 // d~start(+ctodo, :core.todo_action)
+
+// LiveEdges returns the scan edges whose two endpoints are known nodes. A
+// broken ref (a target that is not a spec or a marker) is dropped, so the
+// structure views never draw a nonexistent node; the broken ref still
+// surfaces as an EDGE_BROKEN event. The returned Edges are the live graph that
+// inspect, tree, and the status counts render. See core.todo_action.
+func LiveEdges(specs []Spec, markers []Marker, scanEdges []Edge) []Edge {
+	known := make(map[string]bool, len(specs)+len(markers))
+	for _, s := range specs {
+		known[s.ID] = true
+	}
+	for _, m := range markers {
+		known[m.ID] = true
+	}
+	out := make([]Edge, 0, len(scanEdges))
+	for _, e := range scanEdges {
+		if known[e.From] && known[e.To] {
+			out = append(out, e)
+		}
+	}
+	return out
+}
+
 func (algorithm *CoreAlgorithm) evaluateTodoAction(ctx CoreAlgorithmContext, action TodoAction) (EvaluatedState, error) {
 	if err := validateScanCoversAllNodes(action.Scan, ctx.Specs, ctx.Markers); err != nil {
 		return EvaluatedState{}, err
@@ -380,7 +403,7 @@ func (algorithm *CoreAlgorithm) evaluateTodoAction(ctx CoreAlgorithmContext, act
 	return EvaluatedState{
 		Specs:     ctx.Specs,
 		Markers:   ctx.Markers,
-		Edges:     ctx.Edges,
+		Edges:     LiveEdges(ctx.Specs, ctx.Markers, action.Scan.Edges),
 		Closures:  closures,
 		Orphans:   orphans,
 		LinkEdges: LinkEdges(action.Scan.Edges),

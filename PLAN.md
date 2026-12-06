@@ -32,7 +32,9 @@ implementation plan; it is historical.
   (`checkAcceptOrder`); mutually waiting closures merge (`mergeDependentClosures`);
   the placeholder is gone; `drift status` marks each closure `ready` or
   `blocked`. Spec `core.acceptance_order` states the relation.
-- **Still ahead:** the display findings (section 4, Phase D).
+- **Done:** the display findings (section 4, Phase D): the structure views
+  render the live scan, and the small bugs are fixed. See Phase D.
+- **Still ahead:** the parked items (section 10) and marker coverage (target 80%).
 - **The one-line problem (fixed in `accept`):** when you accepted one closure,
   drift wrote **unreviewed nodes** from other closures into
   `.drift/state.xml`, which later produced **phantom removal** closures.
@@ -449,32 +451,21 @@ unrelated file was removed on disk; `rename` may also lack a check against
 renaming onto an existing ID (which would write duplicate IDs into
 `state.xml`). Check whether small regression tests and guards belong here.
 
-### Phase D — Display shows reality (Findings 1–3, 5)
+### Phase D — Display shows reality (Findings 1–3, 5) — DONE
 
-- Make the structure views read the scan. Suggested path (LLM should check all
-  callers of `.Edges`): have `evaluateTodoAction` populate `Edges` from the
-  scan rather than `ctx.Edges` (the engine keeps using `ctx.Edges` internally
-  for closures). Then `inspect`, ref-rooted `tree`, and counts become live.
-- Decide and verify broken-ref handling in `Edges` (engineering traps to check):
-  - Raw `Scan.Edges` includes broken refs (e.g. `:m.b → :m.nope` or bare
-    unimported targets with no dot). Leaving broken targets in
-    `EvaluatedState.Edges` might cause `tree +marker` to draw nonexistent
-    nodes, `inspect` to list typos under `Cites:`, or `refOf` in `plain.go` to
-    render a dotless broken spec target with a `+` marker sigil. Filtering
-    `EvaluatedState.Edges` to edges whose endpoints exist as known nodes may
-    avoid this while `status`/`check` still report `EventEdgeBroken`.
-  - However, check `EvaluatedState.LinkEdges`: today `LinkEdges` comes from
-    unfiltered `Scan.Edges`, so a marker with a typo link is reported only as
-    `broken ref` and not also as `unlinked marker`. Verify that filtering
-    `Edges` does not accidentally double-report typo markers as unlinked.
-  - Check `Orchestrator.DiffAll` (`orchestrator/orchestrator.go`), which builds
-    its own `EvaluatedState` by hand (`Edges: state.Edges`) instead of calling
-    `Todo`.
-- `status <hash>`: show everything the accept applies (see Finding 3 note:
-  check rendering `Closure.Events` vs changing `Closure.Edges`).
-- Check and fix the Finding 5 display issues (`Spec.Module` on deleted specs,
-  `!m.Deleted` on `[unlinked]` in Plain `inspect`).
-- `rename` already reads the baseline explicitly (Phase C).
+`evaluateTodoAction` now returns `Edges` from the scan, filtered to known
+nodes (`core.LiveEdges`); `DiffAll` uses the same helper. `inspect`, ref-rooted
+`tree`, and the counts are live. A deleted spec derives its module from its ID
+(`specModule`), so no empty `:` module. A deleted marker shows `[deleted]`, not
+`[unlinked]`. `status <hash>` renders an `Events:` block (and JSON `events`),
+so the review shows every edge the accept applies, including one to a
+non-member. Tests: `cli/display_live_test.go`. Specs `core.todo_action`,
+`cli.inspect_command`, `cli.status_and_check`, `orch.reconcile_specs` updated.
+The broken-ref trap is closed: `LiveEdges` drops an edge whose endpoint is not
+a known node, so the views never draw a nonexistent node; `status` and `check`
+still report `EventEdgeBroken`, and `LinkEdges` (unfiltered) keeps a typo
+marker linked, so it is not double-reported as unlinked. The `rename` guards
+noted in Phase C remain parked (section 10).
 
 ### Phase E — Present the order and teach it — DONE
 

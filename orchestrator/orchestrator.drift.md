@@ -18,7 +18,7 @@ AcceptClosure receives a caller-provided fileio.Session (see fileio.session) who
 
 ## reconcile_specs
 
-ReconcileSpecs compares baselined specs against scanned specs. Baselined specs not found on disk are kept in the result with Deleted=true and their baseline hash preserved (no error). New specs in the scan get Hash="" (no baseline yet) so that DeriveClosures flags them as NODE_CHANGED on the next todo. Existing specs keep their baselined baseline hash but update filepath and line number. See principles.specs_are_truth.
+ReconcileSpecs compares baselined specs against scanned specs. Baselined specs not found on disk are kept in the result with Deleted=true and their baseline hash preserved (no error). state.xml does not store the module, so a deleted spec derives its module from its module-qualified ID and still groups under its module in the display. New specs in the scan get Hash="" (no baseline yet) so that DeriveClosures flags them as NODE_CHANGED on the next todo. Existing specs keep their baselined baseline hash but update filepath and line number. See principles.specs_are_truth.
 
 ## reconcile_markers
 

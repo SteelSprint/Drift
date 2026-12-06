@@ -55,6 +55,41 @@ func TestRename_Spec(t *testing.T) {
 	}
 }
 
+// TestRename_CollisionRefused: renaming a spec onto an existing spec ID must be
+// refused with exit 2 and must not edit the file. Otherwise the rename writes
+// two sections with the same heading, and every later command fails with
+// "duplicate spec section" (cli.rename_command: `drift check` stays clean).
+func TestRename_CollisionRefused(t *testing.T) {
+	dir := renameProject(t)
+	run := func(args ...string) (string, int) {
+		return cli.RunWithRender(args, dir, output.PlainPresenter{})
+	}
+	before := readFile(t, dir, "m.drift.md")
+	out, code := run("rename", ":m.b", ":m.a")
+	if code != 2 || !strings.Contains(out, "already exists") {
+		t.Fatalf("rename onto an existing ID must be refused: code=%d\n%s", code, out)
+	}
+	if after := readFile(t, dir, "m.drift.md"); after != before {
+		t.Fatalf("a refused rename must not edit the file:\n%s", after)
+	}
+	if out, code := run("check"); code != 0 {
+		t.Fatalf("the project must stay readable: code=%d\n%s", code, out)
+	}
+}
+
+// TestRename_MarkerCollisionRefused: the collision guard covers a marker too.
+func TestRename_MarkerCollisionRefused(t *testing.T) {
+	dir := renameProject(t)
+	writeFile(t, dir, "code2.go", "// d~start(+cb, :m.a)\nfunc b() {}\n// d~end(+cb)\n")
+	run := func(args ...string) (string, int) {
+		return cli.RunWithRender(args, dir, output.PlainPresenter{})
+	}
+	out, code := run("rename", "+cb", "+ca")
+	if code != 2 || !strings.Contains(out, "already exists") {
+		t.Fatalf("marker collision must be refused: code=%d\n%s", code, out)
+	}
+}
+
 func TestRename_Marker(t *testing.T) {
 	dir := renameProject(t)
 	run := func(args ...string) (string, int) {

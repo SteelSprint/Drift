@@ -30,13 +30,25 @@ func (c RenameCommand) Run(ctx Context) (output.Result, int) {
 	var files []string
 	switch {
 	case oldRef.Kind == ref.Marker && newRef.Kind == ref.Marker:
+		if newRef.Marker != oldRef.Marker && markerIDExists(state, newRef.Marker) {
+			return renameCollision(ctx)
+		}
 		files, err = c.planMarker(ctx, state, oldRef.Marker, newRef.Marker)
 	case oldRef.Kind == ref.Spec && newRef.Kind == ref.Spec:
 		if oldRef.Module != newRef.Module {
 			return output.ErrorResult{Command: "rename", Message: "rename a spec within one module, or rename the module with `drift rename :" + oldRef.Module + " :" + newRef.Module + "`.", Exit: 2}, 2
 		}
+		// Refuse a rename onto an existing ID before any file edit: it would
+		// write two sections with the same heading, and every later command
+		// would fail with "duplicate spec section". See cli.rename_command.
+		if newRef.Spec != oldRef.Spec && specIDExists(state, newRef.Spec) {
+			return renameCollision(ctx)
+		}
 		files, err = c.planSpec(ctx, state, oldRef.Spec, newRef.Spec)
 	case oldRef.Kind == ref.Module && newRef.Kind == ref.Module:
+		if newRef.Module != oldRef.Module && moduleNameTaken(state, newRef.Module) {
+			return renameCollision(ctx)
+		}
 		files, err = c.planModule(ctx, state, oldRef.Module, newRef.Module)
 	default:
 		return output.ErrorResult{Command: "rename", Message: "rename needs two references of the same kind:\n  :module :module\n  :module.spec :module.spec\n  +marker +marker", Exit: 2}, 2
@@ -61,6 +73,40 @@ func (c RenameCommand) Run(ctx Context) (output.Result, int) {
 		return output.ErrorResult{Command: "rename", Message: err.Error(), Exit: 2}, 2
 	}
 	return output.OkResult{Command: "rename", Message: "Renamed " + ctx.Input.Raw(0) + " to " + ctx.Input.Raw(1) + ".\nNext: drift status"}, 0
+}
+
+// renameCollision is the refusal for a rename whose target ID already exists.
+func renameCollision(ctx Context) (output.Result, int) {
+	return output.ErrorResult{Command: "rename", Message: "cannot rename " + ctx.Input.Raw(0) + " to " + ctx.Input.Raw(1) + ": " + ctx.Input.Raw(1) + " already exists.", Exit: 2}, 2
+}
+
+// specIDExists, markerIDExists, and moduleNameTaken report whether the target
+// of a rename is already a node in the record.
+func specIDExists(state core.EvaluatedState, id string) bool {
+	for _, s := range state.Specs {
+		if s.ID == id {
+			return true
+		}
+	}
+	return false
+}
+
+func markerIDExists(state core.EvaluatedState, id string) bool {
+	for _, m := range state.Markers {
+		if m.ID == id {
+			return true
+		}
+	}
+	return false
+}
+
+func moduleNameTaken(state core.EvaluatedState, module string) bool {
+	for _, s := range state.Specs {
+		if s.Module == module {
+			return true
+		}
+	}
+	return false
 }
 
 // planMarker replaces +old with +new in every declaration line of the marker's

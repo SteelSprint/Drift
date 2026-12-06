@@ -44,7 +44,7 @@
     <spec id="cli.no_bulk_accept" hash="dfa4dc138944b77550a0db6bebf578f1ab8cedc0" filepath="cli/cli.drift.md" line="0"></spec>
     <spec id="cli.prescriptive_error_contract" hash="972e1c3b52f403f79051df079c0195fd3dbe4596" filepath="cli/cli.drift.md" line="0"></spec>
     <spec id="cli.references" hash="ea4c37de26287372d48ee76b0212557ea95ace65" filepath="cli/cli.drift.md" line="0"></spec>
-    <spec id="cli.rename_command" hash="ada4c88560d5360a60c43ec66ca6c17d589f565f" filepath="cli/cli.drift.md" line="0"></spec>
+    <spec id="cli.rename_command" hash="fe7bbec70a9a2853892cb90c7df83b627282a8ef" filepath="cli/cli.drift.md" line="0"></spec>
     <spec id="cli.short_names" hash="c12c99144cba0ae7c07042c5b7541cd761dd6d9e" filepath="cli/cli.drift.md" line="0"></spec>
     <spec id="cli.skill" hash="692a75068fe51553be5a1c7cd910cf8bfa0a88de" filepath="cli/cli.drift.md" line="0"></spec>
     <spec id="cli.skill_decision_tree" hash="b967714d7ff514bc34c8b5949ba804134c4c99d0" filepath="cli/cli.drift.md" line="0"></spec>
@@ -326,7 +326,7 @@
     <marker id="cposargs" hash="15359e16305a2ae0e09f53dfc097e7c0ac36cd83" filepath="cli/cli.go" line="280" endline="310"></marker>
     <marker id="crefs" hash="fa371543a9b474427663866e90900c23bbb41586" filepath="ref/refs.go" line="9" endline="127"></marker>
     <marker id="crefs_hash" hash="0b29d31b05ab336421d3ae6d9affb955070ea75e" filepath="ref/refs.go" line="129" endline="149"></marker>
-    <marker id="crename" hash="954ca4562ea76efeb041437a7cd990283792a86b" filepath="cli/commands/rename.go" line="17" endline="339"></marker>
+    <marker id="crename" hash="b4684f1f7894a3ad5c7afd3523e3b83ba69943c2" filepath="cli/commands/rename.go" line="17" endline="385"></marker>
     <marker id="crfmt" hash="08b63481040325e9c4da762366371417e3635b56" filepath="cli/commands/accept.go" line="17" endline="79"></marker>
     <marker id="crfv" hash="4b0e69aea3f710400086b92c76469daa384e5b31" filepath="core/core.go" line="205" endline="304"></marker>
     <marker id="crst" hash="67e288ffc9806fa1326a9df9d0e4b7a9d36a3e5d" filepath="core/core.go" line="498" endline="591"></marker>
@@ -459,7 +459,7 @@
     <marker id="otodo" hash="9e3e9cb68efb37041aec706c3364e8add477a4b9" filepath="orchestrator/orchestrator.go" line="139" endline="178"></marker>
     <marker id="otok" hash="75ff56f4159ab27ebdf94c578daf316b581614b1" filepath="cli/output/tokenize.go" line="5" endline="193"></marker>
     <marker id="otree" hash="d5b04b173047b98bf8e797159169d0709418ebf7" filepath="cli/output/plain.go" line="1214" endline="1294"></marker>
-    <marker id="otreebuild" hash="bed723517a2b15e6552e39aa95b436adb200021e" filepath="cli/output/build.go" line="172" endline="324"></marker>
+    <marker id="otreebuild" hash="f5c0580dc715be463f4a307d64a7ebaa8d4707dd" filepath="cli/output/build.go" line="172" endline="360"></marker>
     <marker id="otty" hash="02be634619ad745b6b5b01490968b70625d102a4" filepath="cli/output/tty.go" line="10" endline="71"></marker>
     <marker id="otypes" hash="52e1a206f5c7ea4dd55f50a5a2600abdcd17dc87" filepath="orchestrator/orchestrator.go" line="45" endline="93"></marker>
     <marker id="owbase" hash="ef51b34b0689531c348c9f8cc1d98221d88a280b" filepath="orchestrator/orchestrator.go" line="95" endline="123"></marker>

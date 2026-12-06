@@ -447,9 +447,11 @@ now takes a `statestore.State` (the baseline), not the evaluated union. Spec
 *Follow-up note (LLM should check):* `planSpec` and `planModule` in
 `cli/commands/rename.go` iterate over `state.Specs` / `state.Markers` and call
 `os.ReadFile` without checking `Deleted`, which might fail with `ENOENT` if an
-unrelated file was removed on disk; `rename` may also lack a check against
-renaming onto an existing ID (which would write duplicate IDs into
-`state.xml`). Check whether small regression tests and guards belong here.
+unrelated file was removed on disk. **Resolved (found by the stress test):** a
+rename onto an existing ID now refuses with exit 2 before any file edit
+(`renameCollision`), so no duplicate section is written. Spec
+`cli.rename_command`; tests `TestRename_CollisionRefused` and
+`TestRename_MarkerCollisionRefused`.
 
 ### Phase D — Display shows reality (Findings 1–3, 5) — DONE
 
@@ -461,6 +463,14 @@ nodes (`core.LiveEdges`); `DiffAll` uses the same helper. `inspect`, ref-rooted
 so the review shows every edge the accept applies, including one to a
 non-member. Tests: `cli/display_live_test.go`. Specs `core.todo_action`,
 `cli.inspect_command`, `cli.status_and_check`, `orch.reconcile_specs` updated.
+
+Also fixed from the stress test: `drift tree <unknown-ref>` now refuses with
+exit 2 instead of drawing a phantom node (`cli.tree_command`;
+`TestTree_Unknown`). Filed, not fixed: (3) `status --json` closure-node `line`
+is 0-based and `omitempty` drops line 0, while `inspect --json` gives a 1-based
+`lines` range, so the two JSON views disagree; (4) `inspect +marker` shows a
+broken link target (e.g. `:m.zzz`) under `Specs:` with no `[broken]` mark, and
+its `Next:` line points at a command that then errors.
 The broken-ref trap is closed: `LiveEdges` drops an edge whose endpoint is not
 a known node, so the views never draw a nonexistent node; `status` and `check`
 still report `EventEdgeBroken`, and `LinkEdges` (unfiltered) keeps a typo

@@ -151,6 +151,17 @@ func TestTree_Unknown(t *testing.T) {
 	if out, code := runTree(t, dir, "nonsense"); code != 2 {
 		t.Fatalf("a bare word must exit 2: code=%d\n%s", code, out)
 	}
+	// A well-formed but unknown reference is also an error (cli.tree_command):
+	// the tree must not synthesize a phantom node.
+	if out, code := runTree(t, dir, ":m.nope"); code != 2 || !strings.Contains(out, "not found") {
+		t.Fatalf("unknown spec ref: code=%d\n%s", code, out)
+	}
+	if out, code := runTree(t, dir, "+nope"); code != 2 || !strings.Contains(out, "not found") {
+		t.Fatalf("unknown marker ref: code=%d\n%s", code, out)
+	}
+	if out, code := runTree(t, dir, ":nomodule"); code != 2 || !strings.Contains(out, "not found") {
+		t.Fatalf("unknown module ref: code=%d\n%s", code, out)
+	}
 }
 
 // TestTree_JSON pins that the JSON tree carries the same nodes and children as

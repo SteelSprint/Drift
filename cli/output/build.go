@@ -196,12 +196,23 @@ func BuildTree(state core.EvaluatedState, hash string, r ref.Ref, verbosity, dep
 		root = buildTreeNode(state, closure.Events[0].Seed, edges, allowed, seen, verbosity, depth, true)
 	} else {
 		edges = state.Edges
+		// An unknown reference is an error (cli.tree_command). Never draw a
+		// phantom node for a name that is not in the state.
 		switch r.Kind {
 		case ref.Spec:
+			if !nodeExists(state, r.Spec) {
+				return nil, nil, fmt.Errorf("spec :%s not found", r.Spec)
+			}
 			root = buildTreeNode(state, r.Spec, edges, nil, seen, verbosity, depth, true)
 		case ref.Marker:
+			if !nodeExists(state, r.Marker) {
+				return nil, nil, fmt.Errorf("marker +%s not found", r.Marker)
+			}
 			root = buildTreeNode(state, r.Marker, edges, nil, seen, verbosity, depth, true)
 		case ref.Module:
+			if !moduleNameExists(state, r.Module) {
+				return nil, nil, fmt.Errorf("module :%s not found", r.Module)
+			}
 			root = buildModuleTree(state, r.Module, verbosity, depth, seen)
 		default:
 			return nil, nil, fmt.Errorf("a tree needs a closure hash, a module, a spec, or a marker")
@@ -216,6 +227,31 @@ func BuildTree(state core.EvaluatedState, hash string, r ref.Ref, verbosity, dep
 		}
 	}
 	return root, kept, nil
+}
+
+// nodeExists reports whether id is a spec or a marker in the state.
+func nodeExists(state core.EvaluatedState, id string) bool {
+	for _, s := range state.Specs {
+		if s.ID == id {
+			return true
+		}
+	}
+	for _, m := range state.Markers {
+		if m.ID == id {
+			return true
+		}
+	}
+	return false
+}
+
+// moduleNameExists reports whether any spec belongs to the module.
+func moduleNameExists(state core.EvaluatedState, module string) bool {
+	for _, s := range state.Specs {
+		if s.Module == module {
+			return true
+		}
+	}
+	return false
 }
 
 // buildTreeNode builds one node and its subtree. remaining is the depth left:

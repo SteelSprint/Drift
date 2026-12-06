@@ -12,8 +12,6 @@ examples/
 
 # Exclude design and plan documents (contain marker examples, not real markers)
 DESIGN.md
-PLAN.md
-PLAN_DRIFT_20.md
 
 # Exclude eval (pipeline.go contains D! marker literals in prompt strings)
 eval/

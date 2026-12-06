@@ -412,7 +412,7 @@ func TestCLI_LinkCommandsRemoved(t *testing.T) {
 
 // TestCLI_InitWritesMarkdownStarter pins the 2.0 init: a starter
 // main.drift.md with one spec, the 2.0 lock file in .drift/.gitignore, and a
-// clean scan of the starter (decision 4 of PLAN.md step 4).
+// clean scan of the starter.
 func TestCLI_InitWritesMarkdownStarter(t *testing.T) {
 	dir := t.TempDir()
 	out, code := cli.RunWithRender([]string{"init"}, dir, output.PlainPresenter{})

@@ -171,7 +171,7 @@ func TestRename_Errors(t *testing.T) {
 
 // TestRename_DoesNotBaselineOtherClosuresNodes: rename must save the baseline,
 // not the reconciled union. A never-reviewed new spec or marker must not enter
-// state.xml. See cli.rename_command and PLAN.md Phase C.
+// state.xml. See cli.rename_command.
 func TestRename_DoesNotBaselineOtherClosuresNodes(t *testing.T) {
 	dir := renameProject(t)
 	run := func(args ...string) (string, int) {

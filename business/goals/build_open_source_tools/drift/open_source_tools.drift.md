@@ -2,7 +2,7 @@
 
 ## purpose
 
-STUB. Drift is a spec-code sync tool for LLM-era development. Tracks the relationship between specification terms (specs) and the code that implements them (markers); surfaces divergence when either side changes. See [building open source tools](../../goals.drift.md#build_open_source_tools). To be expanded when the output-layer work (PLAN.md) lands and references these specs from output_intent.*.
+STUB. Drift is a spec-code sync tool for LLM-era development. Tracks the relationship between specification terms (specs) and the code that implements them (markers); surfaces divergence when either side changes. See [building open source tools](../../goals.drift.md#build_open_source_tools). To be expanded when the output-layer work lands and references these specs from output_intent.*.
 
 ## spec_code_sync_model
 

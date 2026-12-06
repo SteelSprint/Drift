@@ -89,7 +89,7 @@ func TestTargetFor(t *testing.T) {
 }
 
 // TestSchema_MatchesReader pins that the template, the schema, and the reader
-// accept the same keys (PLAN.md step 12).
+// accept the same keys.
 func TestSchema_MatchesReader(t *testing.T) {
 	raw, err := os.ReadFile(filepath.Join("..", "..", "schema", "drift.schema.json"))
 	if err != nil {

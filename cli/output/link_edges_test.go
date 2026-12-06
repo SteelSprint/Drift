@@ -1,7 +1,7 @@
 package output
 
 // Unit tests that pin the source of "linked" in every presenter: the scanned
-// links in EvaluatedState.LinkEdges, not the baseline edges (PLAN.md step 2).
+// links in EvaluatedState.LinkEdges, not the baseline edges.
 // Each state below has a baseline that disagrees with the scan on purpose.
 
 import (

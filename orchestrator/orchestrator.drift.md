@@ -30,7 +30,7 @@ DiffClosure loads State, scans, reconciles, re-derives closures, and locates the
 
 ## diff_all
 
-DiffAll returns per-closure diff results alongside the evaluated state. For each closure, it computes DiffSides for every node and returns them as a ClosureDiff struct (Hash, Events, Diffs). Kept for `drift status -vvv` (step 10 of PLAN.md) in one pass.
+DiffAll returns per-closure diff results alongside the evaluated state. For each closure, it computes DiffSides for every node and returns them as a ClosureDiff struct (Hash, Events, Diffs). Kept for `drift status -vvv` in one pass.
 
 ## error_sentinels
 

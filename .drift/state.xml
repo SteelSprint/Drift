@@ -37,7 +37,7 @@
     <spec id="cli.init_idempotent" hash="f38baaeb339c90db5cf3214720b4ef323d95a48a" filepath="cli/cli.drift.md" line="0"></spec>
     <spec id="cli.init_import_hint" hash="3f374bd411076b72962bd06cfe67510add2b5ad2" filepath="cli/cli.drift.md" line="0"></spec>
     <spec id="cli.init_template" hash="4308d33cd95e8b3733264b16074e50e05b0139da" filepath="cli/cli.drift.md" line="0"></spec>
-    <spec id="cli.inspect_command" hash="ee046e60d54b5f7db1029341fccc9d014f1d1708" filepath="cli/cli.drift.md" line="0"></spec>
+    <spec id="cli.inspect_command" hash="13f9fd45dcec2bcf018b71d8f04d276c35cc6740" filepath="cli/cli.drift.md" line="0"></spec>
     <spec id="cli.legacy_run_entries" hash="06791a033f1b932bac1b900f5dbf7ed88216dd5c" filepath="cli/cli.drift.md" line="0"></spec>
     <spec id="cli.mark_command" hash="1aa118c6bb6e2abf5923cf6e56789e1e1351c3c6" filepath="cli/cli.drift.md" line="0"></spec>
     <spec id="cli.marker_example" hash="6a2b445cf00e3e81775074abd18258bb3ee285aa" filepath="cli/cli.drift.md" line="0"></spec>
@@ -51,7 +51,7 @@
     <spec id="cli.skill_marker_placement" hash="9dc7dbc4387a453eed6bb9cfb55b1ac64c6bc25a" filepath="cli/cli.drift.md" line="0"></spec>
     <spec id="cli.skill_no_bypass" hash="6c77008d6f9fb77e21687955964037f5996b5706" filepath="cli/cli.drift.md" line="0"></spec>
     <spec id="cli.spec_audit_pattern" hash="762bd4c4d59ed70909c52ff4c993688841e7024d" filepath="cli/cli.drift.md" line="0"></spec>
-    <spec id="cli.status_and_check" hash="3f4778d739246ef17c4624a4bc2c3f6319dd1dc9" filepath="cli/cli.drift.md" line="0"></spec>
+    <spec id="cli.status_and_check" hash="29a7c3a225a07fcc46442492314a6e8c70189de3" filepath="cli/cli.drift.md" line="0"></spec>
     <spec id="cli.todo_alignment_vs_correctness" hash="530c421f4b9d8cb0970eba61070ff44963aa5ff2" filepath="cli/cli.drift.md" line="0"></spec>
     <spec id="cli.tree_command" hash="6351d2f62f6bd0fd03e9c548d3a243c5ec676507" filepath="cli/cli.drift.md" line="0"></spec>
     <spec id="cli.unknown_flag_rejection" hash="3deaaea6b3ae820cbfd3f2fc9d04405e47509c44" filepath="cli/cli.drift.md" line="0"></spec>
@@ -155,12 +155,12 @@
     <spec id="open_source_tools_drift.developer_persona" hash="952004bd77845d666f526f5005281cdd0083ca42" filepath="business/goals/build_open_source_tools/drift/open_source_tools.drift.md" line="0"></spec>
     <spec id="open_source_tools_drift.dual_audience_constraint" hash="f7822ee1e74aeeecf3735a881679e25bb99e4834" filepath="business/goals/build_open_source_tools/drift/open_source_tools.drift.md" line="0"></spec>
     <spec id="open_source_tools_drift.llm_agent_persona" hash="eadebbbac1d632924bdd7a9ff2dd8b0b6722c226" filepath="business/goals/build_open_source_tools/drift/open_source_tools.drift.md" line="0"></spec>
-    <spec id="open_source_tools_drift.purpose" hash="466bcda61ef137bc6fe2c814bd6fed1e102d3e87" filepath="business/goals/build_open_source_tools/drift/open_source_tools.drift.md" line="0"></spec>
+    <spec id="open_source_tools_drift.purpose" hash="a5004d5204143e518dbc27f22f6763971800063d" filepath="business/goals/build_open_source_tools/drift/open_source_tools.drift.md" line="0"></spec>
     <spec id="open_source_tools_drift.spec_code_sync_model" hash="d741aa194d3845285008f4eb962a6463b1d523c2" filepath="business/goals/build_open_source_tools/drift/open_source_tools.drift.md" line="0"></spec>
     <spec id="orch.accept_closure" hash="353c8bf46913e3c377b1ad5051f6d25f02678094" filepath="orchestrator/orchestrator.drift.md" line="0"></spec>
     <spec id="orch.change_summary" hash="d50021146a6ce657b49bb8d96cbaa9019f78259b" filepath="orchestrator/orchestrator.drift.md" line="0"></spec>
     <spec id="orch.coverage_report" hash="015916622208d0b2f24601653003ceb6d341db3e" filepath="orchestrator/orchestrator.drift.md" line="0"></spec>
-    <spec id="orch.diff_all" hash="63c682bd30573dcb463cf42a0d001779a7b7dcdf" filepath="orchestrator/orchestrator.drift.md" line="0"></spec>
+    <spec id="orch.diff_all" hash="71aa4136a960c2574c5b8245c76a96c9cfad25d3" filepath="orchestrator/orchestrator.drift.md" line="0"></spec>
     <spec id="orch.diff_closure" hash="86a325b7d7e23d825032501692ecf9adf56cedc9" filepath="orchestrator/orchestrator.drift.md" line="0"></spec>
     <spec id="orch.diff_types" hash="b443a2b4a4e3e094b43366eeba5da5d7811465fe" filepath="orchestrator/orchestrator.drift.md" line="0"></spec>
     <spec id="orch.error_sentinels" hash="79bd32366837c4bce2964fc654f306924b7b199b" filepath="orchestrator/orchestrator.drift.md" line="0"></spec>
@@ -447,7 +447,7 @@
     <marker id="opkg" hash="a975e1ea3d2c35927fa5e4d5fb02b949b4735a7e" filepath="cli/output/result.go" line="19" endline="28"></marker>
     <marker id="oplain" hash="2e5e21f76cb7272dd394fcaf802be967ead46b2b" filepath="cli/output/plain.go" line="14" endline="170"></marker>
     <marker id="opres" hash="858d9d668f0ec9ed0062befac818d73d433fcd49" filepath="cli/output/presenter.go" line="3" endline="53"></marker>
-    <marker id="opstatus" hash="0f070df1aad3e7a952da91bd19f3bb13401aee2e" filepath="cli/output/plain.go" line="312" endline="827"></marker>
+    <marker id="opstatus" hash="324a6af7784de6fe4d4e90b0feccafa8ac05d495" filepath="cli/output/plain.go" line="312" endline="827"></marker>
     <marker id="oreg" hash="2e9371eb960b488513f982800f4ea3caa9a5fe55" filepath="cli/registry.go" line="10" endline="45"></marker>
     <marker id="ores" hash="aabbce46879f62061c1c269d9ef5b05587194705" filepath="cli/output/result.go" line="30" endline="199"></marker>
     <marker id="orest" hash="73bb1918c430ebd82f77b42ce38460fbb36c1932" filepath="orchestrator/orchestrator.go" line="180" endline="383"></marker>

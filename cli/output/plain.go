@@ -637,8 +637,8 @@ func statusClosure(r StatusResult) string {
 		fmt.Fprintf(&b, "  %s -> %s\n", refOf(e.From), refOf(e.To))
 	}
 	// The Events block lists exactly what the accept applies, including an
-	// edge whose far end is not a member of the closure. See Finding 3 in
-	// PLAN.md and cli.status_and_check.
+	// edge whose far end is not a member of the closure. See
+	// cli.status_and_check.
 	b.WriteString("Events:\n")
 	for _, ev := range c.Events {
 		fmt.Fprintf(&b, "  %s\n", eventLine(ev))

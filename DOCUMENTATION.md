@@ -237,4 +237,3 @@ Drift cannot track itself, it cannot track anything.
 
 - `drift skill` — the full guide for LLM agents.
 - `AGENTS.md` — the agent workflow summary.
-- `PLAN.md` — the design history for the closure model.

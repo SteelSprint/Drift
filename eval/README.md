@@ -41,7 +41,7 @@ go run ./eval --dry-run "build a TODO app"
 ## The feedback loop
 
 - **Subject → Judge**: `self-debrief.md` — the end-user LLM's direct feedback (what worked, what confused them, errors, missing docs, suggestions).
-- **Judge → Tool authors**: `report.md` section 3 — prioritized tool-improvement recommendations. These get triaged into `PLAN.md`.
+- **Judge → Tool authors**: `report.md` section 3 — prioritized tool-improvement recommendations. These get triaged into the project backlog.
 
 ## Run artifacts
 

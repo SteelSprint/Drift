@@ -1,8 +1,7 @@
 // Unit tests for ParseDeclarations, the Drift 2.0 declaration parser
 // (scanner/lines.drift.md). The parser is a pure function over bytes, so
 // these tests need no files, except the 1.x hash comparison, which calls
-// the 1.x parser on a temp file. Scanner integration is step 4 of PLAN.md
-// and is not covered here.
+// the 1.x parser on a temp file. Scanner integration is not covered here.
 package scanner
 
 import (

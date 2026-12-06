@@ -1,3 +1,5 @@
+# d~start(+cinstps, :ci.local_tooling)
+
 # install.ps1 — PowerShell installer for drift (Windows).
 #
 # Usage (from PowerShell):
@@ -152,3 +154,4 @@ try {
         Remove-Item $Tmp -Recurse -Force -ErrorAction SilentlyContinue
     }
 }
+# d~end(+cinstps)

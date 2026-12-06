@@ -24,3 +24,9 @@ node_modules/
 
 # Exclude drift state directory
 .drift/
+
+# Exclude historical notes and tooling config (prose/config, not specs)
+observations/
+.agents/
+.devcontainer/
+LICENSE

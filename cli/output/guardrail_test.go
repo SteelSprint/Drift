@@ -10,8 +10,7 @@ import (
 // stripANSI removes SGR escape sequences (ESC [ ... m). The guardrail
 // property (output.guardrail_property) says stripping Color output must
 // equal Plain output byte-for-byte — this helper is the enforcement tool
-// the spec names. See AUDIT_FINDINGS.md A1: the tests promised by
-// output_impl.guardrail_test never existed; this file adds them.
+// the spec names.
 var ansiRe = regexp.MustCompile(`\x1b\[[0-9;]*m`)
 
 func stripANSI(s string) string { return ansiRe.ReplaceAllString(s, "") }
@@ -30,8 +29,7 @@ func assertGuardrail(t *testing.T, name string, r Result) {
 
 // TestGuardrail_ChangeSummary: node + edge change summaries (all three node
 // kinds) must strip-equal across presenters. Regression: Plain padded kinds
-// to width 8 (%-8s), Color did not — stripped outputs differed by spaces
-// (AUDIT_FINDINGS.md A1).
+// to width 8 (%-8s), Color did not — stripped outputs differed by spaces.
 func TestGuardrail_ChangeSummary(t *testing.T) {
 	r := ChangeSummaryResult{
 		Message: "Closure a1b2c3d4 resolved.",

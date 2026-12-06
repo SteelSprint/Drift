@@ -1,3 +1,5 @@
+# d~start(+crelease, :ci.release_on_tag)
+
 #!/usr/bin/env bash
 # release.sh — build cross-platform drift binaries + archives + checksums.
 #
@@ -74,3 +76,4 @@ ls -1 "$OUT"
 echo
 echo "Checksums:"
 cat "$OUT/checksums.txt"
+# d~end(+crelease)

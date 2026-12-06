@@ -7,6 +7,7 @@
     <spec id="business_goals.create_best_practices" hash="f898b0cd49f633a0b5fc82ab8a765ecfcf5d9afd" filepath="business/goals/goals.drift.md" line="0"></spec>
     <spec id="business_goals.explore_and_discover" hash="871752e488d8dddeff726d9e41fcf8f53fc19700" filepath="business/goals/goals.drift.md" line="0"></spec>
     <spec id="business_goals.premise" hash="4ab3f27a43f155d0560b15405e0ea570a62c3b51" filepath="business/goals/goals.drift.md" line="0"></spec>
+    <spec id="ci.local_tooling" hash="af0ea61bc935991dfdc76b393065d0e85abddf20" filepath=".github/ci.drift.md" line="0"></spec>
     <spec id="ci.manual_build" hash="43c6225f333c9d2e79a62b4965343b999b854494" filepath=".github/ci.drift.md" line="0"></spec>
     <spec id="ci.release_on_tag" hash="b61f7c6a77e0748eceacd5ef87b3d36d50c6ba82" filepath=".github/ci.drift.md" line="0"></spec>
     <spec id="ci.release_snapshot" hash="7bb100f7e1b47a9b75efc1ffcb1408be270e42a6" filepath=".github/ci.drift.md" line="0"></spec>
@@ -199,7 +200,7 @@
     <spec id="output.version_in_dispatch" hash="680afcb5702e316862576414baa4b576ec4d20d3" filepath="cli/output/output.drift.md" line="0"></spec>
     <spec id="output_impl.color_presenter" hash="d8dca1f9d8f0eee76b9479bd50543ee84cb62dce" filepath="cli/output/output_impl.drift.md" line="0"></spec>
     <spec id="output_impl.command_interface_impl" hash="d9ffc0b6e3324477d09fd689882091ef2a1003fa" filepath="cli/output/output_impl.drift.md" line="0"></spec>
-    <spec id="output_impl.guardrail_test" hash="08b75f051f6514257707c0fe801450570e53ca28" filepath="cli/output/output_impl.drift.md" line="0"></spec>
+    <spec id="output_impl.guardrail_test" hash="d79c4bb9029b4c6bdac70371c9dc2c107c68de8f" filepath="cli/output/output_impl.drift.md" line="0"></spec>
     <spec id="output_impl.help_generator" hash="740c77c7b6aefef08026be5ac38273c0325fa386" filepath="cli/output/output_impl.drift.md" line="0"></spec>
     <spec id="output_impl.id_predicates" hash="8ad3b5c97d08d18defe2ab427f08e5149d47e48d" filepath="cli/output/output_impl.drift.md" line="0"></spec>
     <spec id="output_impl.json_presenter" hash="70aab7f1be23e36beac1b65f3e68b827b14be309" filepath="cli/output/output_impl.drift.md" line="0"></spec>
@@ -322,7 +323,10 @@
     <marker id="cinit" hash="56ac8dc703218057b98a4cbdc851f8b1e9a48d5f" filepath="cli/commands/helpers.go" line="15" endline="49"></marker>
     <marker id="cinitcmd" hash="1bcc85bad050f0abc5b4236c74c55c6760d40082" filepath="cli/commands/init.go" line="11" endline="65"></marker>
     <marker id="cinspect" hash="6efeaad9e42d451458efd42cffedee135cc95e62" filepath="cli/commands/inspect.go" line="8" endline="57"></marker>
+    <marker id="cinstps" hash="3e5601359e1a206a769e847e938dc8b7b1172e8a" filepath="scripts/install.ps1" line="1" endline="157"></marker>
+    <marker id="cinstsh" hash="98293d5b09d8ad90f5b34951a80ed310a98e18a8" filepath="scripts/install.sh" line="1" endline="250"></marker>
     <marker id="clinks" hash="be7df39ffd70546a93be041a0c7799c6d3a495e3" filepath="core/core.go" line="482" endline="496"></marker>
+    <marker id="cmake" hash="bde7947e8bf20dcbb0ebf6340502cf84dab63a41" filepath="Makefile" line="1" endline="47"></marker>
     <marker id="cmark" hash="3402b0cebab9964e4e26b0c07424ac4c508e52bf" filepath="cli/commands/mark.go" line="12" endline="102"></marker>
     <marker id="cnbr" hash="610f1888e96f354bc865a4505941f59cdb9b05d3" filepath="core/core.go" line="1127" endline="1149"></marker>
     <marker id="cnobulk" hash="e194f811b454ebc2e265162d1b108f2bc6694a61" filepath="cli/commands/accept.go" line="35" endline="76"></marker>
@@ -330,6 +334,7 @@
     <marker id="cposargs" hash="15359e16305a2ae0e09f53dfc097e7c0ac36cd83" filepath="cli/cli.go" line="280" endline="310"></marker>
     <marker id="crefs" hash="fa371543a9b474427663866e90900c23bbb41586" filepath="ref/refs.go" line="9" endline="127"></marker>
     <marker id="crefs_hash" hash="0b29d31b05ab336421d3ae6d9affb955070ea75e" filepath="ref/refs.go" line="129" endline="149"></marker>
+    <marker id="crelease" hash="8dd9337f06d7a5c36eb78a8055983a062583776f" filepath="scripts/release.sh" line="1" endline="79"></marker>
     <marker id="crename" hash="1d9b26a5a66de085eda90b3ae7cf5ace2a00fa3c" filepath="cli/commands/rename.go" line="17" endline="394"></marker>
     <marker id="crfmt" hash="08b63481040325e9c4da762366371417e3635b56" filepath="cli/commands/accept.go" line="17" endline="79"></marker>
     <marker id="crfv" hash="4b0e69aea3f710400086b92c76469daa384e5b31" filepath="core/core.go" line="205" endline="304"></marker>
@@ -389,6 +394,7 @@
     <marker id="frrec" hash="2a1f7668b125d9b46918d0badcb2e568cf9f058a" filepath="cli/commands/friction.go" line="85" endline="116"></marker>
     <marker id="fshape" hash="0ead38c40313c9fd3c21cb03e999841d50aa375d" filepath="cli/commands/friction.go" line="35" endline="43"></marker>
     <marker id="fsysu" hash="ab1597b9299a1dcbe1a9f57c265ce9d0a21ab067" filepath="internal/fileio/fileio_unix.go" line="11" endline="36"></marker>
+    <marker id="fsysw" hash="323f52294ba947e90676e409d55f4bdf7fbc9a1d" filepath="internal/fileio/fileio_windows.go" line="15" endline="64"></marker>
     <marker id="fwrite" hash="23e412b7d33357783cd23278468e1dee79fd0ea1" filepath="internal/fileio/fileio.go" line="179" endline="209"></marker>
     <marker id="ibuild" hash="5a3b758178f092765ab2adb953b81ae1a7d54dc7" filepath="internal/comment/comment.go" line="91" endline="136"></marker>
     <marker id="icomment" hash="1fbcea5e6e1aab5124949996d57a496183f34067" filepath="internal/comment/comment.go" line="12" endline="89"></marker>
@@ -477,7 +483,7 @@
     <marker id="pinned_dependencies" hash="35a6df40182b78fa4bffd882d7152a3d18a5971e" filepath="go.mod" line="5" endline="10"></marker>
     <marker id="pload" hash="1b9880e1a6d7c199775cb51a127b50e171bf4047" filepath="statestore/pin_file.go" line="103" endline="157"></marker>
     <marker id="pnope" hash="971c8527ce0cb203a3a7b888975ab99c37d0caf8" filepath="statestore/pin_file.go" line="15" endline="23"></marker>
-    <marker id="portable_binary" hash="d7d762c511419505dca201f47bec77003e29b95e" filepath="scripts/release.sh" line="41" endline="57"></marker>
+    <marker id="portable_binary" hash="d7d762c511419505dca201f47bec77003e29b95e" filepath="scripts/release.sh" line="43" endline="59"></marker>
     <marker id="psave" hash="4fa13ceee73688353594ee33cfdfe1ff0eb148aa" filepath="statestore/pin_file.go" line="159" endline="219"></marker>
     <marker id="pshape" hash="86115357949532e395bda603c712c0d9cd5a2e34" filepath="statestore/pin_file.go" line="25" endline="55"></marker>
     <marker id="pval" hash="3a273eaa0f137972b194ac6b83632606152c2e23" filepath="statestore/pin_file.go" line="221" endline="253"></marker>
@@ -552,6 +558,7 @@
     <edge from="chelpcmd" to="cli.command_meta"></edge>
     <edge from="chelpcmd" to="cli.help"></edge>
     <edge from="chelptxt" to="cli.help"></edge>
+    <edge from="ci.local_tooling" to="ci.release_on_tag"></edge>
     <edge from="ci.manual_build" to="ci.release_on_tag"></edge>
     <edge from="ci_manual_build" to="ci.manual_build"></edge>
     <edge from="ci_release_on_tag" to="ci.release_on_tag"></edge>
@@ -563,6 +570,8 @@
     <edge from="cinitcmd" to="cli.init_template"></edge>
     <edge from="cinspect" to="cli.command_meta"></edge>
     <edge from="cinspect" to="cli.inspect_command"></edge>
+    <edge from="cinstps" to="ci.local_tooling"></edge>
+    <edge from="cinstsh" to="ci.local_tooling"></edge>
     <edge from="cli.accept_friction_block" to="principles.state_the_goal"></edge>
     <edge from="cli.accept_review_gate" to="cli.accept_format"></edge>
     <edge from="cli.accept_review_gate" to="cli.accept_friction_block"></edge>
@@ -619,6 +628,7 @@
     <edge from="cli.verbosity" to="cli.dispatch"></edge>
     <edge from="cli.verbosity" to="core.closure_neighbourhood"></edge>
     <edge from="clinks" to="links.link_edges"></edge>
+    <edge from="cmake" to="ci.local_tooling"></edge>
     <edge from="cmark" to="cli.command_meta"></edge>
     <edge from="cmark" to="cli.mark_command"></edge>
     <edge from="cnbr" to="core.closure_neighbourhood"></edge>
@@ -635,6 +645,7 @@
     <edge from="cposargs" to="cli.argument_validation"></edge>
     <edge from="crefs" to="cli.references"></edge>
     <edge from="crefs_hash" to="cli.references"></edge>
+    <edge from="crelease" to="ci.release_on_tag"></edge>
     <edge from="crename" to="cli.rename_command"></edge>
     <edge from="crfmt" to="cli.accept_format"></edge>
     <edge from="crfv" to="core.validate"></edge>
@@ -755,6 +766,7 @@
     <edge from="frrec" to="cli.accept_friction_block"></edge>
     <edge from="fshape" to="cli.friction_telemetry_shape"></edge>
     <edge from="fsysu" to="fileio.platform_syscalls"></edge>
+    <edge from="fsysw" to="fileio.platform_syscalls"></edge>
     <edge from="fwrite" to="fileio.write_atomicity"></edge>
     <edge from="ibuild" to="comment.build"></edge>
     <edge from="icomment" to="comment.styles"></edge>

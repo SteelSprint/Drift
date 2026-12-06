@@ -1,3 +1,5 @@
+# d~start(+cinstsh, :ci.local_tooling)
+
 #!/usr/bin/env bash
 # install.sh — curl-able installer for drift.
 #
@@ -245,3 +247,4 @@ else
 	echo
 	echo "Run '${INSTALL_PATH} help' to get started."
 fi
+# d~end(+cinstsh)

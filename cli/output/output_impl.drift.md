@@ -38,7 +38,7 @@ The help text is currently still embedded as cli/help.txt (embedded via go:embed
 
 ## guardrail_test
 
-cli/output/guardrail_test.go holds the spot-check tests: stripANSI(ColorPresenter.X(r)) == PlainPresenter.X(r) for representative Result values (ChangeSummary with all node/edge kinds, CoverageResult with and without a policy Check, Ok/Error/Text/Version), dispatched through the production Render path. The tests and the stripANSI helper exist since the 2026-09 audit (AUDIT_FINDINGS.md A1); before that, the spec claimed tests that did not exist. See output.guardrail_property.
+cli/output/guardrail_test.go holds the spot-check tests: stripANSI(ColorPresenter.X(r)) == PlainPresenter.X(r) for representative Result values (ChangeSummary with all node/edge kinds, CoverageResult with and without a policy Check, Ok/Error/Text/Version), dispatched through the production Render path. The tests and the stripANSI helper exist; before, the spec claimed tests that did not exist. See output.guardrail_property.
 
 ## theme_types
 

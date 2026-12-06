@@ -1,3 +1,5 @@
+# d~start(+cmake, :ci.local_tooling)
+
 .PHONY: build eval gate build-bin
 
 # build-bin compiles the drift binary. The prior ./drift (if any) is staged
@@ -42,3 +44,4 @@ eval: build
 		exit 1; \
 	fi
 	@go run ./eval "$(PROMPT)"
+# d~end(+cmake)

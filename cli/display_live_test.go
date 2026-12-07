@@ -177,7 +177,7 @@ func TestStatus_BlockedClosureNext(t *testing.T) {
 	out, _ := runStatus(t, dir, "status")
 	var blocked string
 	for _, line := range strings.Split(out, "\n") {
-		if strings.Contains(line, "blocked") {
+		if strings.Contains(line, " after ") {
 			blocked = strings.Fields(line)[0]
 		}
 	}

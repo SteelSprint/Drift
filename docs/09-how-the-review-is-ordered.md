@@ -15,16 +15,25 @@ Make two changes at once. Add a new spec `app.done`, and make the existing
 spec `app.delete_todo` cite it. Tell the agent to add the feature, then run
 `drift status`.
 
-`drift status` lists two closures and marks each one:
+`drift status` groups the closures by the order to accept them:
 
 ```
-a1b2c3d4  spec added       :app.done           1 citers, 1 markers  ready
-e5f6a7b8  spec changed     :app.delete_todo    2 citers, 1 markers  blocked: accept a1b2c3d4 first
+2 open closures
+
+ready
+a1b2c3d4  spec added       :app.done           1 citers, 1 markers
+
+blocked by a closure in this review
+e5f6a7b8  spec changed     :app.delete_todo    2 citers, 1 markers  after a1b2c3d4
 ```
 
 - **ready** means the closure waits on no one. You can accept it now.
-- **blocked** means the closure adds a link into a node that another
-  closure adds. Accept the named closure first.
+- **blocked by a closure in this review** means the closure adds a link
+  into a node that another open closure adds. The `after` note names the
+  closure to accept first, and that closure is in the same listing.
+
+The headings appear only when a closure is blocked. When every closure is
+ready, `drift status` prints one flat list, so the common case stays quiet.
 
 ## Accept the foundation first
 
@@ -65,8 +74,9 @@ no one is always ready, so the order never deadlocks.
 **Goal:** Add a new spec and cite it from an existing spec in one change.
 Ask the agent to run `drift status` and accept the closures in order.
 
-**Check:** The first `drift status` marks one closure `blocked` and names
-the prerequisite. The agent accepts the prerequisite first. A final
+**Check:** The first `drift status` puts one closure under the `blocked by
+a closure in this review` heading, and its `after` note names the
+prerequisite. The agent accepts the prerequisite first. A final
 `drift check` prints `PASS`.
 
 <!-- d~end(+docrdo_ex) -->

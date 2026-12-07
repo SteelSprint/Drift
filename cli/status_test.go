@@ -89,8 +89,8 @@ func TestStatus_OneLinePerItem(t *testing.T) {
 
 // TestStatus_ShowsAcceptOrder pins the closure DAG in the listing
 // (core.acceptance_order, cli.status_and_check): a closure whose added link
-// points at a pending spec is marked blocked and names the prerequisite
-// closure; the prerequisite is marked ready.
+// points at a pending spec is blocked and names the prerequisite closure; the
+// prerequisite is ready. The listing groups ready before blocked.
 func TestStatus_ShowsAcceptOrder(t *testing.T) {
 	dir := statusProject(t)
 	runStatus(t, dir, "init")
@@ -110,27 +110,63 @@ func TestStatus_ShowsAcceptOrder(t *testing.T) {
 		t.Fatalf("status: code=%d\n%s", code, out)
 	}
 	var readyLine, blockedLine string
+	readyHead := strings.Index(out, "\nready\n")
+	blockedHead := strings.Index(out, "\nblocked by a closure in this review\n")
+	if readyHead < 0 || blockedHead < 0 {
+		t.Fatalf("want a `ready` heading and a `blocked by a closure in this review` heading:\n%s", out)
+	}
+	if readyHead > blockedHead {
+		t.Fatalf("the ready group must come before the blocked group:\n%s", out)
+	}
 	for _, line := range strings.Split(out, "\n") {
+		i := strings.Index(out, line+"\n")
 		switch {
 		case strings.Contains(line, ":m.d"):
 			readyLine = line
+			if i < readyHead || i > blockedHead {
+				t.Fatalf("m.d must sit under the ready heading:\n%s", out)
+			}
 		case strings.Contains(line, ":m.a"):
 			blockedLine = line
+			if i < blockedHead {
+				t.Fatalf("m.a must sit under the blocked heading:\n%s", out)
+			}
 		}
 	}
 	if readyLine == "" || blockedLine == "" {
 		t.Fatalf("want a closure line for :m.d and :m.a:\n%s", out)
 	}
-	if !strings.Contains(readyLine, "ready") {
-		t.Fatalf("m.d closure must be ready:\n%s", readyLine)
-	}
 	prereq := strings.Fields(readyLine)[0]
-	if !strings.Contains(blockedLine, "blocked") || !strings.Contains(blockedLine, prereq) {
-		t.Fatalf("m.a closure must be blocked by %s:\n%s", prereq, blockedLine)
+	if !strings.Contains(blockedLine, "after "+prereq) {
+		t.Fatalf("m.a closure must name %s after `after`:\n%s", prereq, blockedLine)
+	}
+	if strings.Contains(out, "blocked: accept") {
+		t.Fatalf("the blocked line must not repeat the heading's word `blocked`:\n%s", out)
 	}
 	jout, jcode := cli.RunWithRender([]string{"status", "--json"}, dir, output.JSONPresenter{})
 	if jcode != 0 || !strings.Contains(jout, `"waits_on":["`+prereq+`"]`) {
 		t.Fatalf("status --json must carry waits_on for the blocked closure: code=%d\n%s", jcode, jout)
+	}
+}
+
+// TestStatus_AllReadyIsFlat pins that the headings appear only when a closure
+// is blocked: an all-ready listing stays a flat hash-ordered list, so the
+// common case gains no noise (cli.status_and_check).
+func TestStatus_AllReadyIsFlat(t *testing.T) {
+	dir := statusProject(t)
+	runStatus(t, dir, "init")
+	acceptAllStatus(t, dir)
+	// A body change on an existing marker drifts without adding a link, so
+	// every closure it opens is ready.
+	testutil.WriteCodeFile(t, dir, "code.go", testutil.MarkerStart("ca", "m.a")+"\nfunc a() { changed }\n"+testutil.MarkerEnd("ca")+"\n")
+	out, code := runStatus(t, dir, "status")
+	if code != 0 {
+		t.Fatalf("status: code=%d\n%s", code, out)
+	}
+	for _, line := range strings.Split(out, "\n") {
+		if line == "ready" || line == "blocked by a closure in this review" {
+			t.Fatalf("an all-ready listing must not print group headings:\n%s", out)
+		}
 	}
 }
 

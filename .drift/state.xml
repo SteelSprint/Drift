@@ -52,7 +52,7 @@
     <spec id="cli.skill_marker_placement" hash="9dc7dbc4387a453eed6bb9cfb55b1ac64c6bc25a" filepath="cli/cli.drift.md" line="0"></spec>
     <spec id="cli.skill_no_bypass" hash="6c77008d6f9fb77e21687955964037f5996b5706" filepath="cli/cli.drift.md" line="0"></spec>
     <spec id="cli.spec_audit_pattern" hash="762bd4c4d59ed70909c52ff4c993688841e7024d" filepath="cli/cli.drift.md" line="0"></spec>
-    <spec id="cli.status_and_check" hash="3f4d8e4955c771ee22b83ce2e63722897fd5db8e" filepath="cli/cli.drift.md" line="0"></spec>
+    <spec id="cli.status_and_check" hash="0a4ca620cfdc906420486af8ba00e8c236e0bc60" filepath="cli/cli.drift.md" line="0"></spec>
     <spec id="cli.todo_alignment_vs_correctness" hash="530c421f4b9d8cb0970eba61070ff44963aa5ff2" filepath="cli/cli.drift.md" line="0"></spec>
     <spec id="cli.tree_command" hash="6351d2f62f6bd0fd03e9c548d3a243c5ec676507" filepath="cli/cli.drift.md" line="0"></spec>
     <spec id="cli.unknown_flag_rejection" hash="3deaaea6b3ae820cbfd3f2fc9d04405e47509c44" filepath="cli/cli.drift.md" line="0"></spec>
@@ -370,10 +370,10 @@
     <marker id="docnav6" hash="feb3a1de3ee1986f4237d312615d85d392ad8d01" filepath="docs/06-how-to-refactor-a-module.md" line="103" endline="105"></marker>
     <marker id="docnav7" hash="fcf3e926d3ccd8eb1a7693a88e8cdcbf73fb8a9b" filepath="docs/07-how-to-change-a-spec.md" line="108" endline="110"></marker>
     <marker id="docnav8" hash="c6b2a3b04a43d9cf452306140532899917edc147" filepath="docs/08-how-to-remove-a-feature.md" line="90" endline="92"></marker>
-    <marker id="docnav9" hash="d8fbc0332495be77dd8d4e465482328a6ea6a70b" filepath="docs/09-how-the-review-is-ordered.md" line="76" endline="78"></marker>
+    <marker id="docnav9" hash="d8fbc0332495be77dd8d4e465482328a6ea6a70b" filepath="docs/09-how-the-review-is-ordered.md" line="86" endline="88"></marker>
     <marker id="docnavs" hash="19a8deb569d14a8b6ebcb97b915792006471648f" filepath="docs/index.md" line="59" endline="61"></marker>
-    <marker id="docrdo" hash="f07336dede8449e5d3609cd35a166c8c1bbdfab9" filepath="docs/09-how-the-review-is-ordered.md" line="1" endline="81"></marker>
-    <marker id="docrdo_ex" hash="260e1619fb612882faf447a492d55fbf17f45058" filepath="docs/09-how-the-review-is-ordered.md" line="63" endline="72"></marker>
+    <marker id="docrdo" hash="15c28ca0db324afca55538fa94ced5396d4ba89c" filepath="docs/09-how-the-review-is-ordered.md" line="1" endline="91"></marker>
+    <marker id="docrdo_ex" hash="b999645f9328f9896a2cafad0126bf8b3ebce648" filepath="docs/09-how-the-review-is-ordered.md" line="72" endline="82"></marker>
     <marker id="docrefac" hash="8b7e6ff30dc9b43eddd52a4665dd5856e4e05a26" filepath="docs/06-how-to-refactor-a-module.md" line="1" endline="108"></marker>
     <marker id="docrefac_ex" hash="de2deb60980d2feb47e6754a409dbb2918881c5a" filepath="docs/06-how-to-refactor-a-module.md" line="89" endline="99"></marker>
     <marker id="docrem" hash="1db153412a89fb490c891ef3ab6a7145f7c31f5b" filepath="docs/08-how-to-remove-a-feature.md" line="1" endline="95"></marker>
@@ -442,7 +442,7 @@
     <marker id="ocolstatus" hash="b25b27771669d00eac5901083e14e89482006fff" filepath="cli/output/color.go" line="371" endline="397"></marker>
     <marker id="ocoltree" hash="ab3f99a6e0bd6b971824558f1f41c433a1c1e66f" filepath="cli/output/color.go" line="414" endline="420"></marker>
     <marker id="ocomp" hash="5d92f54b609adfb9f8f4f02be584f796211e1b50" filepath="cli/output/complete.go" line="19" endline="146"></marker>
-    <marker id="ocompp" hash="100eda235dc66deb7407b491ca17c910e5fd7739" filepath="cli/output/plain.go" line="1344" endline="1355"></marker>
+    <marker id="ocompp" hash="100eda235dc66deb7407b491ca17c910e5fd7739" filepath="cli/output/plain.go" line="1383" endline="1394"></marker>
     <marker id="ocov" hash="11684fde134ade5bed7bc1df0ff54d36856f4c01" filepath="orchestrator/coverage.go" line="13" endline="237"></marker>
     <marker id="ocovrows" hash="3f53a193148fb9511687bab8a425734d3b5774da" filepath="cli/output/coverage_rows.go" line="12" endline="132"></marker>
     <marker id="ocpcov" hash="92fa63c006c0eef6e8e45607631f3d0cc98c7928" filepath="cli/output/color.go" line="288" endline="369"></marker>
@@ -463,11 +463,11 @@
     <marker id="olookup" hash="4dc32865345b15783ec0f4726993afac7e2e6ff4" filepath="orchestrator/orchestrator.go" line="385" endline="404"></marker>
     <marker id="opalette" hash="8280f83e9c51059b2dd9783848316a89d90a962f" filepath="cli/output/themes.go" line="3" endline="36"></marker>
     <marker id="opcov" hash="79b3ae3d44c65c60438444a695c294a89a9aae26" filepath="cli/output/plain.go" line="234" endline="310"></marker>
-    <marker id="opinspect" hash="d6ca4e3af259846ab2532f7cb44bfec7f36d7805" filepath="cli/output/plain.go" line="881" endline="1260"></marker>
+    <marker id="opinspect" hash="d6ca4e3af259846ab2532f7cb44bfec7f36d7805" filepath="cli/output/plain.go" line="920" endline="1299"></marker>
     <marker id="opkg" hash="a975e1ea3d2c35927fa5e4d5fb02b949b4735a7e" filepath="cli/output/result.go" line="19" endline="28"></marker>
     <marker id="oplain" hash="2e5e21f76cb7272dd394fcaf802be967ead46b2b" filepath="cli/output/plain.go" line="14" endline="170"></marker>
     <marker id="opres" hash="858d9d668f0ec9ed0062befac818d73d433fcd49" filepath="cli/output/presenter.go" line="3" endline="53"></marker>
-    <marker id="opstatus" hash="7f1d4ea51a328ab7eb028b6875928f142435fa0f" filepath="cli/output/plain.go" line="312" endline="841"></marker>
+    <marker id="opstatus" hash="ae1bd4500007c4f0a52dc933308c726fa4912504" filepath="cli/output/plain.go" line="312" endline="880"></marker>
     <marker id="oreg" hash="2e9371eb960b488513f982800f4ea3caa9a5fe55" filepath="cli/registry.go" line="10" endline="45"></marker>
     <marker id="ores" hash="aabbce46879f62061c1c269d9ef5b05587194705" filepath="cli/output/result.go" line="30" endline="199"></marker>
     <marker id="orest" hash="73bb1918c430ebd82f77b42ce38460fbb36c1932" filepath="orchestrator/orchestrator.go" line="180" endline="383"></marker>
@@ -478,7 +478,7 @@
     <marker id="otheme" hash="dcaaeea8d4f06315a13e188977e439ce3943b6eb" filepath="cli/output/theme.go" line="5" endline="68"></marker>
     <marker id="otodo" hash="9e3e9cb68efb37041aec706c3364e8add477a4b9" filepath="orchestrator/orchestrator.go" line="139" endline="178"></marker>
     <marker id="otok" hash="75ff56f4159ab27ebdf94c578daf316b581614b1" filepath="cli/output/tokenize.go" line="5" endline="193"></marker>
-    <marker id="otree" hash="d5b04b173047b98bf8e797159169d0709418ebf7" filepath="cli/output/plain.go" line="1262" endline="1342"></marker>
+    <marker id="otree" hash="d5b04b173047b98bf8e797159169d0709418ebf7" filepath="cli/output/plain.go" line="1301" endline="1381"></marker>
     <marker id="otreebuild" hash="f5c0580dc715be463f4a307d64a7ebaa8d4707dd" filepath="cli/output/build.go" line="172" endline="360"></marker>
     <marker id="otty" hash="026a0c9aa1d3bdceb6ad8332c9ad70a86d1c3cf5" filepath="cli/output/tty.go" line="10" endline="71"></marker>
     <marker id="otypes" hash="52e1a206f5c7ea4dd55f50a5a2600abdcd17dc87" filepath="orchestrator/orchestrator.go" line="45" endline="93"></marker>

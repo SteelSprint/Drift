@@ -475,9 +475,22 @@ func (p PlainPresenter) Status(r StatusResult) string {
 	}
 	var b strings.Builder
 	b.WriteString(summaryLine(r.State) + "\n")
-	for _, c := range r.State.Closures {
-		id := seedOf(&c)
-		fmt.Fprintf(&b, "%s  %s %-11s %-20s %d citers, %d markers  %s\n", c.Hash, kindWord(id), eventWord(c.Events[0].Kind), refOf(id), len(c.Nodes)-1, countMarkers(c), acceptOrderWord(c))
+	ready, blocked := statusClosureGroups(r.State.Closures)
+	if len(blocked) == 0 {
+		for _, c := range ready {
+			b.WriteString(closureListLine(c) + "\n")
+		}
+	} else {
+		if len(ready) > 0 {
+			b.WriteString("\nready\n")
+			for _, c := range ready {
+				b.WriteString(closureListLine(c) + "\n")
+			}
+		}
+		b.WriteString("\nblocked by a closure in this review\n")
+		for _, c := range blocked {
+			b.WriteString(closureListLine(c) + "\n")
+		}
 	}
 	for _, id := range unlinkedMarkerIDs(r.State) {
 		fmt.Fprintf(&b, "          unlinked marker  +%-20s %s\n", id, markerLocation(r.State, id))
@@ -562,13 +575,39 @@ func min(a, b int) int {
 	return b
 }
 
-// acceptOrderWord marks a closure ready or blocked in the status listing. A
-// blocked closure names the closures it waits on. See core.acceptance_order.
-func acceptOrderWord(c core.Closure) string {
+// acceptAfterWord names the closures a blocked closure waits on, as
+// "after <hash>, <hash>". It is empty for a ready closure, because the group
+// heading already says the group is ready. See core.acceptance_order.
+func acceptAfterWord(c core.Closure) string {
 	if len(c.WaitsOn) == 0 {
-		return "ready"
+		return ""
 	}
-	return "blocked: accept " + strings.Join(c.WaitsOn, ", ") + " first"
+	return "after " + strings.Join(c.WaitsOn, ", ")
+}
+
+// statusClosureGroups splits the closures by acceptance order, ready first.
+// Hash order holds inside each group, so the listing stays deterministic.
+func statusClosureGroups(closures []core.Closure) (ready, blocked []core.Closure) {
+	for _, c := range closures {
+		if len(c.WaitsOn) == 0 {
+			ready = append(ready, c)
+			continue
+		}
+		blocked = append(blocked, c)
+	}
+	return ready, blocked
+}
+
+// closureListLine renders one closure of the status listing: the hash, the
+// kind and event of the seed, the seed reference, the counts, and the
+// acceptance-order note.
+func closureListLine(c core.Closure) string {
+	id := seedOf(&c)
+	s := fmt.Sprintf("%s  %s %-11s %-20s %d citers, %d markers", c.Hash, kindWord(id), eventWord(c.Events[0].Kind), refOf(id), len(c.Nodes)-1, countMarkers(c))
+	if after := acceptAfterWord(c); after != "" {
+		s += "  " + after
+	}
+	return s
 }
 
 // kindWord returns "spec" or "marker" for the kind of a node ID.

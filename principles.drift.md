@@ -2,7 +2,7 @@
 
 ## friction
 
-Drift intentionally provides no bulk accept. Every drifted edge must be individually reviewed and explicitly resolved. This friction is the core mechanism, not a limitation. A bulk accept would let an LLM blindly mark everything as reviewed without reviewing. The intended workflow (status, inspect, accept one edge at a time) forces attention at each edge. Removing this friction would make drift useless as a spec-code sync tool. See cli.no_bulk_accept for the CLI structural enforcement (one closure per invocation, no --all flag) and cli.accept_friction_block for the runtime rate-limit layer (blocks the 4th accept within any 30-second window unless `--dangerously-override-friction` is passed).
+Drift intentionally provides no bulk accept. Every drifted edge must be individually reviewed and explicitly resolved. This friction is the core mechanism, not a limitation. A bulk accept would let an LLM blindly mark everything as reviewed without reviewing. The intended workflow (status, inspect, accept one edge at a time) forces attention at each edge. Removing this friction would make drift useless as a spec-code sync tool. See cli.no_bulk_accept for the CLI structural enforcement (one closure per invocation, no --all flag) and cli.accept_friction_block for the runtime rate-limit layer (blocks a rapid burst of accepts unless `--dangerously-override-friction` is passed). The rate limit states its rule in its spec, not in its error message: a message that names the count and the window turns the guard into the goal, so the reader paces the guard and skips the review. See state_the_goal.
 
 ## state_the_goal
 
@@ -159,6 +159,26 @@ one catches what the others miss. A wrong change must fail loudly, because a
 silent one is the mistake that reaches production. Where two designs are
 possible, prefer the one where the unsafe path cannot be reached over the one
 where the writer must remember to avoid it.
+
+## workflow_neutral
+
+Drift does not prescribe a workflow. A human-in-the-loop workflow and a fully
+autonomous workflow are both valid uses of Drift. Drift reports closures,
+diffs, and review tokens. It does not decide who reviews a closure, how often a
+review happens, or whether a person is present. A message that tells a reader to
+ask a person imposes a manual workflow on a user who chose an autonomous one,
+and a message that assumes autonomy imposes it on a user who chose to stay in
+the loop. Both are defects.
+
+So the tool states the goal and the evidence, and the operator chooses the
+workflow around the goal. The goal is one rule: a closure is reviewed before it
+is accepted. A loop is one valid way to reach that goal, when each pass reads
+its closure first. The review gate and the friction block pace the accept inside
+that goal. They do not require a person, and they do not forbid a loop.
+
+Mechanism specs that cite this principle: cli.accept_review_gate (the timing
+refusal), cli.accept_friction_block (the rate-limit refusal), cli.skill (the
+guide's loop wording). See also human_oversight_ai_implementer and state_the_goal.
 
 ## human_oversight_ai_implementer
 

@@ -145,10 +145,11 @@ Definition authority: [glossary.citer](./glossary.drift.md#citer).
 ## concept_friction
 
 Overview: Friction is drift's design principle that per-closure review
-cannot be bypassed. There is no bulk accept. A runtime rate-limit blocks
-the 4th accept within any 30-second window. The friction layer enforces
-that each closure receives individual attention — the agent cannot
-blindly dismiss all drift without reviewing each piece.
+cannot be bypassed. There is no bulk accept. A runtime rate limit stops a
+rapid burst of accepts, and its message states the goal rather than the
+numbers, so the reader works the review and not the guard. The friction
+layer enforces that each closure receives individual attention — the agent
+cannot blindly dismiss all drift without reviewing each piece.
 
 Definition authority: [cli.accept_friction_block](./cli/cli.drift.md#accept_friction_block).
 

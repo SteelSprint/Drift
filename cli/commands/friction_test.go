@@ -53,9 +53,9 @@ func TestCheckFriction_PermitsWhenFileMalformed(t *testing.T) {
 func TestCheckFriction_PermitsBelowBurst(t *testing.T) {
 	sess, driftDir := newFrictionSession(t)
 	now := time.Now().Unix()
-	writeFrictionFile(t, driftDir, frictionFile{Resets: []int64{now - 1, now - 2}})
+	writeFrictionFile(t, driftDir, frictionFile{Resets: []int64{now - 1, now - 2, now - 3, now - 4, now - 5, now - 6}})
 	if err := checkFriction(sess); err != nil {
-		t.Fatalf("expected nil for 2 recent resets (< burst=3), got: %v", err)
+		t.Fatalf("expected nil for 6 recent resets (< burst=7), got: %v", err)
 	}
 }
 
@@ -63,7 +63,7 @@ func TestCheckFriction_PermitsWhenStale(t *testing.T) {
 	sess, driftDir := newFrictionSession(t)
 	now := time.Now().Unix()
 	old := now - int64((frictionWindow+5*time.Second)/time.Second)
-	writeFrictionFile(t, driftDir, frictionFile{Resets: []int64{old, old, old, old, old}})
+	writeFrictionFile(t, driftDir, frictionFile{Resets: []int64{old, old, old, old, old, old, old, old}})
 	if err := checkFriction(sess); err != nil {
 		t.Fatalf("expected nil for stale-only timestamps, got: %v", err)
 	}
@@ -72,16 +72,16 @@ func TestCheckFriction_PermitsWhenStale(t *testing.T) {
 func TestCheckFriction_BlocksAtBurst(t *testing.T) {
 	sess, driftDir := newFrictionSession(t)
 	now := time.Now().Unix()
-	writeFrictionFile(t, driftDir, frictionFile{Resets: []int64{now - 1, now - 2, now - 3}})
+	writeFrictionFile(t, driftDir, frictionFile{Resets: []int64{now - 1, now - 2, now - 3, now - 4, now - 5, now - 6, now - 7}})
 	if err := checkFriction(sess); err == nil {
-		t.Fatalf("expected errFrictionBlocked for 3 recent resets, got nil")
+		t.Fatalf("expected errFrictionBlocked for 7 recent resets, got nil")
 	}
 }
 
 func TestCheckFriction_BlockMessageDoesNotAdvertiseOverride(t *testing.T) {
 	sess, driftDir := newFrictionSession(t)
 	now := time.Now().Unix()
-	writeFrictionFile(t, driftDir, frictionFile{Resets: []int64{now - 1, now - 2, now - 3}})
+	writeFrictionFile(t, driftDir, frictionFile{Resets: []int64{now - 1, now - 2, now - 3, now - 4, now - 5, now - 6, now - 7}})
 	err := checkFriction(sess)
 	if err == nil {
 		t.Fatal("expected error, got nil")
@@ -92,8 +92,25 @@ func TestCheckFriction_BlockMessageDoesNotAdvertiseOverride(t *testing.T) {
 			t.Errorf("block message advertises %q (must NOT, per R1): %s", bad, msg)
 		}
 	}
-	if !contains(msg, "friction") {
-		t.Errorf("block message should name the friction principle: %s", msg)
+	for _, want := range []string{"friction", "rubber-stamping", "order of precedence", "instead of sleeping and retrying"} {
+		if !contains(msg, want) {
+			t.Errorf("block message should contain %q: %s", want, msg)
+		}
+	}
+	// The message states the goal, not the guard: no count, no window.
+	// See principles.state_the_goal and cli.accept_friction_block R1.
+	for _, bad := range []string{"7 closures", "30s", "30 second", "rate limit:"} {
+		if contains(msg, bad) {
+			t.Errorf("block message names the guard %q: %s", bad, msg)
+		}
+	}
+	// Workflow neutrality (principles.workflow_neutral): both a human-in-the-loop
+	// and a fully autonomous workflow are valid, so the message names neither as
+	// required and forbids neither.
+	for _, bad := range []string{"tell the user", "ask the user", "ask a human", "consult a person", "do not script", "no loops"} {
+		if contains(msg, bad) {
+			t.Errorf("block message prescribes a workflow via %q: %s", bad, msg)
+		}
 	}
 }
 
@@ -168,7 +185,7 @@ func TestRecordReset_RecoverFromMalformedFile(t *testing.T) {
 func TestCheckFriction_ResetsAfterExceedingThenAging(t *testing.T) {
 	sess, driftDir := newFrictionSession(t)
 	now := time.Now().Unix()
-	writeFrictionFile(t, driftDir, frictionFile{Resets: []int64{now - 1, now - 2, now - 3}})
+	writeFrictionFile(t, driftDir, frictionFile{Resets: []int64{now - 1, now - 2, now - 3, now - 4, now - 5, now - 6, now - 7}})
 	if err := checkFriction(sess); err == nil {
 		t.Fatal("expected block at burst")
 	}
@@ -177,6 +194,10 @@ func TestCheckFriction_ResetsAfterExceedingThenAging(t *testing.T) {
 		now - 35,
 		now - 36,
 		now - 37,
+		now - 38,
+		now - 39,
+		now - 40,
+		now - 41,
 	}})
 	if err := checkFriction(sess); err != nil {
 		t.Errorf("expected nil after aging out, got: %v", err)

@@ -13,8 +13,8 @@
     <spec id="ci.release_snapshot" hash="7bb100f7e1b47a9b75efc1ffcb1408be270e42a6" filepath=".github/ci.drift.md" line="0"></spec>
     <spec id="ci.test_matrix" hash="f8be1656be929b07ff4bd1873a8b32228a4755a7" filepath=".github/ci.drift.md" line="0"></spec>
     <spec id="cli.accept_format" hash="c7602433ec98367e8d7075564a0e57273b2a5e1b" filepath="cli/cli.drift.md" line="0"></spec>
-    <spec id="cli.accept_friction_block" hash="fc0d64dbdc90a4ccabfcfe1afc076958afa648e1" filepath="cli/cli.drift.md" line="0"></spec>
-    <spec id="cli.accept_review_gate" hash="3c39d9efdecb916bd428b2411019a54c92b3ea8e" filepath="cli/cli.drift.md" line="0"></spec>
+    <spec id="cli.accept_friction_block" hash="021397985fd4162c973fd98d06148ee616b434be" filepath="cli/cli.drift.md" line="0"></spec>
+    <spec id="cli.accept_review_gate" hash="6cb7ee9ba2efde4ab99274c5b6b0e6038ba762bb" filepath="cli/cli.drift.md" line="0"></spec>
     <spec id="cli.argument_validation" hash="b93aa81ac55fd4116631bdbc3ba1821279e087e7" filepath="cli/cli.drift.md" line="0"></spec>
     <spec id="cli.command_flag_helpers" hash="67564649035b6d812bb860b8010f7db5a2fe5f9f" filepath="cli/cli.drift.md" line="0"></spec>
     <spec id="cli.command_meta" hash="2f4174285e57e634e7f7a70813b181b5965ab120" filepath="cli/cli.drift.md" line="0"></spec>
@@ -29,8 +29,8 @@
     <spec id="cli.dry_run" hash="438b46db186c463e621bf31a8739ee94402f004c" filepath="cli/cli.drift.md" line="0"></spec>
     <spec id="cli.embedded_assets" hash="76261c222fa2106fd0611d474be2df83868a35d8" filepath="cli/cli.drift.md" line="0"></spec>
     <spec id="cli.flag_stripping_impl" hash="4996e2ae9b933f80469b3d90bc33c8583a2901dc" filepath="cli/cli.drift.md" line="0"></spec>
-    <spec id="cli.friction_constants" hash="fa85692a3338ef200fb205090aa4a14889a716ff" filepath="cli/cli.drift.md" line="0"></spec>
-    <spec id="cli.friction_error_type" hash="790384f7f654879fc629548bf3c58c5edd3ae259" filepath="cli/cli.drift.md" line="0"></spec>
+    <spec id="cli.friction_constants" hash="9ecb8dbe8c220d178fe042607e2aec6dbe7a442e" filepath="cli/cli.drift.md" line="0"></spec>
+    <spec id="cli.friction_error_type" hash="d9ba379092a3803bb3adfd8b97ba50e1736ecbb9" filepath="cli/cli.drift.md" line="0"></spec>
     <spec id="cli.friction_override_constants" hash="33ee0d00931c374de0f9fdcc874230d3c4019115" filepath="cli/cli.drift.md" line="0"></spec>
     <spec id="cli.friction_telemetry_shape" hash="755f6ff0e917639191e3fa9007094e16fddc3e9a" filepath="cli/cli.drift.md" line="0"></spec>
     <spec id="cli.help" hash="675ad861d78f4c0fd445e74b226866847c9242ee" filepath="cli/cli.drift.md" line="0"></spec>
@@ -47,7 +47,7 @@
     <spec id="cli.references" hash="ea4c37de26287372d48ee76b0212557ea95ace65" filepath="cli/cli.drift.md" line="0"></spec>
     <spec id="cli.rename_command" hash="45d1ed94f3bd1c02773181d19074b97258fa2a9f" filepath="cli/cli.drift.md" line="0"></spec>
     <spec id="cli.short_names" hash="c12c99144cba0ae7c07042c5b7541cd761dd6d9e" filepath="cli/cli.drift.md" line="0"></spec>
-    <spec id="cli.skill" hash="692a75068fe51553be5a1c7cd910cf8bfa0a88de" filepath="cli/cli.drift.md" line="0"></spec>
+    <spec id="cli.skill" hash="c38c21ba229d9f30585ca140269a51b126e67c1a" filepath="cli/cli.drift.md" line="0"></spec>
     <spec id="cli.skill_decision_tree" hash="b967714d7ff514bc34c8b5949ba804134c4c99d0" filepath="cli/cli.drift.md" line="0"></spec>
     <spec id="cli.skill_marker_placement" hash="9dc7dbc4387a453eed6bb9cfb55b1ac64c6bc25a" filepath="cli/cli.drift.md" line="0"></spec>
     <spec id="cli.skill_no_bypass" hash="6c77008d6f9fb77e21687955964037f5996b5706" filepath="cli/cli.drift.md" line="0"></spec>
@@ -90,7 +90,7 @@
     <spec id="docs.concept_closure" hash="6fbd43129a22f7bb8e9816e32730007f1019bcba" filepath="docs.drift.md" line="0"></spec>
     <spec id="docs.concept_drift_event" hash="c79c76bc3b6ba5fe73b8482baa734755c5fce118" filepath="docs.drift.md" line="0"></spec>
     <spec id="docs.concept_edge" hash="e44da6ee34311c574f4be701a088ae93bccf2c0a" filepath="docs.drift.md" line="0"></spec>
-    <spec id="docs.concept_friction" hash="4841c54cc71438eceea7ed50ec75341a47c48bde" filepath="docs.drift.md" line="0"></spec>
+    <spec id="docs.concept_friction" hash="fe6fdbb68fd07921c0fa3de1e8d8e2c42c65de8a" filepath="docs.drift.md" line="0"></spec>
     <spec id="docs.concept_marker" hash="44932932bcf141bf198e909ec7c010287b58771a" filepath="docs.drift.md" line="0"></spec>
     <spec id="docs.concept_scan" hash="9506f1e969324091dfa8a0963ef62994858466c7" filepath="docs.drift.md" line="0"></spec>
     <spec id="docs.concept_spec" hash="87495f47115e441a2a13d40dadd8e12943053932" filepath="docs.drift.md" line="0"></spec>
@@ -232,7 +232,7 @@
     <spec id="pinstore.xml_types" hash="27e610d254b8d58b0d5fbc5306020f0b2b0ee5d3" filepath="statestore/statestore.drift.md" line="0"></spec>
     <spec id="principles.ai_writer_safety" hash="4285e33ed28ff00aba36da584d64702481d9b96c" filepath="principles.drift.md" line="0"></spec>
     <spec id="principles.contract" hash="5f6c6ca67181344b5568a9c7dca1c219311a8a4b" filepath="principles.drift.md" line="0"></spec>
-    <spec id="principles.friction" hash="14101a3c92b301cbdf7d7e34b649bdcc29e007aa" filepath="principles.drift.md" line="0"></spec>
+    <spec id="principles.friction" hash="0cfd1d94d1e451de0ada881fda827bf814e1ede9" filepath="principles.drift.md" line="0"></spec>
     <spec id="principles.human_oversight_ai_implementer" hash="44442007082fe06ab96b78634f3b7f29a8990659" filepath="principles.drift.md" line="0"></spec>
     <spec id="principles.human_reader_ai_writer" hash="ca4a9c285141a849c6796349366e4c396375eed5" filepath="principles.drift.md" line="0"></spec>
     <spec id="principles.intent" hash="df0da5e827d1641942a54303055b323d1a45fbd5" filepath="principles.drift.md" line="0"></spec>
@@ -248,6 +248,7 @@
     <spec id="principles.self_hosting" hash="63d8d5a9a08e8d1caa9989a35c0fb81b484ba555" filepath="principles.drift.md" line="0"></spec>
     <spec id="principles.specs_are_truth" hash="d5aa079a19d08e8eb93a8057e297cb16e1822240" filepath="principles.drift.md" line="0"></spec>
     <spec id="principles.state_the_goal" hash="602f4b726da5144702cba9aeb9b206b25eb86553" filepath="principles.drift.md" line="0"></spec>
+    <spec id="principles.workflow_neutral" hash="5664738eb92507e45dedbe7e5da0ecfecad1f7eb" filepath="principles.drift.md" line="0"></spec>
     <spec id="scan2.links" hash="e2eb1069c8d027c8c82ec41e6eaee984f863ce93" filepath="scanner/v2.drift.md" line="0"></spec>
     <spec id="scan2.markers" hash="39d536f38f6d2b60eb571558dc417d71c6a6d728" filepath="scanner/v2.drift.md" line="0"></spec>
     <spec id="scan2.one_x" hash="9a4d7d8abab955572075e551839b7ea2af3f43e6" filepath="scanner/v2.drift.md" line="0"></spec>
@@ -294,7 +295,7 @@
     <spec id="writing.specs_describe_current_state" hash="db6dd98b337447603b782f8927398c998d888633" filepath="writing/writing.drift.md" line="0"></spec>
   </specs>
   <markers>
-    <marker id="auth_login" hash="7de210fca1d1eb940233d8a64b3e5bfac218e56f" filepath="cli/skill.md" line="183" endline="193"></marker>
+    <marker id="auth_login" hash="7de210fca1d1eb940233d8a64b3e5bfac218e56f" filepath="cli/skill.md" line="190" endline="200"></marker>
     <marker id="cargparse" hash="083fe4cb477aede5c506dd0c0b03c89015a91f82" filepath="cli/commands/args.go" line="10" endline="438"></marker>
     <marker id="ccheck" hash="d84fa5c410c981541890fbdb106e2fe0eac92d9a" filepath="cli/commands/status.go" line="83" endline="166"></marker>
     <marker id="ccomp" hash="45966b48a94c5edbfdd13eac14c995a5a635fa75" filepath="cli/commands/complete.go" line="7" endline="35"></marker>
@@ -311,7 +312,7 @@
     <marker id="ceval" hash="c36e578569268292f3692753a88b0c0a1d2942db" filepath="core/core.go" line="347" endline="362"></marker>
     <marker id="cflag" hash="cdb1207fac82035ff46673d2062cea4909bda6c5" filepath="cli/registry.go" line="60" endline="103"></marker>
     <marker id="cflagh" hash="d79863f642ca67a3a924791e73f183739961e97e" filepath="cli/commands/command.go" line="41" endline="64"></marker>
-    <marker id="cgate" hash="f02ca4d6edc48730f9ce7c1648b26e6effc353cf" filepath="cli/commands/accept.go" line="81" endline="130"></marker>
+    <marker id="cgate" hash="1dc1d0d74f7ae6c8fcffb8fdd02990013213b5e3" filepath="cli/commands/accept.go" line="81" endline="130"></marker>
     <marker id="cglobals" hash="29a570cfbe4ffe8d93c024e5d896e92ad5296cf7" filepath="cli/cli.go" line="316" endline="355"></marker>
     <marker id="chelp" hash="6fda30eecb669c2f568349c589b400ce3e8458ce" filepath="cli/registry.go" line="47" endline="58"></marker>
     <marker id="chelpcmd" hash="89866d26af5a55d2f60da570f8295872e7ae60cc" filepath="cli/commands/help.go" line="5" endline="29"></marker>
@@ -343,7 +344,7 @@
     <marker id="crun" hash="c13771e06d87706b58e0015f1837272d0adb0b76" filepath="cli/cli.go" line="31" endline="54"></marker>
     <marker id="cscn" hash="028acbeeae2b06a6508ecc3a008d023e538917f7" filepath="core/core.go" line="306" endline="345"></marker>
     <marker id="cskill" hash="dd249f40a6c747ed68c214d551f26036d7667f49" filepath="cli/commands/skill.go" line="11" endline="26"></marker>
-    <marker id="cskilldoc" hash="4bb3d1142397a8bdbd083d6971c459e89d868962" filepath="cli/skill.md" line="1" endline="755"></marker>
+    <marker id="cskilldoc" hash="0ad3a02b13dc1ac5d985386a1694a94009646bf2" filepath="cli/skill.md" line="1" endline="762"></marker>
     <marker id="cstatus" hash="920b5083c341ba6dacf2587d199e057de0b758b3" filepath="cli/commands/status.go" line="15" endline="81"></marker>
     <marker id="cstrip" hash="209620aad4fd4c799bd45690329af275863fb591" filepath="cli/cli.go" line="312" endline="368"></marker>
     <marker id="ctodo" hash="1ae3d0b8f7c17452a237edf6d03aca3e61bc6965" filepath="core/core.go" line="364" endline="413"></marker>
@@ -388,14 +389,14 @@
     <marker id="docwhy_ex" hash="406a42eb58d205e5c0faa730e7d860e57a17116f" filepath="docs/01-why-drift-exists.md" line="74" endline="83"></marker>
     <marker id="dunif" hash="5c39569c5b1983129739ef8bc610019b3d8119a7" filepath="internal/diff/diff.go" line="5" endline="254"></marker>
     <marker id="fbeg" hash="c5df40b82899df621cd72f0022f0329557e2f0c8" filepath="internal/fileio/fileio.go" line="33" endline="156"></marker>
-    <marker id="fconst" hash="90b88d50ced7f226c84f05cc4de41541d82e5e2d" filepath="cli/commands/friction.go" line="11" endline="20"></marker>
-    <marker id="ferr" hash="1f06f727467340437a310cbc4aaa0a0e69fb6869" filepath="cli/commands/friction.go" line="118" endline="127"></marker>
+    <marker id="fconst" hash="5f88851496a5d5e92c0f70ef94d7face1d43b6be" filepath="cli/commands/friction.go" line="11" endline="20"></marker>
+    <marker id="ferr" hash="b3a31c8cf81f7a3857dcceb1d135498ac65d4374" filepath="cli/commands/friction.go" line="121" endline="130"></marker>
     <marker id="fname" hash="6d261ef8bc01f54c49a552ba117eb30aec06f706" filepath="internal/fileio/fileio.go" line="240" endline="258"></marker>
     <marker id="fover" hash="6d31626180394ac09141401018fac70745ea9708" filepath="cli/commands/friction.go" line="22" endline="33"></marker>
-    <marker id="frblk" hash="bc1c5b02ecf93a90f002babb4bbc529ff9f60a3a" filepath="cli/commands/friction.go" line="45" endline="83"></marker>
+    <marker id="frblk" hash="c33cba4effd3c8511393b3e91ebffeb2b8b9d80d" filepath="cli/commands/friction.go" line="45" endline="86"></marker>
     <marker id="fread" hash="84f545fd60fca987a8fa1979d1584fec3ecf4aab" filepath="internal/fileio/fileio.go" line="158" endline="177"></marker>
     <marker id="fremove" hash="bbc82fda0ab996158f7932a11de8597f81505701" filepath="internal/fileio/fileio.go" line="211" endline="228"></marker>
-    <marker id="frrec" hash="2a1f7668b125d9b46918d0badcb2e568cf9f058a" filepath="cli/commands/friction.go" line="85" endline="116"></marker>
+    <marker id="frrec" hash="2a1f7668b125d9b46918d0badcb2e568cf9f058a" filepath="cli/commands/friction.go" line="88" endline="119"></marker>
     <marker id="fshape" hash="0ead38c40313c9fd3c21cb03e999841d50aa375d" filepath="cli/commands/friction.go" line="35" endline="43"></marker>
     <marker id="fsysu" hash="ab1597b9299a1dcbe1a9f57c265ce9d0a21ab067" filepath="internal/fileio/fileio_unix.go" line="11" endline="36"></marker>
     <marker id="fsysw" hash="323f52294ba947e90676e409d55f4bdf7fbc9a1d" filepath="internal/fileio/fileio_windows.go" line="15" endline="64"></marker>
@@ -503,10 +504,10 @@
     <marker id="signorf" hash="f534fb12b58fb71523e8c8c791da7094281187fe" filepath="scanner/scanner.go" line="811" endline="874"></marker>
     <marker id="simpl" hash="1a3c36d4b4eea2d337f2e7f8c94236c860bdd58c" filepath="scanner/scanner.go" line="364" endline="513"></marker>
     <marker id="sint" hash="5bdc53c594f80e7cc67c1f6a71d75d3bd8180d64" filepath="scanner/scanner.go" line="110" endline="154"></marker>
-    <marker id="skill_architect_specs" hash="8f5b7da8c426df5b21d7729860ce8386afdbad8d" filepath="cli/skill.md" line="138" endline="176"></marker>
-    <marker id="skillaudit" hash="6a2915f95688a69147f35af718efd9245bea018b" filepath="cli/skill.md" line="589" endline="695"></marker>
-    <marker id="skilldt" hash="442afa678b85c4fff5af59fe8814dc46e786e561" filepath="cli/skill.md" line="399" endline="421"></marker>
-    <marker id="skillmp" hash="6d6b8fa00831a8443dd01b6cc0886acc81ff7f3c" filepath="cli/skill.md" line="238" endline="255"></marker>
+    <marker id="skill_architect_specs" hash="8f5b7da8c426df5b21d7729860ce8386afdbad8d" filepath="cli/skill.md" line="145" endline="183"></marker>
+    <marker id="skillaudit" hash="6a2915f95688a69147f35af718efd9245bea018b" filepath="cli/skill.md" line="596" endline="702"></marker>
+    <marker id="skilldt" hash="442afa678b85c4fff5af59fe8814dc46e786e561" filepath="cli/skill.md" line="406" endline="428"></marker>
+    <marker id="skillmp" hash="6d6b8fa00831a8443dd01b6cc0886acc81ff7f3c" filepath="cli/skill.md" line="245" endline="262"></marker>
     <marker id="smark" hash="207df7b527e2a6ea5b6dd7b130d5d787b2f76ee9" filepath="scanner/scanner.go" line="515" endline="645"></marker>
     <marker id="smdload" hash="67109eb09513580a8e3e4570fba264024d6de746" filepath="scanner/scanner.go" line="266" endline="362"></marker>
     <marker id="smdparse" hash="e91e2d331fc95f3a0be2d94ce4e1567d7f4f11c5" filepath="scanner/markdown.go" line="22" endline="644"></marker>
@@ -578,6 +579,7 @@
     <edge from="cinstps" to="ci.local_tooling"></edge>
     <edge from="cinstsh" to="ci.local_tooling"></edge>
     <edge from="cli.accept_friction_block" to="principles.state_the_goal"></edge>
+    <edge from="cli.accept_friction_block" to="principles.workflow_neutral"></edge>
     <edge from="cli.accept_review_gate" to="cli.accept_format"></edge>
     <edge from="cli.accept_review_gate" to="cli.accept_friction_block"></edge>
     <edge from="cli.accept_review_gate" to="cli.prescriptive_error_contract"></edge>
@@ -585,6 +587,7 @@
     <edge from="cli.accept_review_gate" to="cli.verbosity"></edge>
     <edge from="cli.accept_review_gate" to="core.closure_neighbourhood"></edge>
     <edge from="cli.accept_review_gate" to="principles.state_the_goal"></edge>
+    <edge from="cli.accept_review_gate" to="principles.workflow_neutral"></edge>
     <edge from="cli.argument_validation" to="cli.accept_review_gate"></edge>
     <edge from="cli.argument_validation" to="cli.dispatch"></edge>
     <edge from="cli.argument_validation" to="principles.ai_writer_safety"></edge>
@@ -608,6 +611,7 @@
     <edge from="cli.dispatch_lock_modes" to="principles.no_read_side_effects"></edge>
     <edge from="cli.docs_command" to="docspkg.embed"></edge>
     <edge from="cli.dry_run" to="fileio.locking"></edge>
+    <edge from="cli.friction_error_type" to="principles.workflow_neutral"></edge>
     <edge from="cli.help" to="output_impl.help_generator"></edge>
     <edge from="cli.init_template" to="cli.init_import_hint"></edge>
     <edge from="cli.inspect_command" to="model.provenance"></edge>
@@ -619,6 +623,7 @@
     <edge from="cli.skill" to="eval.entry_point"></edge>
     <edge from="cli.skill" to="open_source_tools_drift.spec_code_sync_model"></edge>
     <edge from="cli.skill" to="principles.state_the_goal"></edge>
+    <edge from="cli.skill" to="principles.workflow_neutral"></edge>
     <edge from="cli.skill_no_bypass" to="cli.accept_friction_block"></edge>
     <edge from="cli.skill_no_bypass" to="cli.accept_review_gate"></edge>
     <edge from="cli.skill_no_bypass" to="principles.state_the_goal"></edge>

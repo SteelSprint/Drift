@@ -40,7 +40,7 @@ func TestSkill_ContainsMarkerPlacement(t *testing.T) {
 // from field feedback: directed cycles (LLMs create them by default), the
 // line-endings pinning note (content-addressed hashing + CRLF/LF churn), the
 // 2.0 link form (a parameter of the start declaration), and the
-// review-terms one-closure-per-review rule (no loops/scripts/pipes).
+// review-terms one-closure-per-review rule.
 func TestSkill_ContainsReportedClarifications(t *testing.T) {
 	for _, want := range []string{
 		"## No directed cycles",
@@ -49,11 +49,36 @@ func TestSkill_ContainsReportedClarifications(t *testing.T) {
 		".gitattributes",
 		"A link is a parameter of the `start` declaration",
 		"One closure per review",
-		"Do not script a loop of accepts",
+		"Do not accept a\nclosure you have not read",
 		"Review your own closures",
 	} {
 		if !strings.Contains(cli.SkillContent, want) {
 			t.Fatalf("skill.md missing expected content %q", want)
+		}
+	}
+}
+
+// TestSkill_WorkflowNeutral pins principles.workflow_neutral in the guide: it
+// must not prescribe a human-in-the-loop or an autonomous workflow. A loop is
+// valid when each pass reviews its closure first, so the guide must not ban
+// loops outright.
+func TestSkill_WorkflowNeutral(t *testing.T) {
+	for _, bad := range []string{
+		"Do not script a loop of accepts",
+		"tell the user",
+		"ask the user",
+		"ask a human",
+	} {
+		if strings.Contains(strings.ToLower(cli.SkillContent), strings.ToLower(bad)) {
+			t.Errorf("skill.md must not prescribe a workflow via %q", bad)
+		}
+	}
+	for _, want := range []string{
+		"a person in\nthe loop and a fully autonomous loop are both valid",
+		"when each pass reads its closure first",
+	} {
+		if !strings.Contains(cli.SkillContent, want) {
+			t.Errorf("skill.md must state workflow neutrality %q", want)
 		}
 	}
 }

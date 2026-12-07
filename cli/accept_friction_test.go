@@ -104,11 +104,13 @@ func buildNSpecs(n int) [][2]string {
 	return specs
 }
 
-// TestAcceptFrictionBlock_BlocksFourthReset verifies that the 4th rapid reset
-// is blocked with exit 2 and the message names the friction principle but
+// TestAcceptFrictionBlock_BlocksEighthReset verifies that the 8th rapid reset
+// is blocked with exit 2 and the message names the friction principle,
+// explains why (prevent blind rubber-stamping), states the right workflow in
+// order of precedence, tells the caller to stop rather than sleep/retry, and
 // does NOT advertise the override flag.
-func TestAcceptFrictionBlock_BlocksFourthReset(t *testing.T) {
-	dir, hashes := setupFrictionProject(t, 4)
+func TestAcceptFrictionBlock_BlocksEighthReset(t *testing.T) {
+	dir, hashes := setupFrictionProject(t, 8)
 	run := func(args ...string) (string, int) {
 		return cli.RunWithRender(args, dir, output.PlainPresenter{})
 	}
@@ -116,25 +118,60 @@ func TestAcceptFrictionBlock_BlocksFourthReset(t *testing.T) {
 	for i, h := range hashes {
 		tokens[i] = reviewToken(t, run, h)
 	}
-	// 3 rapid resets: all succeed.
-	for i := 0; i < 3; i++ {
+	// 7 rapid resets: all succeed.
+	for i := 0; i < 7; i++ {
 		if out, code := run("accept", hashes[i], tokens[i]); code != 0 {
 			t.Fatalf("reset %d (hash=%s) expected code 0, got %d\n%s", i, hashes[i], code, out)
 		}
 	}
-	// 4th rapid reset: blocked with exit 2.
-	out, code := run("accept", hashes[3], tokens[3])
+	// 8th rapid reset: blocked with exit 2.
+	out, code := run("accept", hashes[7], tokens[7])
 	if code != 2 {
-		t.Fatalf("expected 4th reset to block with exit 2, got %d\n%s", code, out)
+		t.Fatalf("expected 8th reset to block with exit 2, got %d\n%s", code, out)
 	}
-	if !strings.Contains(out, "friction") {
-		t.Errorf("expected block message to mention friction: %s", out)
+	lower := strings.ToLower(out)
+	for _, want := range []string{
+		"friction",
+		"rubber-stamping",
+		"investigate",
+		"order of precedence",
+		"drift status",
+		"report what remains",
+	} {
+		if !strings.Contains(lower, want) {
+			t.Errorf("expected block message to contain %q:\n%s", want, out)
+		}
 	}
-	if strings.Contains(out, "--dangerously-override-friction") {
-		t.Errorf("block message MUST NOT advertise the override flag (R1): %s", out)
+	// The message states the goal, not the guard: it MUST NOT name the count,
+	// the window, or the bypass flag (see principles.state_the_goal).
+	for _, bad := range []string{
+		"--dangerously-override-friction", "override", "bypass",
+		"7 closures", "30s", "30 second", "30-second", "8th", "rate limit:",
+	} {
+		if strings.Contains(lower, bad) {
+			t.Errorf("block message MUST NOT name %q (state the goal):\n%s", bad, out)
+		}
 	}
-	if strings.Contains(out, "bypass") {
-		t.Errorf("block message MUST NOT mention bypass: %s", out)
+	// Workflow neutrality (principles.workflow_neutral): Drift supports both a
+	// human-in-the-loop and a fully autonomous workflow, so the message must not
+	// require a person, and must not forbid an automated loop.
+	for _, bad := range []string{
+		"tell the user", "ask the user", "ask a human", "consult a person",
+		"tell a person", "human in the loop", "do not script", "no loops",
+	} {
+		if strings.Contains(lower, bad) {
+			t.Errorf("block message MUST NOT prescribe a workflow via %q:\n%s", bad, out)
+		}
+	}
+	help, _ := run("accept", "--help")
+	lowHelp := strings.ToLower(help)
+	for _, bad := range []string{"8th", "30-second", "30s"} {
+		if strings.Contains(lowHelp, bad) {
+			t.Errorf("accept --help MUST NOT name the guard %q:\n%s", bad, help)
+		}
+	}
+	if !strings.Contains(lowHelp, "friction") {
+		t.Errorf("accept --help must still explain the friction override:\n%s", help)
 	}
 }
 
@@ -142,7 +179,7 @@ func TestAcceptFrictionBlock_BlocksFourthReset(t *testing.T) {
 // --dangerously-override-friction bypasses the block, emits a stderr
 // squawk, and populates the Warning field in JSON output.
 func TestAcceptFrictionBlock_OverrideBypassesAndSquawks(t *testing.T) {
-	dir, hashes := setupFrictionProject(t, 4)
+	dir, hashes := setupFrictionProject(t, 8)
 	run := func(args ...string) (string, int) {
 		return cli.RunWithRender(args, dir, output.PlainPresenter{})
 	}
@@ -150,15 +187,15 @@ func TestAcceptFrictionBlock_OverrideBypassesAndSquawks(t *testing.T) {
 	for i, h := range hashes {
 		tokens[i] = reviewToken(t, run, h)
 	}
-	// Trip the rate limit with 3 resets.
-	for i := 0; i < 3; i++ {
+	// Trip the rate limit with 7 resets.
+	for i := 0; i < 7; i++ {
 		run("accept", hashes[i], tokens[i])
 	}
 	// Capture stderr — RunWithRender routes stderr from the override path
 	// through the harness; we read it from the rendered output's Warning
 	// field via JSON mode instead.
 	out, code := cli.RunWithRender(
-		[]string{"accept", "--dangerously-override-friction", hashes[3], tokens[3]},
+		[]string{"accept", "--dangerously-override-friction", hashes[7], tokens[7]},
 		dir, output.JSONPresenter{})
 	if code != 0 {
 		t.Fatalf("override reset expected exit 0, got %d\n%s", code, out)
@@ -201,7 +238,7 @@ func TestAcceptFrictionBlock_DryRunDoesNotCount(t *testing.T) {
 // TestAcceptFrictionBlock_AfterWindowExpires confirms the limit resets
 // after the window passes. Uses a mutated friction.json with old timestamps.
 func TestAcceptFrictionBlock_AfterWindowExpires(t *testing.T) {
-	dir, hashes := setupFrictionProject(t, 4)
+	dir, hashes := setupFrictionProject(t, 8)
 	run := func(args ...string) (string, int) {
 		return cli.RunWithRender(args, dir, output.PlainPresenter{})
 	}
@@ -209,22 +246,22 @@ func TestAcceptFrictionBlock_AfterWindowExpires(t *testing.T) {
 	for i, h := range hashes {
 		tokens[i] = reviewToken(t, run, h)
 	}
-	// 3 rapid resets to trip the limit.
-	for i := 0; i < 3; i++ {
+	// 7 rapid resets to trip the limit.
+	for i := 0; i < 7; i++ {
 		run("accept", hashes[i], tokens[i])
 	}
-	// 4th blocked.
-	if _, code := run("accept", hashes[3], tokens[3]); code != 2 {
-		t.Fatalf("expected block on 4th, got %d", code)
+	// 8th blocked.
+	if _, code := run("accept", hashes[7], tokens[7]); code != 2 {
+		t.Fatalf("expected block on 8th, got %d", code)
 	}
 	// Age out: rewrite friction.json with old timestamps.
 	old := time.Now().Unix() - 60
-	oldData := []byte(`{"resets":[` + itoa64(old-1) + `,` + itoa64(old-2) + `,` + itoa64(old-3) + `]}`)
+	oldData := []byte(`{"resets":[` + itoa64(old-1) + `,` + itoa64(old-2) + `,` + itoa64(old-3) + `,` + itoa64(old-4) + `,` + itoa64(old-5) + `,` + itoa64(old-6) + `,` + itoa64(old-7) + `]}`)
 	if err := os.WriteFile(filepath.Join(dir, ".drift", "friction.json"), oldData, 0644); err != nil {
 		t.Fatal(err)
 	}
 	// Now should succeed.
-	if out, code := run("accept", hashes[3], tokens[3]); code != 0 {
+	if out, code := run("accept", hashes[7], tokens[7]); code != 0 {
 		t.Fatalf("expected exit 0 after aging out, got %d\n%s", code, out)
 	}
 }

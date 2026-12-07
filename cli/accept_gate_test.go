@@ -63,8 +63,34 @@ func TestAcceptReviewGate_MinElapsed(t *testing.T) {
 		t.Fatalf("no token in:\n%s", out)
 	}
 	fresh := strings.Fields(out[i+len(p):])[0]
-	if out, code := run("accept", "--dangerously-override-friction", hash, fresh); code != 2 || !strings.Contains(out, "too fast") {
+	if out, code := run("accept", "--dangerously-override-friction", hash, fresh); code != 2 {
 		t.Fatalf("a fresh review must not be accepted at once: code=%d\n%s", code, out)
+	} else {
+		lower := strings.ToLower(out)
+		for _, want := range []string{
+			"too fast",
+			"rubber-stamping",
+			"investigate",
+			"order of precedence",
+			"drift status",
+			"report what remains",
+			"same token",
+		} {
+			if !strings.Contains(lower, want) {
+				t.Errorf("min-elapsed message missing %q:\n%s", want, out)
+			}
+		}
+		// Workflow neutrality (principles.workflow_neutral): the message must
+		// not require a person, and must not forbid an automated loop.
+		for _, bad := range []string{
+			"--dangerously-override-friction", "override", "bypass",
+			"tell the user", "ask the user", "ask a human", "consult a person",
+			"tell a person", "human in the loop",
+		} {
+			if strings.Contains(lower, bad) {
+				t.Errorf("min-elapsed message must not mention %q:\n%s", bad, out)
+			}
+		}
 	}
 	aged := testutil.AgeToken(fresh, 2*time.Second)
 	if out, code := run("accept", "--dangerously-override-friction", hash, aged); code != 0 {

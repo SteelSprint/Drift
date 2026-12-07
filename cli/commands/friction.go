@@ -12,7 +12,7 @@ import (
 // Friction rate-limit constants (see cli.accept_friction_block).
 const (
 	frictionWindow   = 30 * time.Second
-	frictionBurst    = 3
+	frictionBurst    = 7
 	frictionPruneAge = 60 * time.Second
 	frictionFileName = "friction.json"
 )
@@ -46,8 +46,11 @@ type frictionFile struct {
 // checkFriction loads the friction telemetry file via the Session and returns
 // nil if the rate limit is not exceeded. If ≥ frictionBurst accepts have
 // occurred within frictionWindow, it returns a non-nil error whose message
-// names the friction principle and the intended workflow. The message MUST
-// NOT advertise the --dangerously-override-friction flag (see R1).
+// states the goal, not the guard: it names the friction principle and the
+// intended workflow, and it does not state the count or the window. A reader
+// who knows the numbers satisfies them instead of the review (see
+// principles.state_the_goal). The message MUST NOT advertise the
+// --dangerously-override-friction flag either (see R1).
 //
 // Missing, empty, or malformed friction.json is treated as zero prior accepts
 // (permissive — telemetry is not authoritative). The Session lock is already
@@ -116,7 +119,7 @@ func recordAccept(sess *fileio.Session) error {
 // d~end(+frrec)
 
 // d~start(+ferr, :cli.friction_error_type)
-var errFrictionBlocked = simpleError("rate limit: 3 closures resolved in the last 30s. Drift's friction principle expects per-closure review — the intended workflow is `drift status` → `drift status <hash>` → `drift accept <hash>` one closure at a time, with each closure reviewed before it is accepted.")
+var errFrictionBlocked = simpleError("Drift stopped this accept. Drift's friction principle keeps the code and the specs in agreement, one closure at a time. Resolving a pile of closures without reading them is rubber-stamping: the two sides drift apart while the tool reports them aligned. Drift does not prescribe a workflow, so a person in the loop and a fully autonomous loop are both valid. It asks one thing: review a closure before you accept it. Read it (`drift status <hash> -vvv`), investigate, fix the code or spec if needed, then run `drift accept <hash> <token>`, in order of precedence (ready before blocked, as shown in `drift status`). If the block persists, report what remains instead of sleeping and retrying.")
 
 // simpleError wraps a string as an error without exposing the friction
 // internals to callers that might try to unwrap or inspect it.

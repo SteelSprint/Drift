@@ -93,7 +93,7 @@ func checkReviewToken(ctx Context, hash, token string) error {
 		return fmt.Errorf("the review token for %s is malformed. Run `drift status %s -vvv` again.", hash, hash)
 	}
 	if elapsed := time.Since(minted); elapsed < orchestrator.MinReviewElapsed {
-		return fmt.Errorf("closure %s was reviewed too fast to be a real review. If you have read the diff, wait a moment and accept the same token again.", hash)
+		return fmt.Errorf("closure %s was reviewed too fast to be a real review. Drift keeps specs and code truly aligned, so its one rule is that a closure is reviewed before it is accepted; a blind accept is rubber-stamping. Drift does not prescribe who reviews or how the loop runs: a person in the loop and a fully autonomous loop are both valid. Read the closure (`drift status %s -vvv`), investigate, fix the code or spec if needed, then accept it, one closure at a time, in order of precedence (ready before blocked, as shown in `drift status`). If the block persists, report what remains instead of sleeping and retrying. Once you have reviewed the diff, accept the same token again.", hash, hash)
 	}
 	state, err := ctx.Orch.Todo(ctx.Sess)
 	if err != nil {
@@ -114,7 +114,6 @@ func checkReviewToken(ctx Context, hash, token string) error {
 	return fmt.Errorf("Closure %s not found. Run `drift status` to list the open closures.", hash)
 }
 
-
 func (c AcceptCommand) Meta() Meta {
 	return Meta{
 		Lock:  LockRequire,
@@ -122,9 +121,10 @@ func (c AcceptCommand) Meta() Meta {
 		Name:  "accept",
 		Alias: "a",
 		Short: "Resolve a drift closure by syncing baseline to scan",
-		Usage: "Usage:\n  drift accept <hash> <token>   Mark a closure as reviewed (exit 0)\n  drift accept --dry-run <hash>  Preview the change summary without writing; exits 3 (LLM signal: no change applied)\n  drift accept --dangerously-override-friction <hash> <token>  Bypass the rate-limit block (see cli.accept_friction_block); intended for tests and CI\n\nThe hash is the 8-character closure ID printed by `drift status`; the token\nis printed by `drift status <hash> -vvv` (the review gate).\nClosures containing only broken-edge events are refused (fix the scan instead).\n\nRate limit: drift blocks the 4th accept within any 30-second window. The block enforces per-closure review (the friction principle); the override exists for tests and CI but is not advertised in error output.\n\nExamples:\n  drift status a3f7b2c1 -vvv\n  drift accept a3f7b2c1 0123456789ab",
+		Usage: "Usage:\n  drift accept <hash> <token>   Mark a closure as reviewed (exit 0)\n  drift accept --dry-run <hash>  Preview the change summary without writing; exits 3 (LLM signal: no change applied)\n  drift accept --dangerously-override-friction <hash> <token>  Bypass the rate-limit block (see cli.accept_friction_block); intended for tests and CI\n\nThe hash is the 8-character closure ID printed by `drift status`; the token\nis printed by `drift status <hash> -vvv` (the review gate).\nClosures containing only broken-edge events are refused (fix the scan instead).\n\nFriction: rapid sequences of accepts are blocked, because drift expects per-closure review. The override exists for tests and CI but is not advertised in error output. The block names no count and no window, so a reader works the review instead of pacing the guard.\n\nExamples:\n  drift status a3f7b2c1 -vvv\n  drift accept a3f7b2c1 0123456789ab",
 		Flags: []string{"--dry-run", "--dangerously-override-friction"},
 		Args:  InputSpec{Args: Tuple{Slots: []Slot{{Kind: KindHash}, {Kind: KindToken, Optional: true}}}},
 	}
 }
+
 // d~end(+cgate)

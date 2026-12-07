@@ -57,7 +57,10 @@ trust: a closure accepted without a review hides the drift it was meant to
 catch.
 
 **Review one closure, then accept it, then the next.** Do not accept a
-closure you have not read. Do not script a loop of accepts. A wrong example:
+closure you have not read. Drift does not prescribe a workflow: a person in
+the loop and a fully autonomous loop are both valid. A loop is a good way to
+work, when each pass reads its closure first. A loop that accepts without a
+review is the failure. A wrong example:
 
 ```powershell
 # WRONG — no closure was reviewed:
@@ -66,6 +69,10 @@ for ($i=0; $i -lt 8; $i++) {
   drift accept $h
 }
 ```
+
+The good loop is the same shape with the review inside it: read the closure
+with `drift status <hash> -vvv`, decide, fix the code or the spec if it is
+wrong, then accept that one closure before the next pass.
 
 **Review your own closures.** A closure from your own edit in this session
 still needs a review of the diff before the accept. The question is not "did

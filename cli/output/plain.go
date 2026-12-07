@@ -476,6 +476,7 @@ func (p PlainPresenter) Status(r StatusResult) string {
 	var b strings.Builder
 	b.WriteString(summaryLine(r.State) + "\n")
 	ready, blocked := statusClosureGroups(r.State.Closures)
+	ordered := orderedClosures(r.State.Closures)
 	if len(blocked) == 0 {
 		for _, c := range ready {
 			b.WriteString(closureListLine(c) + "\n")
@@ -505,7 +506,7 @@ func (p PlainPresenter) Status(r StatusResult) string {
 		fmt.Fprintf(&b, "          unimported spec file  %s\n", f)
 	}
 	if r.Verbosity >= 2 {
-		for _, c := range r.State.Closures {
+		for _, c := range ordered {
 			fmt.Fprintf(&b, "\n%s events:\n", c.Hash)
 			for _, ev := range c.Events {
 				b.WriteString("  " + eventLine(ev) + "\n")
@@ -513,7 +514,7 @@ func (p PlainPresenter) Status(r StatusResult) string {
 		}
 	}
 	if r.Verbosity >= 3 {
-		for _, cd := range r.AllDiffs {
+		for _, cd := range orderedDiffs(r.State.Closures, r.AllDiffs) {
 			fmt.Fprintf(&b, "\n%s diff:\n", cd.Hash)
 			b.WriteString(renderDiffs(cd.Diffs))
 		}
@@ -596,6 +597,40 @@ func statusClosureGroups(closures []core.Closure) (ready, blocked []core.Closure
 		blocked = append(blocked, c)
 	}
 	return ready, blocked
+}
+
+// orderedClosures returns the closures in listing order: ready first, then
+// blocked, with hash order inside each group. Every section of a status or a
+// check listing follows this order, so one command never shows two orders.
+func orderedClosures(closures []core.Closure) []core.Closure {
+	ready, blocked := statusClosureGroups(closures)
+	out := make([]core.Closure, 0, len(ready)+len(blocked))
+	out = append(out, ready...)
+	return append(out, blocked...)
+}
+
+// orderedDiffs returns the closure diffs in listing order. The orchestrator
+// returns them in closure hash order, so the diff section is re-ordered to
+// match the list above it. A diff whose hash is not an open closure keeps its
+// place at the end, so nothing is dropped.
+func orderedDiffs(closures []core.Closure, diffs []orchestrator.ClosureDiff) []orchestrator.ClosureDiff {
+	pos := make(map[string]int, len(closures))
+	for i, c := range orderedClosures(closures) {
+		pos[c.Hash] = i
+	}
+	out := append([]orchestrator.ClosureDiff(nil), diffs...)
+	sort.SliceStable(out, func(i, j int) bool {
+		pi, iok := pos[out[i].Hash]
+		pj, jok := pos[out[j].Hash]
+		if iok != jok {
+			return iok
+		}
+		if !iok {
+			return false
+		}
+		return pi < pj
+	})
+	return out
 }
 
 // closureListLine renders one closure of the status listing: the hash, the
@@ -816,7 +851,7 @@ func (p PlainPresenter) Check(r CheckResult) string {
 // checkItems lists the items behind each check reason, for -vv.
 func checkItems(s core.EvaluatedState) string {
 	var b strings.Builder
-	for _, c := range s.Closures {
+	for _, c := range orderedClosures(s.Closures) {
 		fmt.Fprintf(&b, "    %s  %s\n", c.Hash, refOf(seedOf(&c)))
 	}
 	for _, id := range unlinkedMarkerIDs(s) {
@@ -840,10 +875,9 @@ func checkReasons(s core.EvaluatedState) []string {
 	var out []string
 	if n := len(s.Closures); n > 0 {
 		var hashes []string
-		for _, c := range s.Closures {
+		for _, c := range orderedClosures(s.Closures) {
 			hashes = append(hashes, c.Hash)
 		}
-		sort.Strings(hashes)
 		out = append(out, fmt.Sprintf("%d open closure%s: %s", n, pluralS(n), strings.Join(hashes, ", ")))
 	}
 	if ids := unlinkedMarkerIDs(s); len(ids) > 0 {

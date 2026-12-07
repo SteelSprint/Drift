@@ -626,3 +626,73 @@ func TestStatus_NextLadder(t *testing.T) {
 		}
 	}
 }
+
+// TestStatus_SectionsFollowListingOrder pins that the sections below the list
+// follow the list order (ready before blocked), not hash order, and that
+// `drift check` names the closures in the same order (cli.status_and_check,
+// cli.verbosity). One command must never show two orders.
+func TestStatus_SectionsFollowListingOrder(t *testing.T) {
+	dir := statusProject(t)
+	runStatus(t, dir, "init")
+	acceptAllStatus(t, dir)
+	// m.a cites the new spec m.d, so m.d is the ready prerequisite and the
+	// m.a closure waits on it.
+	for name, content := range testutil.ModuleSpecFiles("m",
+		[2]string{"a", "A cites [b](#b) and [d](#d)."},
+		[2]string{"b", "B."},
+		[2]string{"d", "D."},
+	) {
+		testutil.WriteSpecFile(t, dir, name, content)
+	}
+	out, _ := runStatus(t, dir, "status")
+	if !strings.Contains(out, " after ") {
+		t.Fatalf("want a blocked closure:\n%s", out)
+	}
+	listing := closureHashesIn(out)
+	if len(listing) < 2 {
+		t.Fatalf("want at least two closures:\n%s", out)
+	}
+
+	// The sections below the list must appear in the listing order.
+	inListingOrder := func(where, out, suffix string) {
+		t.Helper()
+		at := -1
+		for _, h := range listing {
+			i := strings.Index(out, h+suffix)
+			if i < 0 {
+				t.Fatalf("%s: no %q section for %s:\n%s", where, suffix, h, out)
+			}
+			if i < at {
+				t.Fatalf("%s: %s%s is out of listing order:\n%s", where, h, suffix, out)
+			}
+			at = i
+		}
+	}
+	events, _ := runStatus(t, dir, "status", "-vv")
+	inListingOrder("status -vv", events, " events:")
+	diffs, _ := runStatus(t, dir, "status", "-vvv")
+	inListingOrder("status -vvv", diffs, " diff:")
+
+	checkV, _ := runStatus(t, dir, "check", "-v")
+	if !strings.Contains(checkV, strings.Join(listing, ", ")) {
+		t.Fatalf("check -v must name the closures in listing order %v:\n%s", listing, checkV)
+	}
+	checkVV, _ := runStatus(t, dir, "check", "-vv")
+	inListingOrder("check -vv", checkVV, "")
+}
+
+// closureHashesIn returns the closure hashes of a status listing, in the order
+// the listing prints them.
+func closureHashesIn(out string) []string {
+	var hashes []string
+	for _, line := range strings.Split(out, "\n") {
+		f := strings.Fields(line)
+		if len(f) == 0 || len(f[0]) != 8 {
+			continue
+		}
+		if strings.Trim(f[0], "0123456789abcdef") == "" {
+			hashes = append(hashes, f[0])
+		}
+	}
+	return hashes
+}

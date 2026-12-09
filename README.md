@@ -5,6 +5,10 @@ spec and the code that claims to implement it from disagreeing in silence.
 
 The tool runs entirely locally and is designed to work well with the `git` CLI.
 
+## What programming language ecosystems does Drift support?
+
+Drift supports every programming language. Even HTML.
+
 ## 1. Install
 
 macOS or Linux:

@@ -1,5 +1,5 @@
 <!-- d~start(+chelptxt, :cli.help) -->
-drift — spec-drift detection for LLM coding agents
+drift — Markdown spec synchronization for spec-driven development
 
 First time? Run `drift skill` for the full guide.
 

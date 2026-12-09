@@ -2,7 +2,9 @@
 
 ## purpose
 
-STUB. Drift is a spec-code sync tool for LLM-era development. Tracks the relationship between specification terms (specs) and the code that implements them (markers); surfaces divergence when either side changes. See [building open source tools](../../goals.drift.md#build_open_source_tools). To be expanded when the output-layer work lands and references these specs from output_intent.*.
+Drift is a Markdown synchronization tool for spec-driven development. It pairs a Markdown spec with the code that claims to implement it, hashes both sides, and fails the build while either side has moved since a person last accepted the pair. The signal is narrow on purpose: Drift cannot read the spec, so it reports a change rather than a divergence, and the decision about which side is wrong stays with the reader. That division keeps the mechanism deterministic, because a tool that judged agreement would have to read English and guess, while a tool that reports change is cheap and never wrong about what moved. The pair serves [the spec](../../../../principles.drift.md#specs_are_truth) as its authority, not the code.
+
+The audience is a team that writes specs in Markdown and lets an agent implement them. The name states the workflow as spec-driven development and the mechanism as synchronization, because the two sides reach agreement through a review rather than through an edit that Drift makes. The tool is one of the [open source tools](../../goals.drift.md#build_open_source_tools) that goal calls for.
 
 ## spec_code_sync_model
 

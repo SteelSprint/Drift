@@ -1,7 +1,9 @@
 <!-- d~start(+cskilldoc, :cli.skill_no_bypass) -->
 # Drift skill — guide for LLM agents
 
-Drift finds spec drift. A spec describes behavior in plain English. A marker
+Drift keeps a Markdown spec and the code that implements it from disagreeing in
+silence: every change to either side becomes a closure that a reviewer accepts.
+A spec describes behavior in plain English. A marker
 wraps the code that implements one spec. When the code, the spec, or the
 link graph changes, Drift derives **closures**. The agent checks the
 alignment before it accepts the closure.

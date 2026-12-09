@@ -1,82 +1,121 @@
-# Drift: catch when code drifts from your rules
+# Drift - Markdown Synchronization CLI for Spec-Driven Development
 
-You prompt an agent. The agent writes code fast. Then it drifts away from
-your request. Each edit adds a small assumption that you did not approve.
-Over a long task, the assumptions add up. Drift finds this drift.
+Drift is a deterministic markdown synchronization tool for spec-driven development: Drift keeps a Markdown
+spec and the code that claims to implement it from disagreeing in silence.
 
-Drift gives your agent:
+The tool runs entirely locally and is designed to work well with the `git` CLI.
 
-- **Accuracy.** The agent checks its own work against your rules before it
-  reports that the task is done.
-- **Fewer prompts.** You say what you want one time. The agent uses it for
-  every later edit.
-- **Memory.** Your rules live in the repository. Drift links each rule to
-  the code that implements it.
-- **Fewer mistakes.** When a change breaks a rule, the agent finds the
-  problem before you do.
-- **Good pushback.** If you ask for something that goes against your own
-  rules, the agent tells you.
-- **Reliability on long tasks.** Drift checks the work often. A 50-step task
-  cannot collect 50 small wrong turns.
-- **Work that outlives the chat.** Close the tab, start again, or give the
-  work to another agent. The rules stay in the repository.
+## 1. Install
 
-## No new workflow
-
-Keep your usual prompts. Drift is a tool for your agent, not a tool for you
-to learn. The agent writes the specs, places the markers, runs the checks,
-and resolves the drift. You review the work.
-
-Three terms. A **spec** is a rule or a requirement in plain English. A
-**marker** wraps the code that implements one spec. **Drift** is the signal
-that fires when the spec and the code disagree. Read [Why drift
-exists](docs/01-why-drift-exists.md) for the full picture.
-
-## Quick start
-
-1. Install Drift (see [Install](#install)).
-2. Give the binary to your LLM agent. Tell the agent to run `drift skill`.
-
-The agent learns the rest from `drift skill`: how to write specs, place
-markers, link them, check for drift, and resolve it. You prompt. The agent
-works.
-
-## Documentation
-
-The full documentation lives in [`docs/`](docs/index.md). Read [Why drift
-exists](docs/01-why-drift-exists.md) for the problem and the solution. Read
-[Getting started](docs/02-getting-started.md) to install Drift and hand off
-the work to your agent.
-
-## Install
-
-**macOS and Linux:**
+macOS or Linux:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/SteelSprint/Drift/main/scripts/install.sh | bash
 ```
 
-**Windows (PowerShell):**
+Windows:
 
 ```powershell
 irm https://raw.githubusercontent.com/SteelSprint/Drift/main/scripts/install.ps1 | iex
 ```
 
-To pin a version:
+## 2. Prompt your agent to set it up
 
-```bash
-# macOS and Linux
-curl -fsSL https://raw.githubusercontent.com/SteelSprint/Drift/main/scripts/install.sh | DRIFT_VERSION=v1.0.0 bash
+Tell your agent:
 
-# Windows
-$env:DRIFT_VERSION='v1.0.0'; irm https://raw.githubusercontent.com/SteelSprint/Drift/main/scripts/install.ps1 | iex
+```
+Run `drift skill`, then initialize drift in this project and write specs for
+the rules this code already follows.
 ```
 
-The installer writes `~/.local/bin/drift` on macOS and Linux, and
-`%USERPROFILE%\.local\bin\drift.exe` on Windows. Set `DESTDIR` to change the
-location. To build from source, run `make build`.
+That is the entire setup.
 
-## Drift tracks its own specs
+## 3. The vocabulary
+
+**Spec.** A `##` section of a Markdown file. The `#` heading names the module
+and the `##` heading names the spec, so `:main.slug_shape` points at the
+`slug_shape` section of `main.drift.md`.
+
+**Marker.** A region of code, named `+slug_shape` on a comment line above it
+and on a comment line below it. `drift mark` writes both lines and uses the
+comment syntax of the file type.
+
+**Closure.** What Drift reports when a spec or a marked region changes after
+the last review: the node that moved, plus every spec that cites it. `drift
+status` lists them, `drift status <hash>` explains one, and `drift accept`
+clears one.
+
+Your agent handles the rest.
+
+## Teach your own AI
+
+The manual ships inside the binary, so you can hand it to the agent you
+already use.
+
+```bash
+drift skill > drift-skill.md
+for s in $(drift docs | sed -n 's/^  \([a-z0-9.-]*\)$/\1/p'); do drift docs "$s"; done > drift-manual.md
+```
+
+That writes the 765-line guide and a 1,242-line manual covering twelve
+chapters. Give both files, plus the code you plan to mark, to your AI and ask
+it what you would ask a colleague: how to mark a TypeScript handler, where a
+spec belongs when two modules share a rule, what to do about the closure it
+just opened. Every answer comes from the version you installed, not from a
+website that may be three releases behind.
+
+## FAQ
+
+**What does it actually compare?**
+Hashes. A spec's section text gets one hash, a marked code region gets
+another, and both are compared against the hashes from the last accept. A
+difference opens a closure.
+
+**Why did my first check fail?**
+Writing a spec adds a node that no one has reviewed. The gate treats that
+like any other change. Review the closure and accept it.
+
+**Why was my accept refused?**
+Two reasons. The token rotates, so use the one from the review you just
+read. And accepts that arrive within a few seconds of each other are treated
+as unreviewed, because a rubber stamp defeats the gate.
+
+**Why does it see my `node_modules` folder?**
+Every text file in the tree is scanned. Vendored trees, `.git`, and build
+output need a `drift.ignore` at the project root, one path prefix per line:
+
+```
+node_modules/
+.git/
+dist/
+```
+
+The scan is cheap either way: 2,000 files in 42 ms. The file is for silence,
+not speed.
+
+**Which languages work?**
+Any. A marker is a comment, and `drift mark` picks the comment syntax for the
+file type. Python, Go, Terraform, YAML, and SQL all worked without
+configuration.
+
+**Where do the specs live?**
+In `main.drift.md`, as level-two sections. Split them across files by linking
+each file from the `## Imports` section of `main.drift.md`.
+
+**Does it send anything anywhere?**
+No. The binary makes no network calls and writes no telemetry. State lives in
+`.drift/` in your repository, and you commit it.
+
+**What does it cost to run?**
+About 7 MB of static binary with two Go dependencies, and roughly 30 ms of
+work from `drift init` to a passing gate. The review time is yours.
+
+**Do I have to write the specs?**
+No. The agent writes them from the code, and your job is to read them and
+say whether they are true. That review is the reason to adopt the tool; a
+spec nobody read is worse than no spec.
+
+## This repository
 
 <!-- d~start(+selfhost, :principles.self_hosting) -->
 Drift tracks its own specs. Every feature, every command, and every design
@@ -84,3 +123,7 @@ decision in this repository has a spec. `make build` runs `drift check` as a
 gate. The build fails when a spec drifts from its code. There are no
 exceptions. [Browse the specs](docs.drift.md).
 <!-- d~end(+selfhost) -->
+
+MIT licensed. The projects this one borrowed ideas from, and where each of them
+wins, are in [PRIOR_ART.md](PRIOR_ART.md). Issues and patches are welcome;
+there is no contributor guide yet.

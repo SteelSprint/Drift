@@ -160,7 +160,7 @@
     <spec id="open_source_tools_drift.developer_persona" hash="952004bd77845d666f526f5005281cdd0083ca42" filepath="business/goals/build_open_source_tools/drift/open_source_tools.drift.md" line="0"></spec>
     <spec id="open_source_tools_drift.dual_audience_constraint" hash="f7822ee1e74aeeecf3735a881679e25bb99e4834" filepath="business/goals/build_open_source_tools/drift/open_source_tools.drift.md" line="0"></spec>
     <spec id="open_source_tools_drift.llm_agent_persona" hash="eadebbbac1d632924bdd7a9ff2dd8b0b6722c226" filepath="business/goals/build_open_source_tools/drift/open_source_tools.drift.md" line="0"></spec>
-    <spec id="open_source_tools_drift.purpose" hash="a5004d5204143e518dbc27f22f6763971800063d" filepath="business/goals/build_open_source_tools/drift/open_source_tools.drift.md" line="0"></spec>
+    <spec id="open_source_tools_drift.purpose" hash="0ee133112fcf1b0f5068896221d362621bb6d7fe" filepath="business/goals/build_open_source_tools/drift/open_source_tools.drift.md" line="0"></spec>
     <spec id="open_source_tools_drift.spec_code_sync_model" hash="d741aa194d3845285008f4eb962a6463b1d523c2" filepath="business/goals/build_open_source_tools/drift/open_source_tools.drift.md" line="0"></spec>
     <spec id="orch.accept_closure" hash="353c8bf46913e3c377b1ad5051f6d25f02678094" filepath="orchestrator/orchestrator.drift.md" line="0"></spec>
     <spec id="orch.change_summary" hash="d50021146a6ce657b49bb8d96cbaa9019f78259b" filepath="orchestrator/orchestrator.drift.md" line="0"></spec>
@@ -295,7 +295,7 @@
     <spec id="writing.specs_describe_current_state" hash="db6dd98b337447603b782f8927398c998d888633" filepath="writing/writing.drift.md" line="0"></spec>
   </specs>
   <markers>
-    <marker id="auth_login" hash="7de210fca1d1eb940233d8a64b3e5bfac218e56f" filepath="cli/skill.md" line="190" endline="200"></marker>
+    <marker id="auth_login" hash="7de210fca1d1eb940233d8a64b3e5bfac218e56f" filepath="cli/skill.md" line="192" endline="202"></marker>
     <marker id="cargparse" hash="083fe4cb477aede5c506dd0c0b03c89015a91f82" filepath="cli/commands/args.go" line="10" endline="438"></marker>
     <marker id="ccheck" hash="d84fa5c410c981541890fbdb106e2fe0eac92d9a" filepath="cli/commands/status.go" line="83" endline="166"></marker>
     <marker id="ccomp" hash="45966b48a94c5edbfdd13eac14c995a5a635fa75" filepath="cli/commands/complete.go" line="7" endline="35"></marker>
@@ -316,7 +316,7 @@
     <marker id="cglobals" hash="29a570cfbe4ffe8d93c024e5d896e92ad5296cf7" filepath="cli/cli.go" line="316" endline="355"></marker>
     <marker id="chelp" hash="6fda30eecb669c2f568349c589b400ce3e8458ce" filepath="cli/registry.go" line="47" endline="58"></marker>
     <marker id="chelpcmd" hash="89866d26af5a55d2f60da570f8295872e7ae60cc" filepath="cli/commands/help.go" line="5" endline="29"></marker>
-    <marker id="chelptxt" hash="7ac68acb8d5f1ad37947b287687fa902f3263493" filepath="cli/help.txt" line="1" endline="31"></marker>
+    <marker id="chelptxt" hash="262bedd60b54ce03a87ba60c9d4df1bfe51b0c71" filepath="cli/help.txt" line="1" endline="31"></marker>
     <marker id="ci_manual_build" hash="7fde217cde4942b1e5e73866963546123cfb79eb" filepath=".github/workflows/build.yml" line="7" endline="31"></marker>
     <marker id="ci_release_on_tag" hash="f0c8cecdc803425f3ff9d9145e4c413194f81bae" filepath=".github/workflows/release.yml" line="3" endline="48"></marker>
     <marker id="ci_release_snapshot" hash="6476ed3c0ec59f7bf82ae592af75bb16dfa71808" filepath=".github/workflows/release.yml" line="50" endline="78"></marker>
@@ -344,7 +344,7 @@
     <marker id="crun" hash="c13771e06d87706b58e0015f1837272d0adb0b76" filepath="cli/cli.go" line="31" endline="54"></marker>
     <marker id="cscn" hash="028acbeeae2b06a6508ecc3a008d023e538917f7" filepath="core/core.go" line="306" endline="345"></marker>
     <marker id="cskill" hash="dd249f40a6c747ed68c214d551f26036d7667f49" filepath="cli/commands/skill.go" line="11" endline="26"></marker>
-    <marker id="cskilldoc" hash="0ad3a02b13dc1ac5d985386a1694a94009646bf2" filepath="cli/skill.md" line="1" endline="762"></marker>
+    <marker id="cskilldoc" hash="d490f65df556d6770f5fa2326df97a47bfd371d6" filepath="cli/skill.md" line="1" endline="764"></marker>
     <marker id="cstatus" hash="920b5083c341ba6dacf2587d199e057de0b758b3" filepath="cli/commands/status.go" line="15" endline="81"></marker>
     <marker id="cstrip" hash="209620aad4fd4c799bd45690329af275863fb591" filepath="cli/cli.go" line="312" endline="368"></marker>
     <marker id="ctodo" hash="1ae3d0b8f7c17452a237edf6d03aca3e61bc6965" filepath="core/core.go" line="364" endline="413"></marker>
@@ -497,17 +497,17 @@
     <marker id="scon" hash="1e8ee478526f3130d78f8a463eefe650664f17b6" filepath="scanner/content.go" line="10" endline="55"></marker>
     <marker id="sdupm" hash="7a9895e9e77f75f73ca1c01e6a8b85dbfb49fdb3" filepath="scanner/scanner.go" line="598" endline="603"></marker>
     <marker id="sdups" hash="1b7532d66f7c8de28b55160848822ed5deab6b2a" filepath="scanner/scanner.go" line="463" endline="467"></marker>
-    <marker id="selfhost" hash="2ca284b2000c9ce9c9d7a6c35fd8e7441a88c160" filepath="README.md" line="81" endline="86"></marker>
+    <marker id="selfhost" hash="2ca284b2000c9ce9c9d7a6c35fd8e7441a88c160" filepath="README.md" line="91" endline="96"></marker>
     <marker id="shash" hash="285a730b9f244edb3960e9eda3a2cfa25a2fca20" filepath="scanner/scanner.go" line="803" endline="809"></marker>
     <marker id="sidfmt" hash="5e25fca76f973dda4b593ec1b2e33fecdf571496" filepath="scanner/scanner.go" line="457" endline="461"></marker>
     <marker id="signor" hash="ea48548b6b8f2f33cc4d69d95e342f8b78c4ae29" filepath="scanner/scanner.go" line="101" endline="108"></marker>
     <marker id="signorf" hash="f534fb12b58fb71523e8c8c791da7094281187fe" filepath="scanner/scanner.go" line="811" endline="874"></marker>
     <marker id="simpl" hash="1a3c36d4b4eea2d337f2e7f8c94236c860bdd58c" filepath="scanner/scanner.go" line="364" endline="513"></marker>
     <marker id="sint" hash="5bdc53c594f80e7cc67c1f6a71d75d3bd8180d64" filepath="scanner/scanner.go" line="110" endline="154"></marker>
-    <marker id="skill_architect_specs" hash="8f5b7da8c426df5b21d7729860ce8386afdbad8d" filepath="cli/skill.md" line="145" endline="183"></marker>
-    <marker id="skillaudit" hash="6a2915f95688a69147f35af718efd9245bea018b" filepath="cli/skill.md" line="596" endline="702"></marker>
-    <marker id="skilldt" hash="442afa678b85c4fff5af59fe8814dc46e786e561" filepath="cli/skill.md" line="406" endline="428"></marker>
-    <marker id="skillmp" hash="6d6b8fa00831a8443dd01b6cc0886acc81ff7f3c" filepath="cli/skill.md" line="245" endline="262"></marker>
+    <marker id="skill_architect_specs" hash="8f5b7da8c426df5b21d7729860ce8386afdbad8d" filepath="cli/skill.md" line="147" endline="185"></marker>
+    <marker id="skillaudit" hash="6a2915f95688a69147f35af718efd9245bea018b" filepath="cli/skill.md" line="598" endline="704"></marker>
+    <marker id="skilldt" hash="442afa678b85c4fff5af59fe8814dc46e786e561" filepath="cli/skill.md" line="408" endline="430"></marker>
+    <marker id="skillmp" hash="6d6b8fa00831a8443dd01b6cc0886acc81ff7f3c" filepath="cli/skill.md" line="247" endline="264"></marker>
     <marker id="smark" hash="207df7b527e2a6ea5b6dd7b130d5d787b2f76ee9" filepath="scanner/scanner.go" line="515" endline="645"></marker>
     <marker id="smdload" hash="67109eb09513580a8e3e4570fba264024d6de746" filepath="scanner/scanner.go" line="266" endline="362"></marker>
     <marker id="smdparse" hash="e91e2d331fc95f3a0be2d94ce4e1567d7f4f11c5" filepath="scanner/markdown.go" line="22" endline="644"></marker>
@@ -876,6 +876,7 @@
     <edge from="open_source_tools_drift.llm_agent_persona" to="business_goals.explore_and_discover"></edge>
     <edge from="open_source_tools_drift.llm_agent_persona" to="open_source_tools_drift.purpose"></edge>
     <edge from="open_source_tools_drift.purpose" to="business_goals.build_open_source_tools"></edge>
+    <edge from="open_source_tools_drift.purpose" to="principles.specs_are_truth"></edge>
     <edge from="open_source_tools_drift.spec_code_sync_model" to="open_source_tools_drift.purpose"></edge>
     <edge from="open_source_tools_drift.spec_code_sync_model" to="principles.friction"></edge>
     <edge from="opinspect" to="cli.inspect_command"></edge>

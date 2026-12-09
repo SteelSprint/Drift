@@ -1,4 +1,4 @@
-# Drift - Deterministic spec verification for Spec-Driven Development
+# Drift - Deterministic spec verification for spec-driven development
 
 Drift is a deterministic markdown synchronization tool for spec-driven development: Drift keeps a Markdown
 spec and the code that claims to implement it from disagreeing in silence.
